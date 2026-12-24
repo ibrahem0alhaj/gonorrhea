@@ -44,17 +44,23 @@ func _run() -> void:
 	Input.parse_input_event(escape)
 	Input.flush_buffered_events()
 	await process_frame
-	check(main.get_node("HUD/ConnectionPanel").visible, "Escape opens the debug panel")
+	check(not main.get_node("HUD/Reticle").visible, "Escape releases play controls")
+	for i in range(240):
+		if session.match_view.get("phase") == PeerSession.Phase.LIVE:
+			break
+		await physics_frame
+	check(session.match_view.get("phase") == PeerSession.Phase.LIVE, "Duel reaches live play")
 	var yaw := local.rotation.y
+	var look := Vector2(yaw, 0.0)
 	var start: Vector3 = local.global_position
 	var remote_start: Vector3 = remote.global_position
 
 	if not host_side:
 		# A high sequence with invalid input or session must not poison
 		# the subsequent valid motion sequence.
-		session.submit_motion.rpc_id(1, session.session_id, 900000, Vector2(2, 0), yaw, 0.0)
-		session.submit_motion.rpc_id(1, session.session_id + 1, 900001, Vector2.UP, yaw, 0.0)
-		session.submit_motion.rpc_id(1, session.session_id, 0, Vector2.UP, yaw, 0.0)
+		session.submit_motion.rpc_id(1, session.session_id, 900000, Vector2(2, 0), look, 0)
+		session.submit_motion.rpc_id(1, session.session_id + 1, 900001, Vector2.UP, look, 0)
+		session.submit_motion.rpc_id(1, session.session_id, 0, Vector2.UP, look, 0)
 	await create_timer(0.2).timeout
 	check(local.global_position.distance_to(start) < 0.1, "Rejected inputs did not move local pawn")
 	check(remote.global_position.distance_to(remote_start) < 0.1, "Other pawn stayed still")
@@ -72,7 +78,7 @@ func _run() -> void:
 		await create_timer(0.2).timeout
 		check(local.global_position.y > 0.4, "Client jump simulated by host")
 		check(session.last_action_ack == 1, "Jump action acknowledged")
-		session.submit_action.rpc_id(1, session.session_id, 1, InputFrame.Action.DASH)
+		session.submit_action.rpc_id(1, session.session_id, 1, InputFrame.Action.DASH, look, 0, 1)
 		await create_timer(0.2).timeout
 		check(local.read_state().cooldowns.get(&"dash", 0.0) == 0.0, "Duplicate action rejected")
 		session.set_local_input(Vector2.ZERO, yaw, 0.0, InputFrame.Action.DASH)

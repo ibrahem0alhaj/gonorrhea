@@ -1,10 +1,9 @@
 # A · Online play & integration
-- Current task — A1, two local peers implemented and verified; final gate pending.
-- Branch — codex/a1-peers (base 07fe977, B0/C0/D0 merged).
-- Changes — core composes Food Court, B pawn and C avatar; debug Host/Join/Leave on UDP 7000.
-- Network — ENet host simulates at 60 Hz; 30 Hz sequenced input, reliable numbered action/ack, 20 Hz authoritative snapshots.
-- Checks — two independent Godot 4.8 headless processes, `--script res://tests/a/peer_smoke.gd -- --host` and `--client`, passed on 127.0.0.1:17001; final positions matched.
-- Checks — foundation smoke passed; two graphical instances connected via Host/Join and each rendered its own mannequin/camera.
-- Interface — B0 camera-only update bridged locally; C configure/set_motion invoked when available. B1 action events, C1 cues and D1 host round rules/UI need final routing.
-- Blockers — B1, C1, D1 merge and one two-home duel/rematch; A1 remains unchecked. Prediction/interpolation belongs to A3.
-- Next — recheck integration on this PR after dependencies merge, coordinate two-home test, then finish A1.
+- Task — A1, integrated duel verified locally; two-home check pending.
+- Branch — codex/a1-peers, existing PR #5; merged main through d78a7de (B1/C1/D1).
+- Changes — host-only combat and D1 round rules, replicated C1 cues/animations, HUD, HP/ammo, scores, respawns and rematch.
+- Checks — two Forward+ Godot 4.8 instances ran `duel_smoke.gd` as host/client; both passed shots, shove, reload, cue, KO/respawn, score and rematch checks.
+- Regression — two-process `peer_smoke.gd` passed with matching positions; integrated foundation smoke passed.
+- Trial — use the same PR head on two Windows PCs; open game/project.godot, F5, Host on UDP 7000 and Join the host's public IPv4.
+- Blocker — Ibrahim must confirm two-home connection, play and rematch. A1 remains unchecked.
+- Next — record both views and outcomes on PR #5, then finish A1. Prediction/interpolation remains A3.

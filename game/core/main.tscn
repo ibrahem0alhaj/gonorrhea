@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://core/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://maps/food_court.tscn" id="2_map"]
 [ext_resource type="Script" path="res://net/peer_session.gd" id="3_network"]
+
+[ext_resource type="PackedScene" path="res://ui/shell.tscn" id="4_shell"]
 
 [sub_resource type="Environment" id="Environment_shell"]
 background_mode = 1
@@ -44,38 +46,22 @@ theme_override_constants/shadow_offset_y = 2
 text = "Offline"
 mouse_filter = 2
 
-[node name="ConnectionPanel" type="PanelContainer" parent="HUD"]
-offset_left = 16.0
-offset_top = 44.0
-offset_right = 360.0
+[node name="Shell" parent="HUD" instance=ExtResource("4_shell")]
 
-[node name="Rows" type="VBoxContainer" parent="HUD/ConnectionPanel"]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="HUD/ConnectionPanel/Rows"]
-layout_mode = 2
-text = "A1 · Debug connection (UDP 7000)"
-
-[node name="Address" type="LineEdit" parent="HUD/ConnectionPanel/Rows"]
-layout_mode = 2
-text = "127.0.0.1"
-placeholder_text = "Host IP"
-
-[node name="Buttons" type="HBoxContainer" parent="HUD/ConnectionPanel/Rows"]
-layout_mode = 2
-
-[node name="Host" type="Button" parent="HUD/ConnectionPanel/Rows/Buttons"]
-layout_mode = 2
-text = "Host"
-
-[node name="Join" type="Button" parent="HUD/ConnectionPanel/Rows/Buttons"]
-layout_mode = 2
-text = "Join"
-
-[node name="Leave" type="Button" parent="HUD/ConnectionPanel/Rows/Buttons"]
-layout_mode = 2
-text = "Leave"
-
-[node name="Controls" type="Label" parent="HUD/ConnectionPanel/Rows"]
-layout_mode = 2
-text = "WASD · Space · Shift · Q\nEsc releases mouse · Click arena to resume"
+[node name="Reticle" type="Label" parent="HUD"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
