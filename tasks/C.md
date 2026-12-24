@@ -1,0 +1,21 @@
+# C · Friend 2 · Cartoon cast, effects & sound
+
+Own game/cast/, game/fx/, game/audio/, source/cast/, source/audio/, game/tests/c/ plus handoffs/C.md and this checklist. Use only your own test folder and source files. A owns global settings and integration. Submit one task at a time. Each task ends with a focused check, short handoff and a verified PR. Match the same-numbered gate in [MILESTONES.md](../MILESTONES.md).
+
+- [ ] **C0** (6-12 h) · Sol Medium — Build one original cel-shaded human mannequin with a reusable skeleton, simple face, two-tone material and hand sockets. Use a repeatable Blender script if available. Export GLB to a standalone preview scene, check scale, silhouette and pose. No production skins yet.
+
+- [ ] **C1** (8-16 h) · Sol Medium — Create reusable idle, run, fire, melee and knockback poses. Add short impact, dash and shield cues with visual fallbacks. Verify the same rig on both teams and a muted preview. No combat logic.
+
+- [ ] **C2** (5-10 h) · Sol Low — Finish Ibrahim and Meshari on the common rig with router, steering wheel, toy bumper, charge tell and personal scan effect. Add the first approved bilingual cue pair. Verify tells from a distance.
+
+- [ ] **C3** (9-18 h) · Luna Medium — Build Akeel, Omar, Muath and Weezly with modular props, material variants, melee poses and readable skill cues. Verify all four in the same preview. Use approved original cues or timed silence.
+
+- [ ] **C4** (9-18 h) · Sol Low — Build Bajunaid, Adham, Osama and Abdulaziz. Add the warning ring, splash, decoy and taped burst visuals. Preview with color and sound disabled separately.
+
+- [ ] **C5** (7-14 h) · Luna Medium — Finish the approved voice and SFX bank, mix priorities and subtitles data. Check Arabic and optional Turkish or Mandarin cues with D. Optimize the most expensive character or effect in a ten-figure preview.
+
+- [ ] **C6** (3-6 h) · Luna Low — Check asset credits, import portability, missing dependencies, team visibility and reduced flashes. Fix release issues and provide the small credits manifest to A.
+
+- [ ] **C7** (4-8 h) · Sol Low — Provide compact launcher artwork, first-install instructions and a clean-machine update exercise. Check for unapproved sources or credentials in the package. Verify settings and language survive updates. See docs/08_UPDATES.md.
+
+For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.

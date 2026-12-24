@@ -1,0 +1,73 @@
+# 10 Unread · the game
+
+Ten fictional friends agree to meet for one quiet meal. By closing time someone has parked an SUV in the food court, a bucket has its own health bar and the group admin is still saying “real quick”. The best clip should be a clever play that looks completely ridiculous.
+
+## The first five minutes
+
+Host a private room, share the address, pick a mode and lock a character. Friends can trade picks in the lobby. Unique picks across the room. The host resolves simultaneous requests and offers the remaining picks immediately. Use ten separate placeholder identities while only two skills are complete. Label those sessions as mechanic tests.
+
+Choose any character each round. After a 3 s countdown everyone moves. Aim for a KO every several exchanges. A missed shove leaves you exposed. A good shove can knock someone off the objective just before a voice note lands. No cutscene interrupts play. End the round with scores and one personal callback, such as “Most airtime • 12.3 s”. Allow 12 s for repicks. Rematch with the same group in one click.
+
+## Three modes on the same map
+
+| Mode | Players | Round | Set |
+|---|---|---|---|
+| Receipts | 2–10, teams of 1–5 | 1 point per enemy KO. First to 16 or most after 120 s. | First to 2 round wins or leader after 3 rounds. |
+| Left on Read | Free-for-all, 2–10 | First to 8 KOs or highest count at 90 s. No teams. | Three rounds. Most total KOs wins. Break ties with fewer deaths, then share the win. |
+| Hotspot | 2–10, teams of 1–5 | Hold the central Wi-Fi circle alone as a team to earn 1 point per second. First to 35 or leader at 120 s. | Same set rules as Receipts. |
+
+Process all events for the final host tick before deciding. A tied team round gives neither team a win. If the set is tied after three rounds, play up to 30 s of sudden death. The first uncontested scoring tick wins. If both score in the same tick, continue. If still tied, share the result. Team sides change each round. Hotspot freezes while contested or empty. More bodies never increase its rate. No points for hitting allies, self-KOs or assists. FFA ties at the round cap do not grant bonus points.
+
+Die, see who got you, respawn after 3 s. The host prefers a spawn behind cover and far from visible enemies. Spawn protection lasts at most 1.5 s and ends on attacking, using a skill or entering the active point. Protected players cannot score. Clear transient effects on death, keep remaining ability cooldown while dead, and reset all effects and cooldowns on a fresh round. No swapping characters mid-life. A single player can practice against a target. All group sizes use the same host, arena and round logic.
+
+### Room size
+
+| People including host | Receipts and Hotspot | Left on Read |
+|---:|---|---|
+| 1 | Solo practice, instant reset and targets | Practice only |
+| 2 | 1v1 | 2 players |
+| 3 | 2v1 | 3 players |
+| 4 | 2v2 | 4 players |
+| 5 | 3v2 | 5 players |
+| 6 | 3v3 | 6 players |
+| 7 | 4v3 | 7 players |
+| 8 | 4v4 | 8 players |
+| 9 | 5v4 | 9 players |
+| 10 | 5v5 | 10 players |
+
+Auto-split as evenly as possible with at most five per side. Show both rosters before Ready. Odd groups choose uneven casual play or FFA. Offer to rotate the extra player between rounds with everyone's consent. Track team points by team, individual stats by slot. Uneven results are excluded from balance samples. Do not give a hidden buff or force anyone to spectate. Offer swaps before starting and never silently move someone mid-round.
+
+## B · starting combat values
+
+| Control | Action and first tuning pass |
+|---|---|
+| WASD, mouse, Q | Camera-relative movement at 7 m/s, free look, swap shoulders. Camera pulls in before walls. |
+| Space, Shift | Jump to about 1.2 m. Dash 4 m over 0.2 s, 5 s cooldown, no immunity or wall skips. |
+| Left mouse, right mouse | Fire the foam blaster. Hold right for a tighter view. 20 damage, 0.18 s between shots, 45 m maximum. |
+| R | Reload an 18-shot magazine in 1.35 s. Unlimited reserve. |
+| F | Melee for 24 damage and a 3 m shove on open floor. Reach 2.2 m, 100° total arc, 0.12 s windup, one target, 1.1 s cooldown. |
+| E | Use the signature skill shown in [the cast](03_CAST.md). |
+| Tab, Esc | Hold scoreboard. Release mouse for settings or leave confirmation. |
+
+100 HP. Shared upright capsule 1.8 m tall, 0.38 m radius. No headshot multiplier. Five clean hits take 0.72 s from the first hit. No random accuracy penalty or paid boosts. Check the camera aim point and trace from the muzzle so camera peeking cannot shoot through a wall. A visible melee swing requires line of sight. Give melee and firing a shared 0.25 s recovery after the swing. Prevent simultaneous offensive actions in one tick.
+
+Only enemies take damage and knockback. Use a swept, collision-aware impulse. A 5 m launch can feel huge with a dust trail, swinging legs and a fast camera recovery. Keep full aim and restore steering within 0.2 s. For 0.65 s after a shove, further shoves deal normal damage with no extra displacement. No fall damage or instant ring-outs in the first court. Decorative trays, cups and ragdolls simulate locally without game collision.
+
+## D · Food Court after closing
+
+Start at 48 × 36 m, floor origin at the central router. Two mirrored team spawn banks with five protected starts each and two exits per bank. Give FFA at least twelve distributed candidates. Put a 4 m radius capture zone in the center. Block direct spawn-to-spawn sightlines. The north lane has a takeaway counter and compact corners. The south lane has wider parking bays for charges. Two angled kiosks split mid and protect the side rotations. Keep walkable gaps at least 3 m wide.
+
+```text
+          Chicken counter          Kebab stand
+        ┌────── short flank · close melee ────────┐
+ West   │  ▣    ╲ kiosk        kiosk ╱      ▣    │   East
+ seats  ├─ two exits ─── ( WI-FI ) ─── two exits ┤   seats
+        │  ▣     cart          cart         ▣    │
+        └────── loading bays · charge lane ──────┘
+```
+
+Keep first contact around 3–6 seconds. Use warm amber walls, quiet floor colors and readable cyan/vermillion team patches plus unique shapes. A sky-lit roof, recognizable food signs and fictional packaging sell the location. Check the same route from both shoulders.
+
+## Scope control
+
+First release includes one map, three modes and ten friends. Stay private. Skip voice chat infrastructure, accounts, matchmaking, paid content, vehicle simulation, complex destruction and grinding. Watch how long the group keeps choosing Rematch. Add experiments through [opportunities](../OPPORTUNITIES.md).
