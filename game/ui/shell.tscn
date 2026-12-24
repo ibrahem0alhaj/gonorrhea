@@ -388,26 +388,18 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Leave"
 
-[node name="PartyLobby" type="PanelContainer" parent="."]
+[node name="PartyLobby" type="Control" parent="."]
 visible = false
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -330.0
-offset_top = -274.0
-offset_right = 330.0
-offset_bottom = 274.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_party_lobby")
 
-[node name="PartyScoreboard" type="PanelContainer" parent="."]
+[node name="PartyScoreboard" type="Control" parent="."]
 visible = false
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -330.0
-offset_top = 20.0
-offset_right = -16.0
-grow_horizontal = 0
+layout_mode = 0
+mouse_filter = 2
 script = ExtResource("3_scoreboard")

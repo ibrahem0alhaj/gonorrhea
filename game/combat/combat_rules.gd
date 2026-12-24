@@ -229,10 +229,12 @@ func _update_spill_slow(pawn: Pawn, delta: float) -> void:
 
 func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3) -> void:
 	_combatants[target._state.slot].skill.interrupt_meal(self, target)
+	# Report only the health and shield actually lost, excluding overkill.
+	var dealt := minf(amount, target._state.hp + target._state.shield)
 	var absorbed := minf(target._state.shield, amount)
 	target._state.shield -= absorbed
 	target._state.hp = maxf(0.0, target._state.hp - (amount - absorbed))
-	_record(&"hit", source, position, target._state.slot, amount)
+	_record(&"hit", source, position, target._state.slot, dealt)
 	if target._state.hp == 0.0:
 		_combatants[target._state.slot].skill.cancel(self, target)
 		_record(&"ko", source, position, target._state.slot)

@@ -1,0 +1,96 @@
+extends SceneTree
+## Production main scene, real lobby controls and keyboard routes. No public
+## network, profile or display changes are needed for this check.
+
+const MAIN := preload("res://core/main.tscn")
+const Rules := preload("res://modes/round_rules.gd")
+const Lobby := preload("res://modes/party_lobby.gd")
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var main := MAIN.instantiate()
+	var shell = main.get_node("HUD/Shell")
+	var settings = shell.settings
+	settings.config_path = "user://match-ui-%d.cfg" % OS.get_process_id()
+	root.add_child(main)
+	await process_frame
+	var panel = shell.party_lobby
+	var session: PeerSession = main.get_node("Session")
+	if session.host(17541) != OK:
+		push_error("Could not start local practice")
+		quit(1)
+		return
+	_check(panel.visible and panel._start.disabled, "Ready gates Start")
+	_check(panel._picks.size() == 10 and panel._modes.size() == 3, "All current choices available")
+	panel._nickname.text = "Faris"
+	panel._nickname.text_submitted.emit("Faris")
+	_check(session.match_view.lobby.players[0].name == "Faris", "Local room nickname")
+	_check(not Lobby.name_error(session.match_view.lobby.players, 1, "FARIS").is_empty(), "Duplicate name refused")
+	_check(Lobby.name_error({}, 0, "عمر").is_empty(), "Arabic name")
+	_check(not Lobby.name_error({}, 0, "Two\nlines").is_empty(), "No control characters")
+	panel._ready_pick.pressed.emit()
+	_check(not panel._start.disabled, "Solo player can start")
+	panel._modes[&"left_on_read"].pressed.emit()
+	_check(panel._start.disabled and session.match_view.mode == &"left_on_read", "Mode clears ready")
+	panel._picks[&"akeel"].pressed.emit()
+	panel._ready_pick.pressed.emit()
+	panel._start.pressed.emit()
+	await physics_frame
+	_check(shell.instruments.visible and not panel.visible, "Match HUD replaces the roster")
+	_check(shell.instruments._local.kit == &"akeel", "Selected character on HUD")
+	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.SKILL | InputFrame.Action.FIRE)
+	for i in 10:
+		await physics_frame
+	var state: PawnState = shell.instruments._local
+	_check(state.shield > 0 and state.cooldowns.get(&"skill", 0.) > 0., "Live shield and skill timer")
+	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.FIRE)
+	for i in 15:
+		await physics_frame
+	_check(shell.instruments._local.ammo < 18, "Fire updates ammunition")
+	_key(KEY_TAB, true)
+	_key(KEY_TAB, false)
+	_check(shell.party_scoreboard.visible and shell.party_scoreboard.rows[0].name == "Faris", "Tap Tab pins stats")
+	_key(KEY_TAB, true)
+	_key(KEY_TAB, false)
+	_check(not shell.party_scoreboard.visible, "Tap Tab hides stats")
+	_key(KEY_TAB, true)
+	_check(shell.party_scoreboard.visible, "Hold Tab for stats")
+	await create_timer(.28).timeout
+	_key(KEY_TAB, false)
+	_check(not shell.party_scoreboard.visible, "Holding Tab is momentary")
+	_key(KEY_ESCAPE, true)
+	_key(KEY_ESCAPE, false)
+	_check(shell.menu.visible and shell._back.visible, "Practice menu with return action")
+	settings.show()
+	_key(KEY_ESCAPE, true)
+	_key(KEY_ESCAPE, false)
+	_check(not settings.visible and shell.menu.visible, "Settings close into the menu")
+	shell._resume.pressed.emit()
+	_check(not shell.menu.visible and main.reticle.visible, "Resume play")
+	main._open_menu()
+	shell._back.pressed.emit()
+	_check(panel.visible and not shell.instruments.visible and not shell.menu.visible, "Return to lobby")
+	panel.leave_requested.emit()
+	_check(shell.connect_panel.visible and not shell.party_scoreboard.visible, "Leave cleanly")
+	print("Match UI smoke failures ", failures)
+	quit(int(failures > 0))
+
+
+func _key(code: Key, pressed: bool) -> void:
+	var key := InputEventKey.new()
+	key.keycode = code
+	key.physical_keycode = code
+	key.pressed = pressed
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)

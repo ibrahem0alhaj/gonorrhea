@@ -2,7 +2,7 @@
 
 Open `10 Unread.exe` from a writable folder. The game starts directly. Select **Update** on the Host / Join menu to check for an approved stable Windows x64 build. The bar tracks downloaded bytes. A verified upgrade restarts at the menu automatically. Settings stay in the game's existing `user://accessibility.cfg`.
 
-For a first install, download the Windows EXE from [the latest public release](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest). The original Desktop version is build 1. The illustrated main menu ships in build 2, the first signed public release. Build 3 introduced Port Noor. Build 4 opens twelve buildings and changes collision. Hosts and guests need the same map revision. The game checks anonymously only when asked. A missing or unreachable feed displays “Updates unavailable. Try again later.” A valid signed build number at or below the installed one displays “Already up to date.”
+For a first install, download the Windows EXE from [the latest public release](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest). The original Desktop version is build 1. The illustrated main menu ships in build 2, the first signed public release. Build 3 introduced Port Noor. Build 4 opens twelve buildings and changes collision. Build 5 updates the lobby, combat HUD, scoreboard and display controls. Its network messages include damage and shove cooldowns. Update hosts and guests together. The game checks anonymously only when asked. A missing or unreachable feed displays “Updates unavailable. Try again later.” A valid signed build number at or below the installed one displays “Already up to date.”
 
 ## Prepare approved files privately
 

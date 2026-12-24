@@ -12,13 +12,21 @@
 | Shift | Dash |
 | Space | Jump |
 | Q | Swap shoulder camera |
-| Tab | Scoreboard |
-| Esc | Release the mouse for menu controls |
+| Tab | Hold for scores, or tap to pin and tap again to close |
+| Esc | Match menu, close Settings or unpin the scoreboard |
 
-The host starts a private room and shares the connection address. Players choose an available character and ready up. The host starts after teams are confirmed.
+The host starts a room, shares the connection address and chooses Receipts, Left on Read or Hotspot. Port Noor in daylight is the current map. **Your name** is optional and lasts for this room only. Choose **Save** after editing it.
+
+Pick an open character and press **Ready up**. Changing a pick clears that player's ready state. Changing the mode or swapping sides clears everyone's ready state. The host confirms uneven teams if needed and presses **Start game**. A solo host can use **Start practice**. Between rounds, keep your character or choose another available one.
+
+The HUD shows health and shields on the left, ammo and reload progress on the right, and dash, signature and shove in the center. A number in a ring is the remaining cooldown in seconds. A filled ring shows that the cooldown has finished. The F prop shares the same shove reach across the cast.
+
+The scoreboard lists kills, deaths, damage and K/D for this set. The round columns show kills/deaths. Damage includes shields and excludes overkill. In Hotspot, kills and zone points are separate.
 
 After the set, choose **Play again** to start a new set with the group. Choose **Leave** to return to Host / Join. If the host disconnects, the room ends. Choose **Reconnect** to retry or **Leave queue** to leave the waiting queue. Settings remain available in the lobby and during a match.
 
 In Hotspot, hold the marked Wi-Fi circle without opponents inside to score. When players from both teams enter, zone scoring pauses and the objective reads **Contested**.
 
-Camera sensitivity, reduced shake, captions and Music, Effects and Voice volume are in **Settings**. Camera settings are local. Volume sliders control their named buses.
+Open **Settings** from the main menu, lobby or match menu. **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
+
+Camera sensitivity, reduced shake, captions and the Music, Effects and Voice sliders save locally as you adjust them.

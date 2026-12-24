@@ -32,7 +32,6 @@ func _ready() -> void:
 func bind_settings(panel: SettingsPanel) -> void:
 	_settings = panel
 	%MenuSettings.pressed.connect(_open_settings)
-	_settings.visibility_changed.connect(_settings_visibility)
 	_settings.preferences_changed.connect(_motion_preference)
 	_motion_preference(_settings.sensitivity, _settings.reduced_shake)
 	if not _settings.reduced_shake:
@@ -57,8 +56,6 @@ func _layout() -> void:
 	_stage.scale = Vector2.ONE * factor
 	$Stage/Logo.size.x = minf(466, (_artwork.position.x - margin) / maxf(factor, 0.01) + 46)
 	$Ink.material.set_shader_parameter("seam", (margin + 360 * factor + _artwork.position.x) / 2.0)
-	if is_visible_in_tree() and _settings and _settings.visible:
-		_place_settings()
 
 
 func show_home() -> void:
@@ -115,34 +112,14 @@ func _set_busy(busy: bool) -> void:
 
 
 func _open_settings() -> void:
-	_pages.hide()
-	_guide.hide()
 	_settings.show()
-
-
-func _settings_visibility() -> void:
-	if not is_visible_in_tree():
-		return
-	if _settings.visible:
-		_place_settings()
-	elif not _pages.visible:
-		_pages.show()
-		_guide.visible = not _notice.visible
-		%MenuSettings.grab_focus()
-
-
-func _place_settings() -> void:
-	_settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_settings.position = _stage.position + _pages.position * _stage.scale
-	_settings.scale = _stage.scale
-	_settings.size = Vector2(336, 0)
 
 
 func _setup_guide() -> void:
 	var bindings := {
 		"Move": "W A S D", "Jump": "Space", "Dash": "Shift",
 		"Fire / Aim": "Left / Right click", "Reload": "R", "Shove": "F",
-		"Character skill": "E", "Swap shoulder": "Q", "Scoreboard": "Tab", "Release mouse": "Esc",
+		"Character skill": "E", "Swap shoulder": "Q", "Scoreboard": "Tap or hold Tab", "Match menu": "Esc",
 	}
 	for action in bindings:
 		var label := Label.new()
@@ -171,7 +148,7 @@ func _close_controls() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1 and not _settings.visible:
 		if _controls.visible:
 			_close_controls()
 		elif _guide.visible:
