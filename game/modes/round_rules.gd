@@ -16,6 +16,7 @@ const SUDDEN_DEATH_SECONDS := 30.0
 const ROUND_COUNT := 3
 const RECEIPTS := &"receipts"
 const LEFT_ON_READ := &"left_on_read"
+const HOTSPOT := &"hotspot"
 
 var phase := Phase.LOBBY
 var seconds_left := 0.0
@@ -35,6 +36,10 @@ var total_kos: Array[int] = []
 var total_deaths: Array[int] = []
 var round_teams: Dictionary[int, int] = {}
 var sudden_death := false
+# Occupancy mask: 0 empty, 1 Blue, 2 Orange, 3 contested.
+var hotspot_mask := 0
+var hotspot_contested_seconds := 0.0
+var hotspot_progress: Array[float] = [0.0, 0.0]
 
 var _base_teams: Dictionary[int, int] = {0: 0, 1: 1}
 var _rotate_extra := false
@@ -44,7 +49,7 @@ var _seen_events: Dictionary[int, bool] = {}
 
 ## Logical team assignments stay independent of the map's spawn banks.
 func configure(selected_mode: StringName, teams: Dictionary, rotate_extra := false) -> bool:
-	if phase != Phase.LOBBY or selected_mode not in [RECEIPTS, LEFT_ON_READ]:
+	if phase != Phase.LOBBY or selected_mode not in [RECEIPTS, LEFT_ON_READ, HOTSPOT]:
 		return false
 	if teams.is_empty() or teams.size() > GameContract.MAX_PLAYERS:
 		return false
@@ -54,16 +59,16 @@ func configure(selected_mode: StringName, teams: Dictionary, rotate_extra := fal
 		var team = teams[slot]
 		if not slot is int or slot < 0 or slot >= GameContract.MAX_PLAYERS or not team is int:
 			return false
-		if selected_mode == RECEIPTS and team in [0, 1]:
+		if selected_mode != LEFT_ON_READ and team in [0, 1]:
 			counts[team] += 1
 		elif selected_mode != LEFT_ON_READ or team != GameContract.TEAM_FFA:
 			return false
 		proposed[slot] = team
-	if selected_mode == RECEIPTS and absi(counts[0] - counts[1]) > 1:
+	if selected_mode != LEFT_ON_READ and absi(counts[0] - counts[1]) > 1:
 		return false
 	mode = selected_mode
 	_base_teams = proposed
-	_rotate_extra = rotate_extra and selected_mode == RECEIPTS
+	_rotate_extra = rotate_extra and selected_mode != LEFT_ON_READ
 	return true
 
 
@@ -77,6 +82,7 @@ func score_limit() -> int:
 	match mode:
 		RECEIPTS: return 16
 		LEFT_ON_READ: return 8
+		HOTSPOT: return 35
 		_: return SCORE_LIMIT
 
 
@@ -124,6 +130,9 @@ func _start_round() -> void:
 	for slot in round_teams:
 		alive[slot] = true
 	winner = -1
+	hotspot_mask = 0
+	hotspot_contested_seconds = 0.0
+	hotspot_progress = [0.0, 0.0]
 	_seen_events.clear()
 	phase = Phase.LIVE if is_practice() else Phase.COUNTDOWN
 	seconds_left = 0.0 if is_practice() else COUNTDOWN_SECONDS
@@ -145,8 +154,8 @@ func teams_for_round(number: int) -> Dictionary[int, int]:
 	teams[members[larger][rotation_index % members[larger].size()]] = 1 - larger
 	return teams
 
-## Call once per host tick with the complete batch of validated combat events.
-func advance(host_tick: int, delta: float, events: Array[GameEvent] = []) -> void:
+## Host tick with validated combat events and authoritative zone occupant slots.
+func advance(host_tick: int, delta: float, events: Array[GameEvent] = [], occupants: Array[int] = []) -> void:
 	if host_tick <= _last_tick or not is_finite(delta) or delta <= 0.0:
 		return
 	_last_tick = host_tick
@@ -157,7 +166,7 @@ func advance(host_tick: int, delta: float, events: Array[GameEvent] = []) -> voi
 				seconds_left = _round_duration()
 		Phase.LIVE:
 			if not is_practice():
-				_advance_live(host_tick, delta, events)
+				_advance_live(host_tick, delta, events, occupants)
 		Phase.ROUND_END:
 			if _elapse(delta):
 				if not set_winners.is_empty() or mode == &"":
@@ -170,7 +179,7 @@ func _round_duration() -> float:
 	if sudden_death:
 		return SUDDEN_DEATH_SECONDS
 	match mode:
-		RECEIPTS: return 120.0
+		RECEIPTS, HOTSPOT: return 120.0
 		LEFT_ON_READ: return 90.0
 		_: return ROUND_SECONDS
 
@@ -183,7 +192,8 @@ func _elapse(delta: float) -> bool:
 	return true
 
 
-func _advance_live(host_tick: int, delta: float, events: Array[GameEvent]) -> void:
+func _advance_live(host_tick: int, delta: float, events: Array[GameEvent], occupants: Array[int]) -> void:
+	var eligible_occupants := alive.duplicate() if mode == HOTSPOT else []
 	_advance_respawns(delta)
 	var scoring_sides: Array[int] = []
 	var alive_at_start := alive.duplicate()
@@ -208,10 +218,16 @@ func _advance_live(host_tick: int, delta: float, events: Array[GameEvent]) -> vo
 		eliminated_by[target] = source
 		slot_kos[source] += 1
 		total_kos[source] += 1
+		if mode == HOTSPOT:
+			continue
 		var side := source if mode == LEFT_ON_READ else round_teams[source]
 		scores[side] += 1
 		if side not in scoring_sides:
 			scoring_sides.append(side)
+	if mode == HOTSPOT:
+		var scoring_team := _advance_hotspot(minf(delta, seconds_left), occupants, eligible_occupants)
+		if scoring_team >= 0:
+			scoring_sides.append(scoring_team)
 	var time_up := _elapse(delta)
 	if sudden_death:
 		if scoring_sides.size() == 1 or time_up:
@@ -220,6 +236,25 @@ func _advance_live(host_tick: int, delta: float, events: Array[GameEvent]) -> vo
 			_end_round(RESULT_SECONDS)
 	elif time_up or scores.max() >= score_limit():
 		_finish_regulation()
+
+
+func _advance_hotspot(delta: float, occupants: Array[int], alive_at_start: Array[bool]) -> int:
+	var mask := 0
+	for slot in occupants:
+		if round_teams.has(slot) and alive_at_start[slot] and alive[slot]:
+			mask |= 1 << round_teams[slot]
+	hotspot_mask = mask
+	hotspot_contested_seconds = hotspot_contested_seconds + delta if mask == 3 else 0.0
+	if mask != 1 and mask != 2:
+		return -1
+	var team := mask - 1
+	var progress := hotspot_progress[team] + delta
+	var points := floori(progress + 0.000001)
+	hotspot_progress[team] = maxf(0.0, progress - points)
+	if not sudden_death:
+		points = mini(points, score_limit() - scores[team])
+	scores[team] += points
+	return team if points > 0 else -1
 
 
 func _advance_respawns(delta: float) -> void:
@@ -248,7 +283,7 @@ func _finish_regulation() -> void:
 		"winner": winner,
 	})
 	match mode:
-		RECEIPTS:
+		RECEIPTS, HOTSPOT:
 			if winner >= 0:
 				team_wins[winner] += 1
 			if team_wins.max() == 2 or (round_number == ROUND_COUNT and team_wins[0] != team_wins[1]):

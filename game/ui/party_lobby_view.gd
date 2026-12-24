@@ -10,7 +10,7 @@ signal swap_requested(slot: int, other_slot: int)
 signal start_requested
 signal leave_requested
 
-const MODES := [&"receipts", &"left_on_read"]
+const MODES := [&"receipts", &"left_on_read", &"hotspot"]
 const TEAM_NAMES := ["Blue", "Orange"]
 
 var _title := Label.new()
@@ -38,7 +38,7 @@ func _ready() -> void:
 	_title.add_theme_font_size_override("font_size", 24)
 	column.add_child(_title)
 	column.add_child(_mode)
-	for text in ["Receipts", "Left on Read"]:
+	for text in ["Receipts", "Left on Read", "Hotspot"]:
 		_mode.add_item(text)
 	_mode.item_selected.connect(func(index: int): mode_requested.emit(MODES[index]))
 
@@ -118,7 +118,7 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	_swap.clear()
 	_swap.add_item("Swap sides with…")
 	_swap.set_item_disabled(0, true)
-	if view.mode == MODES[0] and not local.is_empty() and not repicking:
+	if view.mode != &"left_on_read" and not local.is_empty() and not repicking:
 		for slot in players:
 			if players[slot].team != local.team:
 				_swap.add_item(players[slot].name, slot)

@@ -43,7 +43,7 @@ func render(history: Array[Dictionary], players: Dictionary, total_kos: Array[in
 			else:
 				_cell("—")
 		_cell("%d/%d" % [total_kos[slot], total_deaths[slot]])
-	_team_results.visible = mode == &"receipts"
+	_team_results.visible = mode != &"left_on_read"
 	if _team_results.visible:
 		var scores := PackedStringArray()
 		for index in ROUND_COUNT:

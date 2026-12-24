@@ -25,7 +25,7 @@ func remove_player(slot: int) -> bool:
 
 
 func set_mode(choice: StringName) -> bool:
-	if choice not in [RECEIPTS, LEFT_ON_READ]:
+	if choice not in [RECEIPTS, LEFT_ON_READ, &"hotspot"]:
 		return false
 	if mode != choice:
 		mode = choice
@@ -39,13 +39,13 @@ func _reset_lineup() -> void:
 	slots.sort()
 	for index in slots.size():
 		var row := players[slots[index]]
-		row.team = index % 2 if mode == RECEIPTS else GameContract.TEAM_FFA
+		row.team = index % 2 if mode != LEFT_ON_READ else GameContract.TEAM_FFA
 		row.ready = false
 		row.rotate = false
 
 
 func needs_confirmation() -> bool:
-	return mode == RECEIPTS and players.size() > 1 and players.size() % 2 == 1
+	return mode != LEFT_ON_READ and players.size() > 1 and players.size() % 2 == 1
 
 
 func confirm_uneven(confirmed: bool) -> void:
@@ -69,7 +69,7 @@ func rotate_extra() -> bool:
 
 
 func swap_teams(first: int, second: int) -> bool:
-	if mode != RECEIPTS or not players.has(first) or not players.has(second):
+	if mode == LEFT_ON_READ or not players.has(first) or not players.has(second):
 		return false
 	if players[first].team == players[second].team:
 		return false
