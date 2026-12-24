@@ -10,7 +10,7 @@ Own game/combat/, game/tests/b/, launcher/ plus handoffs/B.md and this checklist
 
 - [x] **B3** (8-16 h) · Sol Low — Add Akeel, Omar, Muath and Weezly as data plus small handlers. Test shield expiry, interrupted meals, FFA self-heal and one boosted kick per cast.
 
-- [ ] **B4** (10-18 h) · Sol Medium — Add Bajunaid, Adham, Osama and Abdulaziz. Test occlusion, nonstacking slow, blink clearance and the warning pulse. Do not create a second physics system.
+- [x] **B4** (10-18 h) · Sol Medium — Add Bajunaid, Adham, Osama and Abdulaziz. Test occlusion, nonstacking slow, blink clearance and the warning pulse. Do not create a second physics system.
 
 - [ ] **B5** (6-12 h) · Sol Low — Analyze the agreed playtest sample, split by mode and pilot. Tune one outlier at a time and record before/after. Replay only the implicated scenarios.
 
