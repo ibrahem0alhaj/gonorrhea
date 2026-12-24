@@ -14,7 +14,7 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [x] **D5** (5-10 h) · Sol Low — Fix the demonstrated spawn-flow issue and verify it with the automated arena smoke. Ibrahim deferred human mode, score, spawn and timing validation. Replay modifiers are outside the revised scope.
 
-- [ ] **D6** (4-8 h) · Luna Low — Verify all navigation paths including a lost host and a rematch. Provide the final controls card, English UI review and Arabic caption screenshots on the exported candidate.
+- [ ] **D6** (4-8 h) · Luna Low — Verify all navigation paths including a lost host and a rematch. Provide the final controls card, English UI review, navigation checklist, and Arabic caption screenshots on the exported candidate.
 
 - [ ] **D7** (6-12 h) · Sol Medium — Wire Check for updates and Update & Restart to the launcher. Handle version mismatch, offline status, progress, cancel, retry and return to lobby. Validate old and new builds with A and B. See docs/08_UPDATES.md.
 
