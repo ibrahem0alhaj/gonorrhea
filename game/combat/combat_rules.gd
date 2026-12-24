@@ -1,0 +1,205 @@
+extends Node
+## A drives this node on the host, after stepping each registered pawn.
+
+signal action_event(event: GameEvent)
+
+const Pawn := preload("res://combat/pawn.gd")
+const MAGAZINE := 18
+const MAX_HP := 100.0
+const FIRE_DAMAGE := 20.0
+const FIRE_INTERVAL := 0.18
+const FIRE_RANGE := 45.0
+const RELOAD_TIME := 1.35
+const MELEE_DAMAGE := 24.0
+const MELEE_RANGE := 2.2
+const MELEE_ARC_DOT := cos(deg_to_rad(50.0))
+const MELEE_WINDUP := 0.12
+const MELEE_COOLDOWN := 1.1
+const MELEE_RECOVERY := 0.25
+const MUZZLE_OFFSET := Vector3(0.23, 1.35, -0.20)
+const TARGET_HEIGHT := Vector3(0, 0.9, 0)
+const ACTIONS := InputFrame.Action.FIRE | InputFrame.Action.RELOAD | InputFrame.Action.MELEE
+const TRACE_MASK := GameContract.WORLD_LAYER | GameContract.PAWN_LAYER
+const TIMERS: Array[StringName] = [&"fire", &"reload", &"melee", &"melee_windup", &"melee_recovery"]
+
+
+class Combatant:
+	var pawn: Pawn
+	var last_action_sequence := -1
+	var pending_actions := 0
+
+
+var _combatants: Dictionary[int, Combatant] = {}
+var _events: Array[GameEvent] = []
+var _last_tick := -1
+var _next_event_id := 1
+
+
+func register_pawn(pawn: Pawn) -> bool:
+	if not multiplayer.is_server():
+		return false
+	var slot := pawn._state.slot
+	if slot < 0 or slot >= GameContract.MAX_PLAYERS or _combatants.has(slot):
+		return false
+	var combatant := Combatant.new()
+	combatant.pawn = pawn
+	_combatants[slot] = combatant
+	pawn.host_combat = true
+	pawn._state.hp = MAX_HP
+	pawn._state.ammo = MAGAZINE
+	for timer in TIMERS:
+		pawn._state.cooldowns.erase(timer)
+	pawn._state.cooldowns.erase(&"shove_active")
+	pawn._state.cooldowns.erase(&"shove_immunity")
+	return true
+
+
+func unregister_pawn(slot: int) -> void:
+	if not multiplayer.is_server() or not _combatants.has(slot):
+		return
+	var pawn := _combatants[slot].pawn
+	if is_instance_valid(pawn):
+		pawn.host_combat = false
+	_combatants.erase(slot)
+
+
+## The caller validates peer ownership and session. Use the reliable action
+## sequence, independently of InputFrame.seq used for motion snapshots.
+func submit_actions(slot: int, sequence: int, pressed: int) -> bool:
+	if not multiplayer.is_server() or not _combatants.has(slot):
+		return false
+	var combatant := _combatants[slot]
+	var actions := pressed & ACTIONS
+	if actions == 0 or sequence <= combatant.last_action_sequence or sequence > 2147483647:
+		return false
+	combatant.last_action_sequence = sequence
+	combatant.pending_actions |= actions
+	return true
+
+
+func step(host_tick: int, delta: float) -> void:
+	if not multiplayer.is_server() or host_tick <= _last_tick or delta <= 0.0:
+		return
+	_last_tick = host_tick
+	for slot in _combatants.keys():
+		var combatant := _combatants[slot]
+		if not is_instance_valid(combatant.pawn):
+			_combatants.erase(slot)
+			continue
+		_advance(combatant, delta)
+	for event in _events:
+		action_event.emit(event)
+	_events.clear()
+
+
+func _advance(combatant: Combatant, delta: float) -> void:
+	var pawn := combatant.pawn
+	var state := pawn._state
+	var pressed := combatant.pending_actions
+	combatant.pending_actions = 0
+	if state.hp <= 0.0:
+		return
+	var timers := state.cooldowns
+	var was_reloading: bool = timers.get(&"reload", 0.0) > 0.0
+	var was_winding_up: bool = timers.get(&"melee_windup", 0.0) > 0.0
+	for timer in TIMERS:
+		var remaining := float(timers.get(timer, 0.0)) - delta
+		timers[timer] = remaining if remaining > 0.00001 else 0.0
+	if was_reloading and timers[&"reload"] == 0.0:
+		state.ammo = MAGAZINE
+	if was_winding_up and timers[&"melee_windup"] == 0.0:
+		timers[&"melee_recovery"] = MELEE_RECOVERY
+		_resolve_melee(pawn)
+	if timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
+		return
+	if pressed & InputFrame.Action.MELEE and timers[&"melee"] == 0.0:
+		timers[&"melee"] = MELEE_COOLDOWN
+		timers[&"melee_windup"] = MELEE_WINDUP
+		_record(&"melee", pawn, pawn.global_position)
+	elif pressed & InputFrame.Action.RELOAD and state.ammo < MAGAZINE and timers[&"reload"] == 0.0:
+		timers[&"reload"] = RELOAD_TIME
+		_record(&"reload", pawn, pawn.global_position)
+	elif pressed & InputFrame.Action.FIRE and state.ammo > 0 and timers[&"fire"] == 0.0 and timers[&"reload"] == 0.0:
+		timers[&"fire"] = FIRE_INTERVAL
+		state.ammo -= 1
+		_fire(pawn)
+
+
+func _fire(pawn: Pawn) -> void:
+	var aim_origin := pawn.camera.global_position
+	var forward := -pawn.camera.global_basis.z
+	var aim_point := aim_origin + forward * (FIRE_RANGE + Pawn.CAMERA_DISTANCE)
+	var camera_hit := _trace(pawn, aim_origin, aim_point)
+	if not camera_hit.is_empty():
+		aim_point = camera_hit.position
+	var muzzle := pawn.to_global(MUZZLE_OFFSET)
+	var to_target := aim_point - muzzle
+	if to_target.dot(forward) <= 0.0:
+		_record(&"fire", pawn, muzzle)
+		return
+	# Include the camera-hit surface in the second cast despite ray endpoint rounding.
+	var end := muzzle + to_target.normalized() * minf(to_target.length() + 0.01, FIRE_RANGE)
+	# Trace from inside the capsule, so a camera peeking around cover cannot shoot through it.
+	var hit := _trace(pawn, muzzle, end)
+	_record(&"fire", pawn, hit.get("position", end))
+	var target := hit.get("collider") as Pawn
+	if _is_enemy(pawn, target):
+		_damage(pawn, target, FIRE_DAMAGE, hit.position)
+
+
+func _resolve_melee(pawn: Pawn) -> void:
+	var origin := pawn.global_position + TARGET_HEIGHT
+	var closest: Pawn
+	var closest_distance := MELEE_RANGE * MELEE_RANGE
+	for combatant: Combatant in _combatants.values():
+		var target := combatant.pawn
+		if not _is_enemy(pawn, target):
+			continue
+		var center := target.global_position + TARGET_HEIGHT
+		var offset := center - origin
+		var distance := offset.length_squared()
+		var horizontal := Vector3(offset.x, 0.0, offset.z).normalized()
+		if distance > closest_distance or horizontal.dot(-pawn.global_basis.z) < MELEE_ARC_DOT:
+			continue
+		var hit := _trace(pawn, origin, center)
+		if hit.get("collider") == target:
+			closest = target
+			closest_distance = distance
+	if closest != null:
+		closest.apply_shove(closest.global_position - pawn.global_position)
+		_damage(pawn, closest, MELEE_DAMAGE, closest.global_position + TARGET_HEIGHT)
+
+
+func _is_enemy(source: Pawn, target: Pawn) -> bool:
+	if not is_instance_valid(target) or target == source or target._state.hp <= 0.0:
+		return false
+	var slot := target._state.slot
+	if not _combatants.has(slot) or _combatants[slot].pawn != target:
+		return false
+	return source._state.team == GameContract.TEAM_FFA or source._state.team != target._state.team
+
+
+func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3) -> void:
+	target._state.hp = maxf(0.0, target._state.hp - amount)
+	_record(&"hit", source, position, target._state.slot, amount)
+	if target._state.hp == 0.0:
+		_record(&"ko", source, position, target._state.slot)
+
+
+func _trace(pawn: Pawn, origin: Vector3, end: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(origin, end, TRACE_MASK, [pawn.get_rid()])
+	query.hit_from_inside = true
+	return pawn.get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _record(kind: StringName, pawn: Pawn, position: Vector3, target: int = -1, value: Variant = null) -> void:
+	var event := GameEvent.new()
+	event.event_id = _next_event_id
+	_next_event_id += 1
+	event.host_tick = _last_tick
+	event.kind = kind
+	event.source = pawn._state.slot
+	event.target = target
+	event.position = position
+	event.value = value
+	_events.append(event)

@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/b/movement_preview.tscn" id="1_arena"]
+[ext_resource type="Script" path="res://tests/b/combat_preview.gd" id="2_preview"]
+[ext_resource type="Script" path="res://combat/combat_rules.gd" id="3_rules"]
+[ext_resource type="PackedScene" path="res://tests/b/stationary_target.tscn" id="4_target"]
+
+[node name="CombatPreview" instance=ExtResource("1_arena")]
+script = ExtResource("2_preview")
+
+[node name="StationaryTarget" parent="." index="9" instance=ExtResource("4_target")]
+position = Vector3(0.72, 0.03, -5)
+
+[node name="CombatRules" type="Node" parent="." index="10"]
+script = ExtResource("3_rules")
+
+[node name="Controls" parent="HUD" index="0"]
+text = "Combat preview\nWASD  Move    Mouse  Look    Space  Jump    Shift  Dash    Q  Shoulder\nLeft click  Fire    Right click  Aim    R  Reload    F  Melee    Esc  Release mouse"
+
+[node name="Crosshair" type="Label" parent="HUD" index="2"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -20.0
+offset_right = 12.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 28
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1

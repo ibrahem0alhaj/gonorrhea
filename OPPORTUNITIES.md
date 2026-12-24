@@ -25,6 +25,27 @@ Keep one known-good private build available. After each session, take one fix th
 | Private joke pack | Five approved sayings, new end cards and one optional outfit. Purely cosmetic. | 4–10 |
 | Missing friends | One simple practice bot with navigation, visible-target aiming and a reaction delay. | 20–45 |
 
+## Ultimate abilities · optional Chaos rules
+
+Ibrahim’s second set of character ideas. Keep the ten existing E gadgets. Try these as separate ultimates in a private opt-in playlist after the basic duel feels good. All numbers are starting guesses. This proposal adds no v1 tasks.
+
+**First experiment** — Give everyone one use per round after 20 seconds, with no carryover or bonus charge from kills. Warn affected players with a visible tell. Never stack control effects. Give 2 seconds of control immunity after one ends. Test in duels, odd teams and FFA before 5v5. Keep each effect under host authority.
+
+| Friend and ultimate | Original joke | First playable version and counter |
+|---|---|---|
+| Ibrahim · Server Maintenance | Hacks the server. Everyone lags except him. | After a 1 s fake outage banner, everyone else, even teammates, moves 20% slower for 2 s with rubber-band afterimages. Ibrahim stays at normal speed but his location is revealed. Dash or take cover. Keep inputs, clocks and actual networking untouched. |
+| Akeel · Buy the Round | Pays for a win. | In the gag version, show a fake victory screen on his receipt. In live play he buys one extra round point toward the current score only if he holds a loudly marked checkout for 4 s. Enemy contest or a hit cancels payment. Never grant a whole round win. Use a KO point in deathmatch or one second in Hotspot. No real money. |
+| Bajunaid · Warranty Expired | Rigs a rival’s gun or gadget. | Mark one visible enemy for 4 s. Their next shot misfires once or their next gadget sputters for 0.6 s before becoming usable again. Never spend their gadget cooldown. Reload to clear the visible tape. |
+| Omar · Family Bucket Drop | Mega jump, aim shockwave and a direct smash. | Mark the landing for 1 s. Deal 65 damage directly underneath, or push nearby foes within 5 m and widen their spread for 0.7 s. Dash out of the ring. Omar needs 0.5 s to get up. Keep camera shake optional. |
+| Weezly · Love at First Sole | Romances any rival into a female variant who follows him and cannot shoot him. | Give the target a temporary alternate cartoon look and a gentle pull toward Weezly for up to 1.5 s. They can shoot others. Weezly cannot attack during the charm. Dash, break sight or take damage to end it. Offer a hearts-only visual option. |
+| Muath · CPR on Myself | Revives himself. | While down, trigger a 2 s self-revival with clear progress and a loud countdown. Stand up at 35 HP without protection. A foe can interrupt with a melee tap. Delay KO credit until the attempt resolves and never score twice. |
+| Adham · Kebab Barrage | Kebab rockets splatter yogurt in opponents’ faces. | Fire three dodgeable rockets, 14 damage each. A hit splashes the screen edges for 1 s, keeping the reticle clear. No stacking. Cover blocks splash. Adham cannot use his gun during the volley. |
+| Osama · Kiss of Life | Drains a rival’s life with a wink. | A visible 8 m tether steals up to 12 HP per second for 3 s. Heal only for actual health lost, capped at 100 HP. Osama cannot fire while channeling. Break sight or dash out of reach. |
+| Meshari · Mini FJ | Summons a little mecha Toyota FJ companion. | A boxy, unbranded FJ-inspired pet follows for 8 s and fires a 5-damage foam shot once per second at visible foes. Destroy its 25 HP body or hide. It cannot block players, capture or see through walls. |
+| Abdulaziz · Admin Privileges | A tiny bit of aimbot. | For 4 s, apply slight in-game aim friction and up to 2° of assistance near one visible opponent while aiming. No automatic fire, head snapping or tracking behind cover. A visible laser warns the target. Break sight or strafe outside the cone. |
+
+**Next review** — B prototypes one effect at a time with A checking replication, C supplying tells and D handling the mode toggle. Start with Omar and Muath to test movement and KO accounting. Log how often the opponent could respond, whether a use decided the round and which jokes got old. Keep the normal playlist unchanged.
+
 ## Copy into a GitHub issue
 
 **Name and votes** —

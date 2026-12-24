@@ -4,7 +4,7 @@ Own game/cast/, game/fx/, game/audio/, source/cast/, source/audio/, game/tests/c
 
 - [x] **C0** (6-12 h) · Sol Medium — Build one original cel-shaded human mannequin with a reusable skeleton, simple face, two-tone material and hand sockets. Use a repeatable Blender script if available. Export GLB to a standalone preview scene, check scale, silhouette and pose. No production skins yet.
 
-- [ ] **C1** (8-16 h) · Sol Medium — Create reusable idle, run, fire, melee and knockback poses. Add short impact, dash and shield cues with visual fallbacks. Verify the same rig on both teams and a muted preview. No combat logic.
+- [x] **C1** (8-16 h) · Sol Medium — Create reusable idle, run, fire, melee and knockback poses. Add short impact, dash and shield cues with visual fallbacks. Verify the same rig on both teams and a muted preview. No combat logic.
 
 - [ ] **C2** (5-10 h) · Sol Low — Finish Ibrahim and Meshari on the common rig with router, steering wheel, toy bumper, charge tell and personal scan effect. Add the first approved bilingual cue pair. Verify tells from a distance.
 

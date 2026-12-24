@@ -4,7 +4,7 @@ Own game/combat/, game/tests/b/, launcher/ plus handoffs/B.md and this checklist
 
 - [x] **B0** (4-8 h) · Sol Medium — Create a standalone capsule test arena using A0 input names. Implement camera-relative movement, jump, dash, mouse look, shoulder swap and camera collision. Test diagonal speed, one wall and a dash into cover. Expose a reusable pawn with no network calls.
 
-- [ ] **B1** (9-16 h) · Sol Medium — Implement the shared foam blaster, magazine, reload, health, melee sweep and capped knockback as host-driven rules. Supply a stationary target fixture. Verify five hits, one shove, a wall and a duplicate input.
+- [x] **B1** (9-16 h) · Sol Medium — Implement the shared foam blaster, magazine, reload, health, melee sweep and capped knockback as host-driven rules. Supply a stationary target fixture. Verify five hits, one shove, a wall and a duplicate input.
 
 - [ ] **B2** (6-12 h) · Sol Medium — Implement Ibrahim and Meshari using a shared kit data format. Test scan visibility and a single swept charge hit. These are the two reference kits for information and physics.
 
