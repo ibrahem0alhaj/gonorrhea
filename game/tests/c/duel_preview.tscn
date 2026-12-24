@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/c/mannequin_preview.tscn" id="1"]
+[ext_resource type="Script" path="res://tests/c/duel_preview.gd" id="2"]
+
+[node name="DuelPreview" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Scale" parent="." index="2"]
+visible = false
+
+[node name="ScaleLabel" parent="." index="3"]
+visible = false
+
+[node name="Title" parent="Overlay" index="0"]
+text = "C1  /  Duel poses and cues"
+
+[node name="Controls" parent="Overlay" index="1"]
+text = "Space  Idle / run     1  Fire     2  Melee     3  Hit     4  Dash     5  Shield     M  Mute"
+
+[node name="Legend" parent="Overlay" index="2"]
+bbcode_enabled = false
+
+[node name="LeftLabel" parent="." index="8"]
+text = "TEAM 0"
+modulate = Color(1, 0.65, 0.45, 1)
+
+[node name="RightLabel" parent="." index="9"]
+text = "TEAM 1"
+modulate = Color(0.45, 0.80, 1, 1)
