@@ -3,6 +3,10 @@ extends RefCounted
 
 const Pawn := preload("res://combat/pawn.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
+	&"akeel": {"handler": &"shield", "cooldown": 14.0, "tuning": {"duration": 3.5, "hp": 30.0}},
+	&"omar": {"handler": &"meal", "cooldown": 13.0, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
+	&"muath": {"handler": &"rescue", "cooldown": 12.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
+	&"weezly": {"handler": &"speed", "cooldown": 11.0, "tuning": {"duration": 3.0}},
 	&"ibrahim": {
 		"handler": &"scan",
 		"cooldown": 14.0,
@@ -18,6 +22,8 @@ const KITS: Dictionary[StringName, Dictionary] = {
 var _scan_delay := 0.0
 var _scan_marker_time := 0.0
 var _charge_direction := Vector3.ZERO
+var _meal_ticks := 0
+var _meal_elapsed := 0.0
 
 
 func cast(host, pawn: Pawn) -> bool:
@@ -27,21 +33,41 @@ func cast(host, pawn: Pawn) -> bool:
 		return false
 	var tuning: Dictionary = kit.tuning
 	match kit.handler:
+		&"shield":
+			state.shield = tuning.hp
+			state.cooldowns[&"credit_limit"] = tuning.duration
+			_phase(host, pawn, &"cast", {"duration": tuning.duration})
+		&"meal":
+			if state.hp >= host.MAX_HP:
+				return false
+			_meal_ticks = tuning.ticks
+			_meal_elapsed = 0.0
+			_phase(host, pawn, &"cast", {"duration": tuning.interval * tuning.ticks})
+		&"rescue":
+			var patient: Pawn = host._rescue_patient(pawn, tuning.range)
+			var restored: float = minf(host.MAX_HP - patient._state.hp, tuning.self if patient == pawn else tuning.ally)
+			if restored <= 0.0:
+				return false
+			patient._state.hp += restored
+			_phase(host, pawn, &"cast", {"amount": restored}, patient._state.slot)
+		&"speed":
+			state.cooldowns[&"sole_mate"] = tuning.duration
+			state.cooldowns[&"sole_mate_kick"] = tuning.duration
+			_phase(host, pawn, &"cast", {"duration": tuning.duration})
 		&"scan":
-			state.cooldowns[&"skill"] = kit.cooldown
 			_scan_delay = tuning.second_pulse
 			_phase(host, pawn, &"cast")
 			_scan(host, pawn, tuning.marker_lifetime)
 		&"charge":
 			if state.cooldowns.get(&"shove_active", 0.0) > 0.0:
 				return false
-			state.cooldowns[&"skill"] = kit.cooldown
 			state.cooldowns[&"dash_active"] = 0.0
 			state.cooldowns[&"charge_windup"] = tuning.windup
 			_charge_direction = -pawn.global_basis.z
 			_charge_direction.y = 0.0
 			_charge_direction = _charge_direction.normalized()
 			_phase(host, pawn, &"windup", {"duration": tuning.windup})
+	state.cooldowns[&"skill"] = kit.cooldown
 	return true
 
 
@@ -53,6 +79,27 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 	if pawn._state.hp <= 0.0:
 		cancel(host, pawn)
 		return false
+	for effect in [&"credit_limit", &"sole_mate"]:
+		if timers.has(effect):
+			timers[effect] = _remaining(timers[effect], delta)
+			if timers[effect] == 0.0:
+				timers.erase(effect)
+				if effect == &"credit_limit":
+					pawn._state.shield = 0.0
+				else:
+					timers.erase(&"sole_mate_kick")
+				_phase(host, pawn, &"end", {"reason": &"expired"})
+	if _meal_ticks > 0:
+		var meal: Dictionary = KITS[&"omar"].tuning
+		_meal_elapsed += delta
+		while _meal_ticks > 0 and _meal_elapsed + 0.00001 >= meal.interval:
+			_meal_elapsed -= meal.interval
+			_meal_ticks -= 1
+			var amount := minf(meal.hp, host.MAX_HP - pawn._state.hp)
+			pawn._state.hp += amount
+			_phase(host, pawn, &"tick", {"amount": amount})
+			if _meal_ticks == 0:
+				_phase(host, pawn, &"end", {"reason": &"expired"})
 	_scan_marker_time = _remaining(_scan_marker_time, delta)
 	if _scan_delay > 0.0:
 		_scan_delay = _remaining(_scan_delay, delta)
@@ -83,6 +130,12 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 
 
 func cancel(host, pawn: Pawn) -> void:
+	interrupt_meal(host, pawn)
+	pawn._state.shield = 0.0
+	for effect in [&"credit_limit", &"sole_mate"]:
+		if pawn._state.cooldowns.erase(effect):
+			_phase(host, pawn, &"end", {"reason": &"interrupted"})
+	pawn._state.cooldowns.erase(&"sole_mate_kick")
 	_scan_delay = 0.0
 	if _scan_marker_time > 0.0:
 		_scan_marker_time = 0.0
@@ -130,13 +183,19 @@ func _scan(host, pawn: Pawn, lifetime: float) -> void:
 					{"duration": lifetime}, pawn._state.slot)
 
 
-func _phase(host, pawn: Pawn, phase: StringName, value: Dictionary = {}) -> void:
+func interrupt_meal(host, pawn: Pawn) -> void:
+	if _meal_ticks > 0:
+		_meal_ticks = 0
+		_phase(host, pawn, &"end", {"reason": &"interrupted"})
+
+
+func _phase(host, pawn: Pawn, phase: StringName, value: Dictionary = {}, target: int = -1) -> void:
 	var payload := value.duplicate()
 	payload["kit"] = pawn._state.kit
 	payload["phase"] = phase
 	if pawn._state.kit == &"meshari":
 		payload["direction"] = _charge_direction
-	host._record(&"skill", pawn, pawn.global_position, -1, payload)
+	host._record(&"skill", pawn, pawn.global_position, target, payload)
 
 
 func _remaining(seconds: float, delta: float) -> float:

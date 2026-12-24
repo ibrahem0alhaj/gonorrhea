@@ -72,7 +72,8 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
-	var horizontal := direction * MOVE_SPEED
+	var speed_scale := 1.45 if _state.cooldowns.get(&"sole_mate", 0.0) > 0.0 else 1.0
+	var horizontal := direction * MOVE_SPEED * speed_scale
 	if was_shoved:
 		# Integrate the falling speed over this tick, then retain its end value
 		# in velocity so a snapshot preserves the remaining impulse.
