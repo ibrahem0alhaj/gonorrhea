@@ -1,6 +1,6 @@
 # When can we play?
 
-**Starting estimate, before any game implementation** · 32 work packages across four accounts. 214–420 person-hours total. The first playable target is a short two-home duel. Version 1 aims for ten players, three modes and one-click updates. The project can keep growing after that.
+**Original estimate, before implementation** · 32 work packages across four accounts. 214–420 person-hours total. The revised plan combines Stage 7 under A7, leaving 29 checklist entries. The calculator below uses the selected revision.
 
 ## Check what's actually left
 
@@ -30,7 +30,7 @@ The calculator reads the last fetched origin/main. A task is done only when its 
 | 4 | **All ten characters** and the finished first arena for a private group test. | 10–18 | 8.0–15.0 |
 | 5 | Playtest results, balance changes and performance evidence. | 7–14 | 9.1–17.2 |
 | 6 | Versioned Windows ZIP that runs on a clean PC. Play a full set and start the next. | 8–16 | 10.3–19.7 |
-| 7 | **Version 1** with [Update & Restart](docs/08_UPDATES.md) for approved public GitHub Releases, integrity checks and rollback. | 8–16 | 11.6–22.2 |
+| 7 | **Version 1** with [in-game Update](docs/08_UPDATES.md), verified Windows releases and automatic restart. | 8–16 | 11.6–22.2 |
 
 These are rough planning ranges for beginners using local coding assistants. They include implementation, local review and debugging. They are not measurements of ChatGPT usage. The model takes the longest remaining assignment per parallel stage. A0 precedes the other three setup tasks, and A6 supplies D6's release build. A 25% allowance covers routine rework. Full-group availability, severe networking issues, usage limits or new scope can move the date.
 

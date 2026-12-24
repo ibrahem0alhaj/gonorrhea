@@ -15,7 +15,7 @@ The model list in this session included GPT-6.3 Astra, GPT-6.2 Sol and GPT-6 Lun
 | 6 · Windows candidate | Sol Low | Sol Low | Luna Low | Luna Low |
 | 7 · One-click update | Sol Medium | Sol Medium | Sol Low | Sol Medium |
 
-Each task row in [A](tasks/A.md), [B](tasks/B.md), [C](tasks/C.md) and [D](tasks/D.md) also lists its starting level. Choose for the work in front of you. If a C3 session is just swapping known material IDs and props, Luna Medium is enough to try. If a rig breaks, isolate it in the preview and use Sol Medium. For A1 host authority and A3 network prediction, start with Sol Medium. Escalate only a reproducible, isolated problem to Astra Medium. Keep the working branch intact. No planned task starts on Astra. For B7, use an established updater library and get a separate human review of the update verification and rollback boundary. If the team cannot verify it, keep distributing the manual ZIP.
+Each task row in [A](tasks/A.md), [B](tasks/B.md), [C](tasks/C.md) and [D](tasks/D.md) also lists its starting level. Choose for the work in front of you. If a C3 session is just swapping known material IDs and props, Luna Medium is enough to try. If a rig breaks, isolate it in the preview and use Sol Medium. For A1 host authority and A3 network prediction, start with Sol Medium. Escalate only a reproducible, isolated problem to Astra Medium. Keep the working branch intact. No planned task starts on Astra. For A7, review signature verification and automatic recovery before approving a Windows update. See [the release process](docs/08_UPDATES.md).
 
 ## Spend less per session
 

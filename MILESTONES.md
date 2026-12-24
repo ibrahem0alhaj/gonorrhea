@@ -1,6 +1,6 @@
 # Four accounts, one playable milestone at a time
 
-Each account gets one comparable assignment per row, eight assignments each. Equal counts are a budget target. They cannot guarantee identical token usage. Keep one task branch open per person. If one task is too large, split it into small PRs with distinct suffixes, record the remainder and move an independent review or fixture to the least busy role by agreement. Do not share accounts.
+Stages 0–6 have four assignments each. Stage 7 runs in one A7 chat and one PR. Keep one task branch open per person. If one task is too large, split it into small PRs with distinct suffixes, record the remainder and move an independent review or fixture to the least busy role by agreement. Do not share accounts.
 
 | Stage | A · Ibrahim | B · Friend 1 | C · Friend 2 | D · Friend 3 |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ Each account gets one comparable assignment per row, eight assignments each. Equ
 | 4 · Cast | A4 disconnects | B4 final four skills | C4 final four looks | D4 court art and rematch |
 | 5 · Tune | A5 host performance | B5 balance | C5 sound and effects | D5 spawns and flow |
 | 6 · Release | A6 Windows build | B6 combat regression | C6 asset audit | D6 final interface |
-| 7 · Updates | A7 public release feed | B7 launcher and rollback | C7 onboarding and safety check | D7 update UI |
+| 7 · Updates | A7 in-game Windows update and delivery | — | — | — |
 
 **0 · Foundation.** A0 merges first. B0, C0 and D0 then work in parallel against its small contract. Each standalone preview passes.
 
@@ -27,7 +27,7 @@ Each account gets one comparable assignment per row, eight assignments each. Equ
 
 **6 · Windows candidate.** One clean Windows install joins, completes a set and rematches. All release blockers resolved or explicitly listed.
 
-**7 · Friends build v1.** An older build notices an approved public release when the channel is enabled. A player with no GitHub account can update, restart and rejoin. Check interruption and safe recovery using [the update plan](docs/08_UPDATES.md).
+**7 · Friends build v1.** Launch the Windows EXE directly. One Update click downloads the approved stable build, shows transfer progress and restarts at the menu. Exercise local signed releases, rejected files, interrupted downloads, preserved settings and automatic recovery. Check the private-feed message and launch the Desktop copy. [Update plan](docs/08_UPDATES.md)
 
 ## Parallel work without merge queues
 

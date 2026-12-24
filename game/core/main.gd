@@ -54,6 +54,7 @@ func _ready() -> void:
 	$HUD.add_child(_connection_action)
 	_connection_action.hide()
 	_connection_action.pressed.connect(_connection_action_pressed)
+	shell.updates.busy_changed.connect(_connection_action.set_disabled)
 	session.status_changed.connect(func(message: String): status.text = message)
 	session.local_pawn_changed.connect(_local_pawn_changed)
 	session.view_changed.connect(_render)
@@ -66,6 +67,7 @@ func _ready() -> void:
 func _join(address: String) -> void:
 	if session.join(address) == OK:
 		_connection_action.hide()
+		shell.updates.hide()
 
 
 func _connection_action_pressed() -> void:
@@ -75,6 +77,7 @@ func _connection_action_pressed() -> void:
 		session.reconnect()
 		if session.multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 			_connection_action.hide()
+			shell.updates.hide()
 
 
 func _render() -> void:
@@ -82,6 +85,7 @@ func _render() -> void:
 	_connection_action.hide()
 	if not session.local_pawn:
 		shell.show_connect()
+		shell.updates.visible = not session.multiplayer.multiplayer_peer is ENetMultiplayerPeer
 		shell.connect_panel.visible = not session.waiting_for_round
 		_connection_action.text = "Leave queue" if session.waiting_for_round else "Reconnect"
 		_connection_action.visible = session.waiting_for_round or not session.last_address.is_empty()

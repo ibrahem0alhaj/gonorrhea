@@ -24,7 +24,7 @@ foreach ($letter in @('A','B','C','D')) {
         $rows = git -C $root show ($commit + ':tasks/' + $letter + '.md')
         if ($LASTEXITCODE -ne 0) {throw "Missing tasks/$letter.md at $Source"}
     }
-    $counts[$letter] = @(0,0,0)
+    $counts[$letter] = @(0,0,0,0)
     foreach ($row in $rows) {
         if ($row -notmatch '^- \[([ xX])\] \*\*([A-D][0-7])\*\* \(([0-9]+)-([0-9]+) h\)') {continue}
         $id = $Matches[2]
@@ -38,14 +38,21 @@ foreach ($letter in @('A','B','C','D')) {
             $counts[$letter][0]++
         }
         $work[$id] = @($lo,$hi)
+        $counts[$letter][3]++
         $counts[$letter][1]+=$lo
         $counts[$letter][2]+=$hi
         $team[0]+=$lo
         $team[1]+=$hi
     }
 }
-if ($work.Count -ne 32) {throw 'Expected 32 unique rows with the original checkbox and estimate format.'}
-Write-Output ("{0}/32 tasks merged or checked, {1} left | {2}-{3} person-hours remaining" -f $done,(32-$done),$team[0],$team[1])
+# Pre-consolidation snapshots still have four separate Stage 7 rows.
+$total = $work.Count
+$missing = @('B7','C7','D7' | Where-Object { -not $work.ContainsKey($_) })
+if ($missing.Count -notin 0,3 -or $total + $missing.Count -ne 32) {
+    throw 'Expected A0-A7 and B0-B6, C0-C6, D0-D6, or the original 32 task rows.'
+}
+foreach ($id in $missing) { $work[$id] = @(0,0) }
+Write-Output ("{0}/{1} tasks merged or checked, {2} left | {3}-{4} person-hours remaining" -f $done,$total,($total-$done),$team[0],$team[1])
 $elapsed = @(0,0)
 $factor = (1+$BufferPercent/100.0)/$HoursPerWeek
 foreach ($i in 0..7) {
@@ -69,6 +76,6 @@ foreach ($i in 0..7) {
 }
 foreach ($letter in @('A','B','C','D')) {
     $v=$counts[$letter]
-    Write-Output ("{0}  {1}/8 done | {2}-{3} person-hours left" -f $letter,$v[0],$v[1],$v[2])
+    Write-Output ("{0}  {1}/{2} done | {3}-{4} person-hours left" -f $letter,$v[0],$v[3],$v[1],$v[2])
 }
 Write-Output ("Assumes {0} hours per person per week and {1}% contingency. Open PRs and ideas do not count." -f $HoursPerWeek,$BufferPercent)

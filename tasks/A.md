@@ -21,6 +21,6 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 - [ ] **A6** (4-8 h) · Sol Low — Produce a candidate Windows x64 ZIP locally with version, support files, credits and controls. Coordinate the single release test. Record the tested revision and remaining blockers. Do not commit or publish binaries.
   - Windows candidate built and smoke-tested locally. D6 clean-Windows release test pending.
 
-- [ ] **A7** (6-12 h) · Sol Medium — Define the signed public GitHub Releases feed, archive and version metadata. Verify stable asset selection using test fixtures. Keep private test ZIPs available until Ibrahim enables public distribution. See docs/08_UPDATES.md.
+- [x] **A7** (6-12 h) · Sol Medium — Deliver the single-file Windows game with one main-menu Update button, signed stable releases, byte progress and automatic restart. Verify local signed upgrades, settings, failed transfers, tampering and launch recovery. Check the private-feed message and Desktop launch. [Owner instructions](../docs/08_UPDATES.md).
 
 For a later task use a fresh branch such as `codex/a1-peers`. If the prior PR is still open, respond to feedback there before starting dependent work.

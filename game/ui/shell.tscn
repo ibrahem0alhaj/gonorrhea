@@ -1,9 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/shell.gd" id="1_shell"]
 
 [ext_resource type="Script" path="res://ui/party_lobby_view.gd" id="2_party_lobby"]
 [ext_resource type="Script" path="res://ui/party_scoreboard.gd" id="3_scoreboard"]
+[ext_resource type="Script" path="res://updates/windows_update.gd" id="4_update"]
 
 [node name="Shell" type="Control"]
 layout_mode = 3
@@ -67,6 +68,26 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "Enter a host address to join."
+
+[node name="Updates" type="VBoxContainer" parent="Connect/Margin/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("4_update")
+
+[node name="Update" type="Button" parent="Connect/Margin/Fields/Updates"]
+layout_mode = 2
+text = "Update"
+
+[node name="Progress" type="ProgressBar" parent="Connect/Margin/Fields/Updates"]
+visible = false
+layout_mode = 2
+
+[node name="Message" type="Label" parent="Connect/Margin/Fields/Updates"]
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="Match" type="PanelContainer" parent="."]
 unique_name_in_owner = true

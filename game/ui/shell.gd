@@ -12,12 +12,18 @@ var caption := Label.new()
 var _caption_timer := Timer.new()
 
 @onready var connect_panel: PanelContainer = %Connect
+@onready var updates = %Updates
 @onready var match_panel: PanelContainer = %Match
 @onready var party_lobby = $PartyLobby
 @onready var party_scoreboard = $PartyScoreboard
 
 
 func _ready() -> void:
+	updates.busy_changed.connect(func(busy: bool):
+		%Host.disabled = busy
+		%Join.disabled = busy
+		%Address.editable = not busy
+		%ConnectError.hide())
 	%Host.pressed.connect(func(): host_requested.emit())
 	%Join.pressed.connect(_join)
 	%Address.text_submitted.connect(func(_address: String): _join())
@@ -52,6 +58,8 @@ func render_match(status: String, score: String, players: String, can_rematch: b
 
 
 func _join() -> void:
+	if updates.busy:
+		return
 	var address: String = %Address.text.strip_edges()
 	if address.is_empty():
 		%ConnectError.show()

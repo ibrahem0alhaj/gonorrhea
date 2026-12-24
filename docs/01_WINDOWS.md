@@ -22,7 +22,7 @@ Your hardware fits either route. Unreal's strongest advantage here is its charac
 4. **The build owner** installs the matching 4.8 stable Standard export templates before making the first Windows ZIP. In Godot use Editor → Manage Export Templates, or download the Standard templates from the same archive and install the file. The desktop editor alone is enough for the first local test. [Export guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html) · [Windows builds](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html)
 5. **Account C** starts with a single human mannequin. For custom models use [Blender 4.5 LTS](https://www.blender.org/releases/4-5/) and optionally [Krita](https://krita.org/en/download/) for painted details. Export glTF 2.0 binary (`.glb`) so teammates can open the game without Blender. [Godot 3D import](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/available_formats.html)
 6. **Account C** can use [Audacity](https://www.audacityteam.org/download/windows/) to trim and balance original recordings. Start with captions and a cue list. No recording, paid pack, or audio plugin is needed for the first movement test.
-7. **Players** wait for a Windows x64 game ZIP. The final player launcher updates from approved public GitHub Releases when enabled. For across-home testing, the group can agree on a private networking tool later. See [Online play](04_ONLINE.md).
+7. **Players** open `10 Unread.exe` directly from a writable folder. [Update](08_UPDATES.md) is on the main menu. For across-home testing, the group can agree on a private networking tool later. See [Online play](04_ONLINE.md).
 
 ### Check your installation
 
