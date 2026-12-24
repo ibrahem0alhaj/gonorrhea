@@ -1,7 +1,7 @@
 # B · Movement, combat & balance
-- B5 pending on codex/b5-balance from 8afb913. Added game/tests/b/Measure-BalanceSample.ps1 and a clearly synthetic fixture.
-- Synthetic checks passed build/mode/kit/pilot grouping, KO/death totals and rotation coverage. Human evidence and before/after replay are pending.
-- Next — collect baseline Receipts, Left on Read and Hotspot rows per docs/07_PLAYTEST.md. Append anonymous pilot and night IDs, keep round IDs unique within each night, and supply round outcomes for win/placement comparisons. Rotate across at least three pilots and two nights, swap sides and exclude uneven or modified rounds. Replay one demonstrated outlier before and after tuning.
+- B5 automated scope complete on codex/b5-balance from 8afb913. Added game/tests/b/Measure-BalanceSample.ps1 and a clearly synthetic fixture.
+- Synthetic evidence at 130731c passed build/mode/kit/pilot grouping, KO/death totals, mean fun, rotation coverage, original header and duplicate-row rejection.
+- Deferred human validation — when playtesting resumes, collect baseline Receipts, Left on Read and Hotspot rows and round outcomes per docs/07_PLAYTEST.md. Rotate across at least three pilots and two nights. Tune one demonstrated outlier and replay it before and after. Gameplay stats are unchanged.
 - B4 from ea42e26 passed final_skills_smoke, B0 movement and shove recovery.
 - Public event kind skill uses value.kit, phase, position and host_tick. Show a visible placeholder for each cast cue, even with audio muted.
 - Bajunaid windup (0.25 s) → burst → end. Adham cast (4 s, radius 3.6) → end. Show rattle tell and a white patch outline.
