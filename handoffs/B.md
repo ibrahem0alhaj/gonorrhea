@@ -1,4 +1,7 @@
 # B · Movement, combat & balance
+- B5 pending on codex/b5-balance from 8afb913. Added game/tests/b/Measure-BalanceSample.ps1 and a clearly synthetic fixture.
+- Synthetic checks passed build/mode/kit/pilot grouping, KO/death totals and rotation coverage. Human evidence and before/after replay are pending.
+- Next — collect baseline Receipts, Left on Read and Hotspot rows per docs/07_PLAYTEST.md. Append anonymous pilot and night IDs, keep round IDs unique within each night, and supply round outcomes for win/placement comparisons. Rotate across at least three pilots and two nights, swap sides and exclude uneven or modified rounds. Replay one demonstrated outlier before and after tuning.
 - B4 complete on codex/b4-final-skills from ea42e26. Host combat runs the four remaining E skills.
 - Godot 4.8 final_skills_smoke passed occlusion, nonstacking/dash escape, blink clearance, warning timing, death/disconnect/reset and guest authority on UDP 17444. B0 movement and shove recovery passed.
 - Public event kind skill uses value.kit, phase, position and host_tick. Show a visible placeholder for each cast cue, even with audio muted.

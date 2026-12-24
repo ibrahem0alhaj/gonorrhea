@@ -1,0 +1,8 @@
+build | mode | round | slot | kit | side | ping | KO/D | utility | zone s | fun | note | pilot | night
+synthetic-base | receipts | 1 | 0 | akeel | 0 | 25 | 4/1 | shield 20 | 0 | 4 | Synthetic shield bait | P01 | N1
+synthetic-base | receipts | 2 | 1 | akeel | 1 | 31 | 2/2 | shield 10 | 0 | 3 | Synthetic side swap | P01 | N1
+synthetic-base | receipts | 3 | 0 | akeel | 0 | 28 | 1/3 | shield 5 | 0 | 2 | Synthetic late cast | P02 | N1
+synthetic-base | receipts | 1 | 0 | akeel | 1 | 34 | 3/1 | shield 30 | 0 | 5 | Synthetic clean crossing | P03 | N2
+synthetic-base | left_on_read | 1 | 0 | akeel | -1 | 25 | 5/2 | shield 15 | 0 | 4 | Synthetic FFA | P01 | N1
+synthetic-base | hotspot | 1 | 1 | osama | 1 | 31 | 1/1 | knockback 0 m | 12 | 3 | Synthetic blink | P02 | N1
+synthetic-next | receipts | 1 | 0 | akeel | 0 | 25 | 1/1 | shield 20 | 0 | 4 | Synthetic separate build | P01 | N1
