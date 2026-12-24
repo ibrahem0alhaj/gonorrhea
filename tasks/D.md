@@ -2,7 +2,7 @@
 
 Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ plus handoffs/D.md and this checklist. Use only your own test folder and source files. A owns global settings and integration. Submit one task at a time. Each task ends with a focused check, short handoff and a verified PR. Match the same-numbered gate in [MILESTONES.md](../MILESTONES.md).
 
-- [ ] **D0** (4-8 h) · Sol Low — Build the Food Court arena from primitives with collision, two protected spawn banks, distributed FFA markers and a central zone. Verify routes, cover, camera clearance and ten distinct spawns in an isolated scene.
+- [x] **D0** (4-8 h) · Sol Low — Build the Food Court arena from primitives with collision, two protected spawn banks, distributed FFA markers and a central zone. Verify routes, cover, camera clearance and ten distinct spawns in an isolated scene.
 
 - [ ] **D1** (8-16 h) · Sol Medium — Implement a two-player test round from countdown to KO, respawn, score and replay. Add a simple HUD and connect screen using a fake state fixture. Keep networking in A. Test a second round with cleared state.
 
