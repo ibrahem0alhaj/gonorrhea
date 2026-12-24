@@ -6,7 +6,7 @@ const TEAM_NAMES := ["Blue", "Orange"]
 @onready var shell = $Overlay/Shell
 @onready var controls: HBoxContainer = $Overlay/FixtureControls
 @onready var tokens: Array[MeshInstance3D] = [$Blue, $Orange]
-@onready var spawns: Array[Marker3D] = [$FoodCourt/Spawns/Team0/Start3, $FoodCourt/Spawns/Team1/Start3]
+@onready var spawns: Array[Marker3D] = [$Arena/Spawns/Team0/Start3, $Arena/Spawns/Team1/Start3]
 
 var rules: Rules
 var players: Array[PawnState] = []

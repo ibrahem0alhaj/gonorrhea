@@ -2,7 +2,7 @@
 
 **A private, third-person party shooter for ten friends.** One friend hosts a room on Windows. Everyone else brings bad advice. *10 Unread* is a working title.
 
-A shoulder camera, foam blasters and a melee shove turn a late-night food court into an argument with a scoreboard. Meshari can clear a table with his front bumper. Adham can turn the escape route into an ayran spill. Abdulaziz can finish the argument with the first seven minutes of a voice note.
+Fight through Port Noor, a hillside market above a dry dock. Take a foam blaster to the citadel or duck under the bridges and come up behind the fruit stalls. Meshari parked by the quay. Adham has a kebab shop and an inconvenient amount of ayran.
 
 > **Windows players** · [Download 10 Unread for Windows x64](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest/download/10-Unread-Windows-x64.exe). Open the EXE, choose **Host Game** or **Join Game**, and press **F1** for controls. Existing players can select **Update** on the main menu.
 
