@@ -6,7 +6,7 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [x] **D1** (8-16 h) · Sol Medium — Implement a two-player test round from countdown to KO, respawn, score and replay. Add a simple HUD and connect screen using a fake state fixture. Keep networking in A. Test a second round with cleared state.
 
-- [ ] **D2** (10-18 h) · Sol Medium — Implement Receipts and Left on Read, including caps, draws and a three-round scoreboard. Build a ten-slot lobby, ready state and selection UI with locked-pick feedback. Test all 2–10 player counts, odd-team confirmation, scoring and simultaneous final KOs.
+- [x] **D2** (10-18 h) · Sol Medium — Implement Receipts and Left on Read, including caps, draws and a three-round scoreboard. Build a ten-slot lobby, ready state and selection UI with locked-pick feedback. Test all 2–10 player counts, odd-team confirmation, scoring and simultaneous final KOs.
 
 - [ ] **D3** (8-16 h) · Sol Medium — Implement Hotspot with visible boundary, contested timer and accessible markers. Add settings for captions, independent volume controls, reduced shake and sensitivity. Verify a contested zone and a mixed-direction subtitle.
 
