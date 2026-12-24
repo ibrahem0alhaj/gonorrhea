@@ -12,6 +12,7 @@ const SHOULDER_OFFSET := 0.72
 const HIP_FOV := 75.0
 const AIM_FOV := 55.0
 const SHOVE_DURATION := 0.2
+const SHOVE_TIME_EPSILON := 0.00001
 const SHOVE_DISTANCE := 3.0
 const MAX_SHOVE_DISTANCE := 5.0
 const SHOVE_IMMUNITY := 0.65
@@ -60,8 +61,11 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	var cooldown := maxf(0.0, _state.cooldowns.get(&"dash", 0.0) - delta)
 	var active := float(_state.cooldowns.get(&"dash_active", 0.0))
 	var shove := float(_state.cooldowns.get(&"shove_active", 0.0))
+	# Normalize snapshots that still contain an expired timer residue.
+	if shove <= SHOVE_TIME_EPSILON:
+		shove = 0.0
 	var shove_velocity := Vector3.ZERO
-	var was_shoved := shove > 0.00001
+	var was_shoved := shove > 0.0
 	if pressed & InputFrame.Action.DASH and cooldown <= 0.0 and shove <= 0.0:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
 		active = DASH_DURATION
@@ -78,10 +82,13 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		# Integrate the falling speed over this tick, then retain its end value
 		# in velocity so a snapshot preserves the remaining impulse.
 		var elapsed := minf(shove, delta)
+		var remaining := shove - elapsed
+		if remaining <= SHOVE_TIME_EPSILON:
+			remaining = 0.0
 		var start_velocity := Vector3(velocity.x, 0.0, velocity.z)
-		shove_velocity = start_velocity * ((shove - elapsed) / shove)
+		shove_velocity = start_velocity * (remaining / shove)
 		horizontal = (start_velocity + shove_velocity) * (0.5 * elapsed / delta)
-		shove -= elapsed
+		shove = remaining
 	elif active > 0.00001 and _state.hp > 0.0 and not charging:
 		horizontal = _dash_direction * DASH_SPEED
 		active = maxf(0.0, active - delta)
