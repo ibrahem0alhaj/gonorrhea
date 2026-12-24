@@ -4,7 +4,7 @@
 
 A shoulder camera, foam blasters and a melee shove turn a late-night food court into an argument with a scoreboard. Meshari can clear a table with his front bumper. Adham can turn the escape route into an ayran spill. Abdulaziz can finish the argument with the first seven minutes of a voice note.
 
-> **Current starting point** · This commit supplies the plan, prompts and collaboration tools. Task A0 creates the first Godot project. Player builds and the updater come later.
+> **Windows players** · Open `10 Unread.exe` and use **Update** on the main menu. The current private build stays playable while public updates are unavailable.
 
 [Roadmap and time left](ROADMAP.md) · [Models and effort](MODEL_GUIDE.md) · [All ten characters](docs/03_CAST.md) · [Rules](docs/02_GAME.md) · [Future modes](OPPORTUNITIES.md)
 
@@ -18,9 +18,9 @@ A shoulder camera, foam blasters and a melee shove turn a late-night food court 
 | Account | Owns | First model | Checklist | First chat | Later chats |
 |---|---|---|---|---|---|
 | A · Ibrahim | Online play & integration | Sol Medium | [8 tasks](tasks/A.md) | [Start](prompts/A_START.txt) | [Continue](prompts/A_CONTINUE.txt) |
-| B · Friend 1 | Movement, combat & balance | Sol Medium | [8 tasks](tasks/B.md) | [Start](prompts/B_START.txt) | [Continue](prompts/B_CONTINUE.txt) |
-| C · Friend 2 | Cartoon cast, effects & sound | Sol Medium | [8 tasks](tasks/C.md) | [Start](prompts/C_START.txt) | [Continue](prompts/C_CONTINUE.txt) |
-| D · Friend 3 | Arena, modes & interface | Sol Low | [8 tasks](tasks/D.md) | [Start](prompts/D_START.txt) | [Continue](prompts/D_CONTINUE.txt) |
+| B · Friend 1 | Movement, combat & balance | Sol Medium | [7 tasks](tasks/B.md) | [Start](prompts/B_START.txt) | [Continue](prompts/B_CONTINUE.txt) |
+| C · Friend 2 | Cartoon cast, effects & sound | Sol Medium | [7 tasks](tasks/C.md) | [Start](prompts/C_START.txt) | [Continue](prompts/C_CONTINUE.txt) |
+| D · Friend 3 | Arena, modes & interface | Sol Low | [7 tasks](tasks/D.md) | [Start](prompts/D_START.txt) | [Continue](prompts/D_CONTINUE.txt) |
 
 The [master prompt](MASTER_PROMPT.txt) is already referenced by each Start file. The [generic continuation](CONTINUE.txt) works for any role. Read [AGENTS.md](AGENTS.md) for the short working agreement. Changing a README, one prop or one number does not justify testing the entire game.
 
@@ -76,6 +76,6 @@ Change 8 to the weekly hours each person can spend. Only checked tasks on the fe
 - One Windows host. Solo practice, 1v1 through 5v5, uneven teams for odd numbers, and free-for-all from 2 to 10. [Online play](docs/04_ONLINE.md)
 - Three modes on one compact map, multiple rounds and immediate rematches. Ten cel-shaded cartoon humans, English menus, Arabic and English jokes, optional original Turkish or Mandarin cues.
 - A measured 1080p60 goal on RTX 3060-class hardware. No promise of balance or performance before playtesting. [Interfaces](docs/06_INTERFACES.md) · [Test plan](docs/07_PLAYTEST.md)
-- A private group game that can keep improving. Give early testers a ZIP. When Ibrahim approves public downloads, let players use [Update & Restart](docs/08_UPDATES.md) to get signed builds without GitHub accounts. The source can remain private.
+- Ibrahim can prepare and test signed Windows builds privately. The game checks this repository’s latest public release when a player selects [Update](docs/08_UPDATES.md).
 
 The first expansion candidate is [Hide and Seek](OPPORTUNITIES.md). Let game nights decide the rest.

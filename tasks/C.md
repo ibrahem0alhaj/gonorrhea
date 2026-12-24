@@ -16,6 +16,6 @@ Own game/cast/, game/fx/, game/audio/, source/cast/, source/audio/, game/tests/c
 
 - [ ] **C6** (3-6 h) · Luna Low — Check asset credits, import portability, missing dependencies, team visibility and reduced flashes. Fix release issues and provide the small credits manifest to A.
 
-- [ ] **C7** (4-8 h) · Sol Low — Provide compact launcher artwork, first-install instructions and a clean-machine update exercise. Check for unapproved sources or credentials in the package. Verify settings and language survive updates. See docs/08_UPDATES.md.
+Stage 7 is consolidated under [A7](A.md).
 
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.

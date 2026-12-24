@@ -16,6 +16,6 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [ ] **D6** (4-8 h) · Luna Low — Verify all navigation paths including a lost host and a rematch. Provide the final controls card, English UI review, navigation checklist, and Arabic caption screenshots on the exported candidate.
 
-- [ ] **D7** (6-12 h) · Sol Medium — Wire Check for updates and Update & Restart to the launcher. Handle version mismatch, offline status, progress, cancel, retry and return to lobby. Validate old and new builds with A and B. See docs/08_UPDATES.md.
+Stage 7 is consolidated under [A7](A.md).
 
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.
