@@ -1,12 +1,25 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D paving_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paving_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D block_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D block_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stucco_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stucco_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 world;
-varying vec3 face;
+varying vec2 planar;
 
 void vertex() {
-	if (UV.x > 7.5) {
-		VERTEX.x += sin(TIME * .6 + VERTEX.z * .07) * 1.3;
+	if (UV.x > 8.5) {
+		// Lantern glass is stationary.
+	} else if (UV.x > 7.5) {
+		float breeze = sin(TIME * .94 + VERTEX.x * .65 + VERTEX.y * .38 + VERTEX.z * .31);
+		VERTEX.xz += vec2(.07, .035) * breeze;
+		VERTEX.y += .05 * sin(TIME * 1.91 + VERTEX.z * .67);
 	} else if (UV.x > 6.5) {
 		float drift = TIME * .16 + VERTEX.z * .017;
 		VERTEX.xz += vec2(cos(drift), sin(drift)) * 18.;
@@ -17,62 +30,83 @@ void vertex() {
 		VERTEX.y += .064 * wave;
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	face = abs(MODEL_NORMAL_MATRIX * NORMAL);
+	vec3 face = abs(MODEL_NORMAL_MATRIX * NORMAL);
+	planar = face.y > .65 ? world.xz : vec2(face.x > .65 ? world.z : world.x, -world.y);
 }
 
-// Stable in world space, including across adjacent modules and sloped paths.
 float hash(vec2 p) {
-	vec3 p3 = fract(p.xyx * vec3(.1031, .1030, .0973));
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
+	vec3 v = fract(p.xyx * vec3(.1031, .1030, .0973));
+	v += dot(v, v.yzx + 33.33);
+	return fract((v.x + v.y) * v.z);
 }
 
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = smoothstep(0., 1., fract(p));
-	return mix(mix(hash(i), hash(i + vec2(1.,0.)), f.x),
-		mix(hash(i + vec2(0.,1.)), hash(i + vec2(1.)), f.x), f.y);
+// Derive a tangent frame from the projected coordinates. The two axes can
+// be mirrored independently on opposing walls and on the sides of ramps.
+vec3 perturb(vec3 n, vec3 pos, vec2 uv, vec2 relief) {
+	vec3 u = cross(dFdy(pos), n);
+	vec3 v = cross(n, dFdx(pos));
+	vec3 t = u * dFdx(uv).x + v * dFdy(uv).x;
+	vec3 b = u * dFdx(uv).y + v * dFdy(uv).y;
+	float s = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+	return normalize(n + (t * relief.x - b * relief.y) * s);
 }
 
 void fragment() {
-	vec2 p = face.y > .65 ? world.xz : vec2(face.x > .65 ? world.z : world.x, world.y);
-	vec3 base = COLOR.rgb;
-	float finish = UV.x > 5.5 ? 0. : UV.x;
-	vec2 grain = p * 22.0;
-	float fleck = hash(floor(grain)) - .5;
-	float fade = 1.0 - smoothstep(.3, 1.3, length(fwidth(grain)));
-	float mottling = noise2(p * .84) - .5;
-	float smudge = noise2(p * 5.6) - .5;
-	float mask = 1.0 + fleck * fade * .086;
-	if (finish > .5) {
-		mask += .128 * mottling + .067 * smudge;
-	}
-	if (finish > 1.5 && finish < 2.5) {
-		mask -= .088 * smoothstep(.14, .16, mottling + smudge * .26);
-	}
-	if (finish > .5 && abs(finish - 4.) > .25) {
-		bool tile = finish > 4.5;
-		bool wood = abs(finish - 3.) < .25;
-		vec2 uv = p / (tile ? vec2(.19) : wood ? vec2(.24, 3.8) :
-			finish < 1.5 ? vec2(1.15, .52) : vec2(1.55, 1.06));
+	vec3 pigment = pow(COLOR.rgb, vec3(2.2));
+	float finish = UV.x;
+	vec2 uv = planar;
+	float roughness = .84;
+	vec2 bump = vec2(0.);
+	vec3 tint = vec3(1.);
+	float blend = .0;
+	if (finish > .5 && finish < 1.5) {
+		uv *= .254;
+		tint = texture(block_color, uv).rgb / vec3(.46, .353, .25);
+		bump = (texture(block_normal, uv).rg * 2. - 1.) * .73;
+		blend = .63;
+	} else if (finish > 1.5 && finish < 2.5) {
+		uv *= .181;
+		tint = texture(paving_color, uv).rgb / vec3(.245, .199, .149);
+		bump = (texture(paving_normal, uv).rg * 2. - 1.) * .77;
+		blend = .65;
+		roughness = .74;
+	} else if (finish > 2.5 && finish < 3.5) {
+		uv *= vec2(.79, .49);
+		tint = texture(wood_color, uv).rgb / vec3(.151, .128, .099);
+		bump = (texture(wood_normal, uv).rg * 2. - 1.) * .53;
+		blend = .64;
+		roughness = .66;
+	} else if (finish > 3.5 && finish < 4.5) {
+		uv *= .315;
+		tint = texture(stucco_color, uv).rgb / vec3(.167, .101, .042);
+		bump = (texture(stucco_normal, uv).rg * 2. - 1.) * .72;
+		blend = .57;
+	} else if (finish > 4.5 && finish < 5.5) {
+		uv *= 5.;
+		vec2 tile = fract(uv) - .5;
 		vec2 aa = max(fwidth(uv), vec2(.0001));
-		if (!tile) { uv.x += mod(floor(uv.y), 2.) * .5; }
-		vec2 edge = .5 - abs(fract(uv) - .5);
-		vec2 seam = 1. - smoothstep(vec2(.006) - aa * .55, vec2(.012) + aa * .55, edge);
-		float joint = max(seam.x, seam.y) * (1. - smoothstep(.05, .34, max(aa.x, aa.y)));
-		float seed = hash(floor(uv));
-		mask += (seed - .5) * (tile ? .26 : .15) - joint * (wood ? .51 : .25);
-		if (tile && mod(floor(uv.x) + floor(uv.y), 2.) == 0.) {
-			base = mix(base, vec3(.93, .88, .65), .28 * (1. - smoothstep(.12, .45, aa.x)));
-		}
-	} else if (finish > 3.5) {
-		// Flecks of old plaster around doorways.
-		float wear = smudge * .58 + mottling + fleck * .13;
-		base = mix(base, vec3(.8, .54, .36), .42 * smoothstep(.485, .525, wear));
+		float tile_lod = 1. - smoothstep(.18, .72, max(aa.x, aa.y));
+		vec2 border = smoothstep(.47 - aa * .48, .49 + aa * .48, abs(tile));
+		float glaze = (hash(floor(uv)) - .5) * .34;
+		float pattern = mod(dot(floor(uv),vec2(1.)),2.);
+		pigment = mix(pigment, vec3(.96, .83, .56), .12 * mix(.5, pattern, tile_lod));
+		pigment *= 1. + (glaze - max(border.x,border.y) * .55) * tile_lod;
+		bump = vec2(1.,-1.) * tile * border * tile_lod * .48;
+		roughness = .37;
 	}
-	// Colors arrive as artist sRGB swatches in packed vertex attributes.
-	ALBEDO = pow(base, vec3(2.2)) * mask;
-	ROUGHNESS = 1.;
-	// Haze softens distant cliffs without obscuring the playable streets.
-	FOG = vec4(vec3(.97, .75, .59), smoothstep(76., 188., length(VERTEX)) * .88);
+	if (finish > .5 && finish < 4.5) {
+		// Keep the team palette visible in bright sun and preserve the stone grain.
+		float grain = dot(tint, vec3(.3,.6,.1));
+		tint = mix(vec3(grain), tint, .55);
+		float foot = max(0., 1. - abs(world.y) * 1.85);
+		pigment *= mix(vec3(1.), clamp(tint, vec3(.26), vec3(1.64)), blend);
+		pigment *= 1. - .135 * foot * (1. - abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y));
+	}
+	NORMAL = perturb(NORMAL, VERTEX, uv, bump);
+	ALBEDO = pigment;
+	if (UV.x > 8.5) { EMISSION = pigment * vec3(1.65,1.4,.98); }
+	ROUGHNESS = roughness;
+	SPECULAR = .23;
+	// Warm aerial perspective behind the play space.
+	FOG = vec4(vec3(.98, .735, .53), smoothstep(73., 185., length(VERTEX)) * .81);
 }

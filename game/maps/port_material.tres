@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://maps/limestone.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://maps/materials/seaworn_stone_tiles_Diffuse.jpg" id="00"]
+[ext_resource type="Texture2D" path="res://maps/materials/seaworn_stone_tiles_nor_gl.jpg" id="01"]
+[ext_resource type="Texture2D" path="res://maps/materials/sandstone_blocks_05_Diffuse.jpg" id="10"]
+[ext_resource type="Texture2D" path="res://maps/materials/sandstone_blocks_05_nor_gl.jpg" id="11"]
+[ext_resource type="Texture2D" path="res://maps/materials/clay_plaster_Diffuse.jpg" id="20"]
+[ext_resource type="Texture2D" path="res://maps/materials/clay_plaster_nor_gl.jpg" id="21"]
+[ext_resource type="Texture2D" path="res://maps/materials/rough_wood_Diffuse.jpg" id="30"]
+[ext_resource type="Texture2D" path="res://maps/materials/rough_wood_nor_gl.jpg" id="31"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/paving_color = ExtResource("00")
+shader_parameter/paving_normal = ExtResource("01")
+shader_parameter/block_color = ExtResource("10")
+shader_parameter/block_normal = ExtResource("11")
+shader_parameter/stucco_color = ExtResource("20")
+shader_parameter/stucco_normal = ExtResource("21")
+shader_parameter/wood_color = ExtResource("30")
+shader_parameter/wood_normal = ExtResource("31")

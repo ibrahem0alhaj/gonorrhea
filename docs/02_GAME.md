@@ -59,7 +59,9 @@ The 108 × 76 m harbor spans three levels. Blue starts in the west by the shade 
 
 - **Citadel** — Climb 5.4 m on either outer road or one of the ramps from the square. The parapet overlooks the objective. The arcade below connects both flanks.
 - **Souk** — The star marks the origin and the 4 m Hotspot radius. Fruit and pottery stalls break the long sightline. The western gate runs north to south and the eastern gate runs east to west.
-- **Marina** — Drop 4.2 m into the dry dock or cross above on the timber jetty and stone causeway. The western loading ramp comes up behind the jetty cover. The lighthouse marks the south edge.
+- **Marina** — Drop 4.2 m into the dry dock or cross above on the timber jetty and stone causeway. The western loading ramp comes up behind the jetty cover. Cross through the lighthouse or follow the rope fence along the water. The dhows and islands beyond the fence are scenery.
+
+Twelve buildings have open ground floors. Cut through the pottery shops, the palace, the lighthouse or Adham’s restaurant. The serving hatch and shop windows give ranged players a view outside. The stone arches and counters block shots. The upper floors are decorative. See the [surface material credits](PORT_NOOR_MATERIALS.txt).
 
 Use `res://tests/d/arena_preview.tscn` to cycle starts with R or walk with V. Run `--headless --path game --script res://tests/d/arena_smoke.gd` to check the production geometry and pawn. Real group balance still needs player feedback.
 

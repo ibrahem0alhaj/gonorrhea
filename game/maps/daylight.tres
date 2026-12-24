@@ -2,10 +2,14 @@
 
 [ext_resource type="Shader" path="res://maps/bay_sky.gdshader" id="1_sky"]
 
+[ext_resource type="Texture2D" path="res://maps/breeze.tres" id="2_noise"]
+
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("1_sky")
+shader_parameter/vapor = ExtResource("2_noise")
 
 [sub_resource type="Sky" id="Sky"]
+process_mode = 3
 sky_material = SubResource("SkyMaterial")
 
 [resource]
@@ -21,6 +25,6 @@ ssao_intensity = 3.35
 ssao_power = 1.92
 ssao_light_affect = 0.5
 fog_enabled = true
-fog_light_color = Color(1, 0.86, 0.72, 1)
-fog_density = 0.0018
+fog_light_color = Color(1, 0.855, 0.695, 1)
+fog_density = 0.00225
 fog_sky_affect = 0.0

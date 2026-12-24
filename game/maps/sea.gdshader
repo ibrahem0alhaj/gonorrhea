@@ -1,0 +1,92 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, cull_back;
+
+uniform sampler2D swell : filter_linear_mipmap, repeat_enable;
+// Position, heading and scale of each dhow. The last one leaves a wake.
+uniform vec4 fleet[6];
+uniform float tide_time;
+uniform float sea_level;
+varying vec3 at;
+varying vec2 grad;
+
+// Compress the far grid toward the quay so short crests use most vertices.
+void vertex() {
+	vec2 q = vec2(VERTEX.x / 430., (VERTEX.z + 250.) / 500.);
+	vec2 p = vec2(q.x * (103. + 327. * q.x * q.x), 39.8 + q.y * (58. + 442. * q.y * q.y));
+	vec3 phase = vec3(dot(p,vec2(.29,.67)) + tide_time * 1.21, dot(p,vec2(-.37,.31)) + tide_time * 1.04,
+		dot(p,vec2(.63,-.26)) - tide_time * 1.48);
+	vec3 amp = vec3(.119,.079,.051);
+	vec3 slope = cos(phase) * amp;
+	grad = vec2(dot(slope,vec3(.29,-.37,.63)), dot(slope,vec3(.67,.31,-.26)));
+	VERTEX = vec3(p.x, dot(amp,sin(phase)), p.y - 289.8);
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+}
+
+void fragment() {
+	vec2 p = at.xz;
+	vec3 toward = normalize(CAMERA_POSITION_WORLD - at);
+	float range = length(CAMERA_POSITION_WORLD - at);
+	vec2 uv = p * vec2(.026,.059);
+	vec2 wind = vec2(.0045,.013) * tide_time;
+	float chop = texture(swell, uv + wind).r;
+	float ripple = texture(swell, uv.yx * vec2(1.94,1.28) - wind.yx).r;
+	float wash = texture(swell, p * .006 - wind * .12).r;
+	vec2 tilt = grad + (vec2(chop, ripple) - .5) * (.37 - smoothstep(54.,162.,range) * .24);
+	vec3 n = normalize(vec3(-tilt.x, 1., -tilt.y));
+	vec3 bounce = reflect(-toward, n);
+	vec3 sun = normalize(vec3(.41, .682, .606));
+	float lit = max(0.,dot(bounce,sun));
+	float height = at.y - sea_level;
+	float shore = p.y - 40.;
+	float shallows = 1. - smoothstep(2., 36., shore + (wash - .5) * 18.);
+	vec3 water = mix(vec3(.004,.125,.278), vec3(.008,.437,.44), shallows);
+	water *= .84 + .37 * wash + .31 * (chop - .5) + .7 * height;
+	float sky = pow(1. - max(.0, dot(toward, n)), 3.);
+	vec3 reflection = mix(vec3(.79,.86,.87), vec3(.17,.51,.82), smoothstep(.0,.61,bounce.y));
+	water = mix(water, reflection, sky * .42);
+	water += vec3(1.,.85,.54) * (.42 * pow(lit,16.) + 1.45 * pow(lit,175.));
+	float sparkle = smoothstep(.31, .45, abs(ripple - chop) + tilt.y * .48);
+	water += sparkle * vec3(.62,.94,1.) * (.12 + .39 * lit) * (1. - smoothstep(55.,125.,range));
+
+	// Soft silhouettes broken up by the glancing surface normal. Intersect
+	// the reflection with each sail plane in the boat's own coordinates.
+	for (int i = 0; i < 6; ++i) {
+		vec4 hull = fleet[i];
+		vec2 bow = vec2(cos(hull.z), -sin(hull.z));
+		vec2 lateral = vec2(-bow.y, bow.x);
+		vec2 rel = (p - hull.xy) / hull.w;
+		vec2 deck = vec2(dot(bow, rel), dot(lateral, rel));
+		float footprint = length(deck / vec2(7.8, 1.94));
+		water *= .57 + .43 * smoothstep(.54, 1.62, footprint + chop * .18);
+		float side = dot(lateral, bounce.xz);
+		float t = -deck.y / (abs(side) < .0001 ? .0001 : side);
+		if (t > 0. && t < 58. && bounce.y > .0) {
+			float x = deck.x + t * dot(bow, bounce.xz);
+			float y = t * bounce.y + height;
+			float blur = .23 + .037 * t;
+			float h = 1. - smoothstep(1.72 - blur, 1.72 + blur, y);
+			float hull_mask = (1. - smoothstep(6.5 - blur, 7.6 + blur, abs(x))) * h;
+			float rise = clamp((y - 3.6) * .088, .0, 1.);
+			float span = 6. * (1. - rise);
+			float sail = smoothstep(3., 4. + blur, y) * (1. - smoothstep(14., 15., y));
+			sail *= 1. - smoothstep(span - blur, span + blur, abs(x - mix(-1.3, 2.8, rise)));
+			float falloff = (1. - smoothstep(3., 58., t)) * .52;
+			water = mix(water, vec3(.025,.055,.085), hull_mask * falloff);
+			water = mix(water, vec3(.94,.84,.68), sail * falloff * .47);
+		}
+	}
+	// Foam collects at stonework, on broken crests and in the wake.
+	vec4 vessel = fleet[5];
+	float edge = shore + .49 * sin(tide_time * 1.14 + p.x * .26) + .7 * (ripple - .5);
+	float foam = (1. - smoothstep(.1, 2.9, edge)) * smoothstep(.26,.67,chop);
+	foam += smoothstep(.803,.93,chop + height * .28) * smoothstep(.42,.73,ripple);
+	vec2 dir = vec2(cos(vessel.z), -sin(vessel.z));
+	vec2 local = p - vessel.xy;
+	float along = -dot(dir,local);
+	float side = abs(dot(vec2(-dir.y,dir.x),local));
+	float trail = abs(side - (1.55 + along * .23) - .73 * (chop - .5));
+	foam += (1. - smoothstep(.16,1.18,trail)) * smoothstep(-5.,1.,along)
+		* (1. - smoothstep(5.,29.,along)) * smoothstep(.2,.69,ripple);
+	water = mix(water, vec3(.84,.985,.956), min(.9,foam));
+	ALBEDO = mix(water, vec3(.89,.793,.657), smoothstep(68.,285.,range));
+}

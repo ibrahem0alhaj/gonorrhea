@@ -2,7 +2,7 @@ extends RefCounted
 ## Static low-poly scenery. Batch by district instead of allocating a node for
 ## every stone, shutter or pennant. Faces are specified counterclockwise here.
 
-enum Finish { PAINT, STONE, PAVING, TIMBER, STUCCO, TILE, CLOTH, GULL, RIPPLE }
+enum Finish { PAINT, STONE, PAVING, TIMBER, STUCCO, TILE, CLOTH, GULL, FROND, LAMP }
 
 var vertices := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -82,3 +82,28 @@ func band(center: Vector3, inner: float, outer: float, color: Color, sides := 48
 		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
 		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)
 		quad(center + a * inner, center + a * outer, center + b * outer, center + b * inner, color)
+
+
+## Round the footprint of dressed stone and plaster, with a narrow bevel
+## catching the light around the upper lip. The center is the bottom face.
+func cornice(at: Vector3, size: Vector3, radius: float, color: Color, finish := Finish.PAINT) -> void:
+	var r := minf(radius, minf(size.x, size.z) * .49)
+	var bevel := minf(minf(size.y * .2, r * .45), .045)
+	var rim := Vector3.UP * (size.y - bevel)
+	var cap := at + Vector3.UP * size.y
+	var points := PackedVector3Array()
+	var lip := PackedVector3Array()
+	for corner in 4:
+		var center := at + Vector3((size.x * .5 - r) * (1 if corner in [0, 3] else -1),
+			0, (size.z * .5 - r) * (-1 if corner < 2 else 1))
+		for j in 4:
+			var normal := Vector3.RIGHT.rotated(Vector3.UP, (corner + j / 3.0) * PI * .5)
+			points.append(center + normal * r)
+			lip.append(center + normal * (r - bevel) + Vector3.UP * size.y)
+	for i in points.size():
+		var a := points[i - 1]
+		var b := points[i]
+		quad(a, b, b + rim, a + rim, color, finish)
+		quad(a + rim, b + rim, lip[i], lip[i - 1], color, finish)
+		tri(cap, lip[i - 1], lip[i], color, finish)
+		tri(at, b, a, color, finish)

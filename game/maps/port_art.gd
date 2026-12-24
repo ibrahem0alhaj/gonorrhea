@@ -47,50 +47,69 @@ func star() -> void:
 
 func route(pos: Vector3, along: Vector3, color: Color) -> void:
 	var right := along.cross(Vector3.UP).normalized()
+	var thickness := along * .206
 	for i in 2:
 		var tip := pos + along * i * .66
-		for s: int in [-1, 1]:
-			var end := tip + right * s * .94 - along * .5
-			beam(tip, end, .19, color, .012)
+		var a := tip - right * .94 - along * .5
+		var b := tip + right * .94 - along * .5
+		quad(a, a - thickness, tip - thickness, tip, color)
+		quad(tip, tip - thickness, b - thickness, b, color)
 
 
-func house(base: Vector3, size: Vector3, accent: Color, tower: bool, shop: bool) -> void:
+func roofline(base: Vector3, size: Vector3, accent: Color, tower: bool, shop: bool) -> void:
 	var roof := base + Vector3.UP * size.y
-	box(base + Vector3.UP * .41, Vector3(size.x + .06, .82, size.z + .06), accent, Finish.TILE)
-	box(base + Vector3.UP * .9, Vector3(size.x + .13, .13, size.z + .13), STONE)
-	box(roof - Vector3.UP * .55, Vector3(size.x + .12, .36, size.z + .12), accent)
-	box(roof - Vector3.UP * .29, Vector3(size.x + .29, .16, size.z + .29), WOOD)
-	box(roof - Vector3.UP * .094, Vector3(size.x + .52, .2, size.z + .52), CREAM)
+	cornice(roof - Vector3.UP * .72, Vector3(size.x + .12, .38, size.z + .12), .22, accent)
+	cornice(roof - Vector3.UP * .36, Vector3(size.x + .28, .17, size.z + .28), .28, WOOD)
+	cornice(roof - Vector3.UP * .19, Vector3(size.x + .52, .2, size.z + .52), .37, CREAM)
 	for i in 4:
-		var dir := Vector3.BACK.rotated(Vector3.UP, i * PI * .5)
-		var right := Vector3.UP.cross(dir)
+		var frame := Basis(Vector3.UP, i * PI * .5)
 		var width := size.x if i % 2 == 0 else size.z
-		var at := base + dir * (size.z if i % 2 == 0 else size.x) * .5
-		var frame := Basis(right, Vector3.UP, dir)
+		var at := base + frame.z * (size.z if i % 2 == 0 else size.x) * .5
 		if shop and i == 0:
 			continue
-		_door(at, frame, accent)
-		if width > 5.5:
-			for s: int in [-1, 1]:
-				_shutter(at + right * (width * .5 - .98) * s + Vector3.UP * 1.77, frame, accent)
-		if size.y > 4.9:
-			for j in (3 if width > 6 else 2):
-				var n := j - (1.0 if width > 6 else .5)
-				_shutter(at + right * n * 1.44 + Vector3.UP * (size.y - 1.77), frame, WOOD)
-		if width >= 5 or (size.y < 5 and i % 2 == 0):
-			_awning(at + Vector3.UP * 3.18, frame, minf(width - .42, 5.45), accent)
-		if width > 9:
-			for s: int in [-1, 1]:
-				_hanging(at + right * 3.2 * s + Vector3.UP * (size.y - .27), frame, accent)
+		if size.y >= 6.4:
+			if width > 5.6:
+				_balcony(at + Vector3.UP * (size.y - 2.72), frame, minf(4.18, width - 1.83), accent)
+			else:
+				for s: int in [-1, 1]:
+					_shutter(at + frame.x * s * .79 + Vector3.UP * (size.y - 1.85), frame, WOOD)
+		elif size.y > 5:
+			for j in 3:
+				box(at + frame.x * (j - 1) * .74 + Vector3.UP * 3.96 + frame.z * .02,
+					Vector3(.39, .41, .086), INK, Finish.PAINT, frame)
+		for j in floori(width / .68):
+			var p := at + frame.x * (j - (floorf(width / .68) - 1) * .5) * .68
+			box(p + Vector3.UP * (size.y - .63) + frame.z * .106, Vector3(.13, .25, .35), WOOD, Finish.PAINT, frame)
 		if tower:
-			for j in floori(width / 1.3):
-				var shift := (j - (floorf(width / 1.3) - 1) * .5) * 1.3
-				box(at + right * shift + Vector3.UP * (size.y + .28) - dir * .12,
-					Vector3(.68, .55, .48), CREAM, Finish.STUCCO, frame)
+			var count := maxi(1, floori((width - 1.05) / 1.27))
+			for j in count:
+				var shift := (j - (count - 1) * .5) * 1.27
+				var p := at + frame.x * shift - frame.z * .13
+				cornice(p + Vector3.UP * size.y, Vector3(.6, .51, .59), .105, CREAM, Finish.STUCCO)
 	if tower:
 		wind_tower(roof, 2.8, 3.8 if size.y > 6 else 3.1, accent)
 	else:
-		box(roof + Vector3.UP * .1, Vector3(size.x - .38, .22, size.z - .38), STONE, Finish.STONE)
+		cornice(roof, Vector3(size.x - .38, .22, size.z - .38), .39, STONE, Finish.STONE)
+
+
+func _balcony(at: Vector3, frame: Basis, width: float, accent: Color) -> void:
+	var face := at + frame.z * .67
+	box(at + frame.z * .33, Vector3(width, .18, .84), WOOD, Finish.TIMBER, frame)
+	box(at + frame.z * .28 + Vector3.UP * .9, Vector3(width - .28, 1.71, .58), INK, Finish.PAINT, frame)
+	box(at + frame.z * .35 + Vector3.UP * 1.75, Vector3(width + .23, .19, 1.14), PLANK, Finish.PAINT, frame)
+	for s: int in [-1, 1]:
+		var offset := frame.x * s * (width * .5 - .23)
+		beam(at + offset - Vector3.UP * .45, face + offset, .134, WOOD)
+		box(face + offset + Vector3.UP * .85, Vector3(.14, 1.7, .14), WOOD, Finish.PAINT, frame)
+	var span := (width - .62) / 9
+	for i in 9:
+		var p := face + frame.x * (i - 4) * span
+		box(p + Vector3.UP * .365, Vector3(span - .027, .58, .08), accent, Finish.TIMBER, frame)
+		for s: int in [-1, 1]:
+			var side := frame.x * span * .5 * s
+			beam(p + side + Vector3.UP * .7, p - side + Vector3.UP * 1.57, .047, PLANK)
+	for h: float in [.68, 1.59]:
+		box(face + Vector3.UP * h, Vector3(width - .31, .096, .138), WOOD, Finish.PAINT, frame)
 
 
 func _door(at: Vector3, frame: Basis, accent: Color) -> void:
@@ -131,7 +150,7 @@ func _awning(at: Vector3, frame: Basis, width: float, color: Color) -> void:
 		quad(p, p + extent, p + extent + step, p + step, tint)
 		quad(p, p + step, p + extent + step, p + extent, tint.darkened(.17))
 		var hem := p + extent
-		box(hem - Vector3.UP * .113, Vector3(width / 11, .226, .044), tint, Finish.PAINT, frame)
+		box(hem + step * .5 - Vector3.UP * .113, Vector3(width / 11, .226, .044), tint, Finish.PAINT, frame)
 		tri(hem - Vector3.UP * .22, hem + step * .5 - Vector3.UP * .32, hem + step - Vector3.UP * .22, tint)
 	for s: int in [-1, 1]:
 		var side := at + frame.x * s * width * .48
@@ -148,43 +167,61 @@ func _hanging(top: Vector3, frame: Basis, color: Color, length := 3.8) -> void:
 
 
 func screen(base: Vector3, size: Vector3, accent: Color) -> void:
-	var rim := base + Vector3.UP * size.y
-	box(rim - Vector3.UP * .36, Vector3(size.x + .04, .39, size.z + .04), accent, Finish.TILE)
-	box(rim - Vector3.UP * .094, Vector3(size.x + .14, .19, size.z + .14), CREAM)
-	if size.y < 2:
+	var tall := size.y > 2
+	var band_height := .33 if tall else .23
+	var cap := Vector3.UP * (size.y - .16)
+	cornice(base, Vector3(size.x, size.y - .16 - band_height, size.z), .18, STONE, Finish.STONE)
+	cornice(base + cap - Vector3.UP * band_height,
+		Vector3(size.x + .046, band_height, size.z + .046), .2, accent, Finish.TILE)
+	cornice(base + cap, Vector3(size.x + .16, .16, size.z + .16), .22, CREAM)
+	if not tall:
 		return
-	for s: int in [-1, 1]:
-		for t: int in [-1, 1]:
-			box(base + Vector3(s * (size.x * .5 - .24), size.y * .5, t * (size.z * .5 - .24)),
-				Vector3(.62, size.y + .13, .62), CREAM, Finish.STONE)
-		var dir := Vector3.RIGHT * s
-		var tangent := Vector3.UP.cross(dir)
-		var center := base + dir * (size.x * .5 + .03) + Vector3.UP * 1.24
-		box(center, Vector3(.08, 1.08, 3.54), accent, Finish.TILE)
-		for i in 5:
-			var p := center + tangent * (i - 2) * .68
-			box(p + dir * .05, Vector3(.048, .4, .4), CREAM, Finish.PAINT, Basis(dir, PI * .25))
-			box(p + dir * .09, Vector3(.048, .23, .23), INK, Finish.PAINT, Basis(dir, PI * .25))
+	for x: int in [-1, 1]:
+		for z: int in [-1, 1]:
+			var corner := base + Vector3(x * (size.x * .5 - .22), 0, z * (size.z * .5 - .22))
+			cornice(corner, Vector3(.56, size.y - .171, .56), .1, CREAM, Finish.STONE)
+	for i in 4:
+		var frame := Basis(Vector3.UP, i * PI * .5)
+		var width := size.x if i % 2 == 0 else size.z
+		var depth := size.z if i % 2 == 0 else size.x
+		# Leave a full joint at the two piers, even on the narrow end caps.
+		var span := width - 1.18
+		var count := maxi(1, floori(span / .68))
+		var pitch := span / count
+		var center := base + frame.z * (depth * .5 + .026) + Vector3.UP * (size.y - .49) * .5
+		box(center, Vector3(span, .86, .072), accent, Finish.TILE, frame)
+		for y: float in [-.46, .46]:
+			box(center + Vector3.UP * y, Vector3(span, .06, .088), CREAM, Finish.PAINT, frame)
+		for j in count:
+			var p := center + frame.x * pitch * (j - (count - 1) * .5)
+			var diamond := frame * Basis(Vector3.BACK, PI * .25)
+			box(p + frame.z * .049, Vector3(.39, .39, .035), CREAM, Finish.PAINT, diamond)
+			box(p + frame.z * .077, Vector3(.24, .24, .033), INK, Finish.PAINT, diamond)
+			box(p + frame.z * .099, Vector3(.11, .11, .026), SAFFRON, Finish.PAINT, diamond)
 
 
 func crate(base: Vector3, size: Vector3) -> void:
+	# Keep the inset boards separate from posts and battens on every face.
 	var h := size.y
+	var edge := size.x * .5 - .082
+	box(base + Vector3.UP * (h - .047) * .5, size - Vector3(.103, .047, .103), WOOD, Finish.TIMBER)
 	for i in 4:
-		var dir := Vector3.BACK.rotated(Vector3.UP, i * PI * .5)
-		var right := Vector3.UP.cross(dir)
-		var frame := Basis(right, Vector3.UP, dir)
-		var face := base + dir * size.x * .5
-		var edge := right * (size.x * .5 - .095)
-		for v: Vector3 in [edge, -edge]:
-			box(face + v + Vector3.UP * h * .5, Vector3(.19, h, .09), PLANK, Finish.PAINT, frame)
-		for y: float in [.1, h - .1]:
-			box(face + Vector3.UP * y, Vector3(size.x, .2, .11), PLANK, Finish.PAINT, frame)
-		beam(face - edge + Vector3.UP * .15, face + edge + Vector3.UP * (h - .15), .135, PLANK)
+		var frame := Basis(Vector3.UP, i * PI * .5)
+		var face := base + frame.z * (edge + .035)
+		var post := base + (frame.x + frame.z) * edge
+		box(post + Vector3.UP * h * .5, Vector3(.164, h, .164), PLANK)
+		for y: float in [.085, h - .085]:
+			box(face + Vector3.UP * y, Vector3(size.x - .328, .17, .111), PLANK, Finish.PAINT, frame)
+			for s: int in [-1, 1]:
+				var nail := face + frame.x * s * edge + frame.z * .056 + Vector3.UP * y
+				box(nail, Vector3(.047, .047, .031), INK, Finish.PAINT, frame)
+		var inset := frame.x * (edge - .082)
+		beam(face - inset + Vector3.UP * .16, face + inset + Vector3.UP * (h - .16), .14, PLANK)
 		if h > 2:
-			var pos := face + dir * .06 - edge * .48 + Vector3.UP * (h - .58)
-			box(pos, Vector3(.62, .39, .025), CREAM, Finish.PAINT, frame)
+			var pos := face + frame.z * .023 - inset * .49 + Vector3.UP * (h - .57)
+			box(pos, Vector3(.57, .36, .024), CREAM, Finish.PAINT, frame)
 			for n in 3:
-				box(pos + dir * .017 + right * (n - 1) * .14, Vector3(.065, .26, .018), RED, Finish.PAINT, frame)
+				box(pos + frame.z * .019 + frame.x * (n - 1) * .13, Vector3(.065, .24, .018), RED, Finish.PAINT, frame)
 
 
 func arch(at: Vector3, width: float, height: float) -> void:
@@ -200,14 +237,18 @@ func arch(at: Vector3, width: float, height: float) -> void:
 		quad(origin + b - Vector3.BACK * .36, origin + upper_b - Vector3.BACK * .36,
 			origin + upper_a - Vector3.BACK * .36, origin + a - Vector3.BACK * .36, STONE)
 		quad(origin + a, origin + b, origin + b - Vector3.BACK * .36, origin + a - Vector3.BACK * .36, CREAM)
-		beam(origin + a, origin + b, .24, TEAL if i % 2 == 0 else CREAM)
+		var trim := origin + Vector3.BACK * .085
+		var outer_a := a + Vector3(cos(u), sin(u), 0) * .215
+		var outer_b := b + Vector3(cos(v), sin(v), 0) * .215
+		quad(trim + a, trim + outer_a, trim + outer_b, trim + b, TEAL if i % 2 == 0 else CREAM)
+		quad(trim + a, trim + b, origin + b, origin + a, CREAM)
 
 
 func bridge(at: Vector3) -> void:
 	for s: int in [-1, 1]:
 		var edge := at + Vector3.RIGHT * (s * 2.86)
-		box(edge - Vector3.UP * .2, Vector3(.36, .42, 18), PLANK)
-		box(edge - Vector3.UP * .58, Vector3(.38, .31, 18), RED)
+		box(edge - Vector3.UP * .2, Vector3(.36, .42, 17.94), PLANK)
+		box(edge - Vector3.UP * .58, Vector3(.38, .31, 17.94), RED)
 		for z: int in [-8, -6, 6, 8]:
 			box(edge + Vector3(0, -1.85, z), Vector3(.39, 4.13, .42), WOOD)
 		for z: int in [-6, 6]:

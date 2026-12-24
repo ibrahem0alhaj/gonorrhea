@@ -48,6 +48,8 @@ func _run() -> void:
 				_screened(at, other.position)
 			_exits(at)
 
+	_interiors()
+
 	# Clear firing lanes, a low crossing beneath two decks, and the high road.
 	_check(_ray(Vector3(0, 6.9, -23), Vector3(0, 1.5, 0)).is_empty(), "Deck to plaza fire")
 	_check(_ray(Vector3(-19, -2.7, 22), Vector3(21, -2.7, 22)).is_empty(), "Dry dock sightline")
@@ -86,8 +88,38 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(not zone.overlaps_body(pawn), "Leave capture radius")
-	print("Port Noor: 22 starts, 20 team exits, crossings, ramps and capture. Failures: ", failures)
+	print("Port Noor: 22 starts, 20 team exits, 12 interiors, crossings, ramps and capture. Failures: ", failures)
 	quit(1 if failures else 0)
+
+
+func _interiors() -> void:
+	# Entrances in local wall directions, including the rotated neighborhood.
+	_passage(Vector3(-41, 0, 0), Vector3.BACK, 7.71)
+	_passage(Vector3(41, 0, 0), Vector3.BACK, 7.71)
+	_passage(Vector3(-21.6, 0, -10.2), Vector3.BACK, 5.1, -.12)
+	_passage(Vector3(-20.6, 0, 7.7), Vector3.RIGHT, 3.79, .12)
+	_passage(Vector3(21.8, 0, -10.04), Vector3.BACK, 5.4, .07)
+	_passage(Vector3(20.4, 0, 6.13), Vector3.RIGHT, 3.62, -.083)
+	_passage(Vector3(-45.95, 0, -21.7), Vector3.RIGHT, 4.64)
+	_passage(Vector3(46.2, 0, -23.5), Vector3.BACK, 3.97, .18)
+	_passage(Vector3(15.5, 5.4, -29.3), Vector3.RIGHT, 3.23)
+	_passage(Vector3(0, 5.4, -35), Vector3.RIGHT, 5.6)
+	_passage(Vector3(49.88, 0, 29.6), Vector3.BACK, 4.11, -.15)
+	_passage(Vector3(0, 0, 35), Vector3.RIGHT, 4.25)
+	_check(_ray(Vector3(-41, 3.03, 7), Vector3(-41, 3.03, 5)).is_empty(), "Open arch center")
+	_check(not _ray(Vector3(-40, 3.03, 7), Vector3(-40, 3.03, 5)).is_empty(), "Stone arch corner")
+	_check(_ray(Vector3(-46, 1.58, -22), Vector3(-46, 1.58, -17)).is_empty(), "Serving hatch sightline")
+	_check(not _ray(Vector3(-46, .75, -22), Vector3(-46, .75, -17)).is_empty(), "Counter is solid")
+
+
+func _passage(center: Vector3, axis: Vector3, distance: float, yaw := 0.0) -> void:
+	var offset := axis.rotated(Vector3.UP, yaw) * distance
+	var a := center - offset
+	var b := center + offset
+	_walk(a, [Vector2(b.x, b.z)], b.y)
+	_walk(b, [Vector2(a.x, a.z)], a.y)
+	var eye := Vector3.UP * 1.5
+	_check(_ray(a + eye, b + eye).is_empty(), "Passage at %s" % center)
 
 
 func _exits(at: Vector3) -> void:

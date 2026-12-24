@@ -18,6 +18,6 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 Stage 7 is consolidated under [A7](A.md).
 
-- [x] **D9** · Replace the arena with a larger, detailed harbor. Check ranged lanes, close approaches, elevation, spawns, a two-peer match and the Windows release candidate.
+- [x] **D9** · Replace the arena with Port Noor. Refine the street details, fix overlapping trim, open twelve ground floors and animate the sky and bay. Check lanes, interior routes, elevation, spawns, a two-peer match and the Windows release candidate.
 
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

@@ -4,26 +4,39 @@ extends Node3D
 
 const Art := preload("res://maps/street_life.gd")
 const Finish := Art.Finish
+const Marina := preload("res://maps/marina.gd")
+const Rooms := preload("res://maps/interiors.gd")
 const FORT := 5.4
 const DOCK := -4.2
 const SIDES := [-1, 1]
 
+const PORT_MATERIAL := preload("res://maps/port_material.tres")
+
 var art := Art.new()
-var material := ShaderMaterial.new()
+var rooms: Rooms
 
 
 func _ready() -> void:
-	material.shader = preload("res://maps/limestone.gdshader")
+	rooms = Rooms.new(art, _solid)
 	_market()
-	art.bake($Scenery, "Souk", material)
+	art.bake($Scenery, "Souk", PORT_MATERIAL)
 	_fort()
-	art.bake($Scenery, "Citadel", material)
+	art.bake($Scenery, "Citadel", PORT_MATERIAL)
 	_harbor()
-	art.bake($Scenery, "Docks", material)
+	art.bake($Scenery, "Docks", PORT_MATERIAL)
 	_edges()
-	art.bake($Scenery, "SeaWalls", material)
-	art.skyline($Scenery, material)
+	art.bake($Scenery, "SeaWalls", PORT_MATERIAL)
+	art.skyline($Scenery, PORT_MATERIAL)
+	var marina := Marina.new()
+	marina.name = "Marina"
+	$Scenery.add_child(marina)
 	_starts()
+	_dust()
+	var arches := ConcavePolygonShape3D.new()
+	arches.backface_collision = true
+	arches.set_faces(rooms.arch_faces)
+	_body(Vector3.ZERO, arches, "DoorArches")
+	rooms = null
 	art = null
 
 
@@ -37,9 +50,9 @@ func _starts() -> void:
 
 	# The host assigns in order. Start short-handed FFA close to the plaza.
 	for p: Vector3 in [Vector3(31, 0, -9), Vector3(-31, 0, 9),
-			Vector3(-18, FORT, -34), Vector3(18, 0, 35),
+			Vector3(-18, FORT, -34), Vector3(16.48, 0, 33.31),
 			Vector3(-48, 0, -32), Vector3(49, 0, 17),
-			Vector3(18, FORT, -34), Vector3(-18, 0, 35),
+			Vector3(18, FORT, -34), Vector3(-16.94, 0, 33.38),
 			Vector3(48, 0, -32), Vector3(-49, 0, 17),
 			Vector3(-6, 0, -27), Vector3(31, 0, 9)]:
 		_marker($Spawns/FFA, p, Vector3.ZERO)
@@ -58,7 +71,7 @@ func _market() -> void:
 	art.star()
 	for s: int in SIDES:
 		var team := Art.TEAL if s < 0 else Art.RED
-		_house(Vector3(41 * s, 0, 0), Vector3(4.5, 7.4, 12.6), team, s < 0)
+		_house(Vector3(41 * s, 0, 0), Vector3(4.5, 7.4, 12.6), team, s < 0, 0, Rooms.Kind.GUARD)
 		_gate(Vector3(30 * s, 0, 0), s < 0)
 		# Recessed approaches interrupt views along the back of each spawn.
 		_screen(Vector3(51 * s, 0, -11), Vector3(6, 2.9, 2.5), team)
@@ -70,7 +83,7 @@ func _market() -> void:
 		art.signboard($Scenery, Vector3(43.55 * s, 3.8, 0), "WEST  /  01" if s < 0 else "EAST  /  02", team, s * PI * .5)
 		art.scatter(Vector3(38.2 * s, .014, -4), Vector3.BACK, 4)
 		art.scatter(Vector3(53.5 * s, .014, 3), Vector3.BACK, 12)
-		art.garden(Vector3(37.96 * s, 0, 3.66))
+		art.garden(Vector3(37.93 * s, 0, 3.66))
 		art.route(Vector3(30 * s, .012, 6.4), Vector3.LEFT * s, Art.INK)
 
 	# West: orchard courtyard, the rug merchant and the shade gate.
@@ -82,8 +95,8 @@ func _market() -> void:
 	art.canopy(Vector3(-29, 6.79, -3.2), Vector3(-21, 5.5, -8), Art.ROSE)
 	art.rug(Vector3(-24.55, .024, 1.5), 2.98, 5.12, Art.ROSE, -.28)
 	art.rug(Vector3(-19.53, .025, 3.79), 2.27, 4.91, Art.COBALT, 1.71)
-	art.garden(Vector3(-23.83, 0, -6.34))
-	art.garden(Vector3(-17.19, 0, 6.72))
+	art.garden(Vector3(-24.78, 0, -7.59))
+	art.garden(Vector3(-17.31, 0, 9.22))
 	art.scatter(Vector3(-24.34, .02, -10.8), Vector3.BACK, 4)
 	_stall(Vector3(-8.87, 0, .12), 1.71, true)
 	_palm_bed(Vector3(-29, 0, -16.3), Vector3(6, 1, 4.3), 8.3)
@@ -106,7 +119,7 @@ func _market() -> void:
 	art.festoons(Vector3(21.5, 7.2, -6), Vector3(20, 5.2, 4.5), Art.RED)
 	art.festoons(Vector3(39, 6.8, -6), Vector3(22, 6.8, -6), Art.RED)
 	art.laundry(Vector3(38.9, 6.8, 4.4), Vector3(31.5, 6.5, 3.8))
-	art.garden(Vector3(24.9, 0, -10.91))
+	art.garden(Vector3(24.89, 0, -8.37))
 	art.scatter(Vector3(23.85, .016, 6.12), Vector3.BACK, 3)
 	_stall(Vector3(9.55, 0, -.75), -1.35, false)
 	_boat(Vector3(31.2, 0, -17.18), .29)
@@ -145,7 +158,7 @@ func _fort() -> void:
 	# The open gallery underneath links the end bays behind the front piers.
 	_block(Vector3(0, FORT * .5, -35), Vector3(48, FORT, 6), Art.STONE, Finish.STONE)
 	_block(Vector3(0, FORT - .55, -27), Vector3(48, 1.1, 10), Art.STONE, Finish.STONE)
-	art.box(Vector3(0, FORT + .006, -30), Vector3(48, .012, 16), Art.PAVERS, Finish.PAVING)
+	art.box(Vector3(0, FORT + .006, -30), Vector3(47.98, .012, 15.98), Art.PAVERS, Finish.PAVING)
 	for s: int in SIDES:
 		_ramp(Vector3(39 * s, 0, -30), Vector3(24 * s, FORT, -30), 16, Art.PAVERS)
 		_ramp(Vector3(12 * s, 0, -7), Vector3(12 * s, FORT, -22), 6, Art.PAVERS)
@@ -154,16 +167,16 @@ func _fort() -> void:
 		_pier(Vector3(23.3 * s, 0, -23), 1.4, 2)
 		art.arch(Vector3(6.0 * s, 0, -22), 3.4, 4.3)
 		art.arch(Vector3(19.45 * s, 0, -22), 6.3, 4.3)
-		art.garden(Vector3(4.9 * s, FORT, -36.63))
+		art.garden(Vector3(5.12 * s, FORT, -37.54))
 		art.scatter(Vector3(17 * s, .017, -21.47), Vector3.RIGHT, 4)
 		art.scatter(Vector3(12 * s, FORT + .032, -37.5), Vector3.RIGHT, 8)
 	art.arch(Vector3(0, 0, -22), 6, 4.3)
 	_screen(Vector3(-1.4, FORT, -22.8), Vector3(6.4, 1, 1.6), Art.TEAL)
-	_block(Vector3(0, FORT + 3.7, -35), Vector3(9, 7.4, 6), Art.CREAM, Finish.STONE)
+	rooms.build($Scenery, Vector3(0, FORT, -35), Vector3(9, 7.4, 6), Art.TEAL, 0, Rooms.Kind.PALACE)
 	art.palace(Vector3(0, FORT, -35))
 	art.signboard($Scenery, Vector3(0, 4.84, -21.88), "CITADEL", Art.TEAL)
 	art.arcade()
-	_house(Vector3(-45.95, 0, -21.7), Vector3(7.6, 6.5, 5), Art.ROSE, false, 0, true)
+	_house(Vector3(-45.95, 0, -21.7), Vector3(7.6, 6.5, 5), Art.ROSE, false, 0, Rooms.Kind.GRILL)
 	_house(Vector3(46.2, 0, -23.5), Vector3(5.7, 4.55, 6.1), Art.PLANK, true, .18)
 	_crate(Vector3(43, 0, -32), 3.0, 2.8, .16)
 	_crate(Vector3(41, 0, -31), 1.37, 1.0)
@@ -173,7 +186,7 @@ func _fort() -> void:
 	art.kebab(Vector3(-45.95, 0, -19.17))
 	_solid(Vector3(-45.95, .59, -18.78), Vector3(4.2, 1.18, 1.12))
 	art.signboard($Scenery, Vector3(-45.95, 4.17, -19.04), "ADHAM’S KEBAB", Art.ROSE)
-	art.rug(Vector3(-47, .017, -17.46), 2.4, 5.92, Art.ROSE, 1.4)
+	art.rug(Vector3(-46.3, .018, -16.53), 2.26, 5.36, Art.ROSE, 1.4)
 	_crate(Vector3(9.34, 0, -30.35), 2.8, 2.65, .13)
 	_barrels(Vector3(-11, 0, -29.65))
 	_house(Vector3(15.5, FORT, -29.3), Vector3(5, 5.2, 5), Art.TEAL, true)
@@ -247,13 +260,13 @@ func _harbor() -> void:
 	_crate(Vector3(7.28, DOCK, 25.66), 2.81, 2.62, .19)
 	_barrels(Vector3(8.09, DOCK, 17.75))
 	_house(Vector3(49.88, 0, 29.6), Vector3(5, 4.64, 6.4), Art.COBALT, false, -.15)
-	art.garden(Vector3(47.78, 0, 25.26))
+	art.garden(Vector3(47.28, 0, 24.43))
 	_screen(Vector3(19.91, 0, 31.74), Vector3(3.67, 2.93, 3.42), Art.COBALT)
 	art.garden(Vector3(18.39, 0, 33.96))
 	art.rug(Vector3(8.12, .021, 34.22), 3.74, 6.3, Art.RED, 1.33)
-	_block(Vector3(0, 4.6, 35), Vector3(6.5, 9.2, 6), Art.CREAM, Finish.STONE)
+	rooms.build($Scenery, Vector3(0, 0, 35), Vector3(6.5, 9.2, 6), Art.RED, 0, Rooms.Kind.LIGHTHOUSE)
 	art.beacon(Vector3(0, 0, 35))
-	art.signboard($Scenery, Vector3(0, 3.85, 31.86), "MARINA", Art.RED, PI)
+	art.signboard($Scenery, Vector3(0, 4.08, 31.86), "MARINA", Art.RED, PI)
 	art.signboard($Scenery, Vector3(0, DOCK + 2.3, 29.92), "DRY DOCK", Art.RED, PI)
 
 
@@ -266,8 +279,15 @@ func _edges() -> void:
 			art.rest_stop(seat, -s * PI * .5)
 			_solid(seat + Vector3.UP * .64, Vector3(.74, 1.28, 3.14))
 	_block(Vector3(0, 4, -39), Vector3(108, 12, 2), Art.STONE, Finish.STONE)
-	_block(Vector3(0, -1.4, 39), Vector3(108, 6.8, 2), Art.STONE, Finish.STONE)
-	art.box(Vector3(0, 1.88, 39), Vector3(108, .28, 2.16), Art.CREAM)
+	# Quay overlooks. Leave a low stone sill under the rope rail. Protect
+	# the deeper basin with a full retaining wall.
+	_block(Vector3(0, -2.16, 39), Vector3(108, 5.34, 2), Art.STONE, Finish.STONE)
+	art.box(Vector3(0, .568, 39), Vector3(107.96, .134, 2.16), Art.CREAM)
+	for s: int in SIDES:
+		_block(Vector3(35 * s, .98, 39), Vector3(22, .98, 1.93), Art.STONE, Finish.STONE)
+		art.cornice(Vector3(35 * s, 1.47, 39), Vector3(22.2, .22, 2.1), .102, Art.PAVERS)
+		art.railing(3.65 * s, 23.8 * s, 7)
+		art.railing(46.25 * s, 53.6 * s, 3)
 	# Keep the sea visible over a low coping. A continuous backstop also
 	# catches jumping dashes from the raised quay, props and the fort.
 	for s: int in SIDES:
@@ -275,17 +295,16 @@ func _edges() -> void:
 		_solid(Vector3(55 * s, 10, 0), Vector3(1.98, 23, 78))
 
 
-func _house(base: Vector3, size: Vector3, accent: Color, tower := false, yaw := 0.0, shop := false) -> void:
+func _house(base: Vector3, size: Vector3, accent: Color, tower := false, yaw := 0.0,
+		kind := Rooms.Kind.SHOP) -> void:
+	rooms.build($Scenery, base, size, accent, yaw, kind)
 	var start := art.vertices.size()
-	var center := base + Vector3.UP * size.y * .5
-	_solid(center, size, "", yaw)
-	art.box(center, size, Art.CREAM, Finish.STUCCO)
-	art.house(base, size, accent, tower, shop)
+	art.roofline(base, size, accent, tower, kind == Rooms.Kind.GRILL)
 	art.turn(start, base, yaw)
 
 
 func _screen(base: Vector3, size: Vector3, accent: Color) -> void:
-	_block(base + Vector3.UP * size.y * .5, size, Art.STONE, Finish.STONE)
+	_solid(base + Vector3.UP * size.y * .5, size)
 	art.screen(base, size, accent)
 
 
@@ -300,7 +319,6 @@ func _crate(base: Vector3, width: float, height: float, yaw := 0.0) -> void:
 	var size := Vector3(width, height, width)
 	var center := base + Vector3.UP * height * .5
 	_solid(center, size, "", yaw)
-	art.box(center, size, Art.WOOD, Finish.TIMBER)
 	art.crate(base, size)
 	art.turn(start, base, yaw)
 
@@ -352,3 +370,26 @@ func _ramp(low: Vector3, high: Vector3, width: float, color: Color) -> void:
 			var at := low.lerp(high, (i + .5) / 9) + offset + Vector3.UP * .043
 			art.beam(at - side * .18, at + side * .18, .126, Art.SAFFRON, .012)
 	art.route(low.lerp(high, .22) + Vector3.UP * .025, (high - low).normalized(), Art.INK)
+
+
+func _dust() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 258
+	var quad := QuadMesh.new()
+	quad.material = ShaderMaterial.new()
+	quad.material.shader = preload("res://maps/dust.gdshader")
+	var dust := MultiMesh.new()
+	dust.transform_format = MultiMesh.TRANSFORM_3D
+	dust.mesh = quad
+	dust.instance_count = 980
+	for i in dust.instance_count:
+		var pos := Vector3(rng.randf(), rng.randf(), rng.randf()) * 18.
+		dust.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
+	var motes := MultiMeshInstance3D.new()
+	motes.name = "SunlitDust"
+	motes.multimesh = dust
+	motes.custom_aabb = AABB(Vector3(-66, -15, -52), Vector3(132, 52, 104))
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	$Scenery.add_child(motes)

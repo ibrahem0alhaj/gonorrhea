@@ -16,10 +16,10 @@ func palace(base: Vector3) -> void:
 	var front := base + Vector3.BACK * 3.05
 	for i in 5:
 		var window := front + Vector3.RIGHT * (i - 2) * 1.6
-		box(window + Vector3.UP * 3, Vector3(1, 4.9, .13), TEAL, Finish.TILE)
-		box(window + Vector3.UP * 3.7 + Vector3.BACK * .08, Vector3(.6, 2.75, .07), INK)
+		box(window + Vector3.UP * 4.88, Vector3(1, 2.03, .13), TEAL, Finish.TILE)
+		box(window + Vector3.UP * 4.9 + Vector3.BACK * .08, Vector3(.6, 1.61, .07), INK)
 		for j in 3:
-			box(window + Vector3.UP * (3 + j * .78) + Vector3.BACK * .125, Vector3(.64, .075, .05), SAFFRON)
+			box(window + Vector3.UP * (4.31 + j * .58) + Vector3.BACK * .125, Vector3(.64, .075, .05), SAFFRON)
 	box(base + Vector3.UP * 6.3, Vector3(9.2, .8, 6.2), TEAL, Finish.TILE)
 	box(base + Vector3.UP * 6.93, Vector3(9.45, .3, 6.45), SAFFRON)
 	box(base + Vector3.UP * 7.36, Vector3(9.8, .36, 6.8), CREAM)
@@ -60,17 +60,17 @@ func wind_tower(base: Vector3, width: float, h: float, color: Color) -> void:
 
 
 func beacon(base: Vector3) -> void:
-	for i in 3:
-		box(base + Vector3.UP * (i * 3 + 2), Vector3(6.56, 1.16, 6.09), RED, Finish.STUCCO)
+	for i in [1, 2]:
+		box(base + Vector3.UP * (i * 3 + 2.26), Vector3(6.56, 1.12, 6.09), RED, Finish.STUCCO)
 	box(base + Vector3.UP * 9.15, Vector3(7.1, .58, 6.6), PLANK)
 	drum(base + Vector3.UP * 9.4, 3, 1.9, 6.9, CREAM, 16, Finish.STONE)
 	for i in 2:
 		drum(base + Vector3.UP * (10 + i * 3), 3.02 - i * .48, 2.76 - i * .48, 1.57, RED, 16)
 	drum(base + Vector3.UP * 16, 2, 2.84, .84, INK, 16)
-	drum(base + Vector3.UP * 16.8, 1.57, 1.57, 2.56, Color("ffda6e"))
+	drum(base + Vector3.UP * 16.8, 1.57, 1.57, 2.56, Color("ffda6e"), 12, Finish.LAMP)
 	for i in 12:
 		var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12)
-		beam(base + dir * 1.64 + Vector3.UP * 16.8, base + dir * 1.64 + Vector3.UP * 19.5, .16, INK)
+		beam(base + dir * 1.64 + Vector3.UP * 16.775, base + dir * 1.64 + Vector3.UP * 19.5, .16, INK)
 		beam(base + dir * 2.64 + Vector3.UP * 16.8, base + dir * 2.64 + Vector3.UP * 17.76, .1, INK)
 		beam(base + dir * 2.64 + Vector3.UP * 17.76,
 			base + dir.rotated(Vector3.UP, TAU / 12) * 2.64 + Vector3.UP * 17.76, .1, INK)
@@ -81,32 +81,55 @@ func beacon(base: Vector3) -> void:
 func palm(base: Vector3, height: float) -> void:
 	var top := base + Vector3.UP * height
 	drum(base, .34, .21, height, WOOD, 8)
-	for i in 12:
+	for i in range(1, 12):
 		drum(base + Vector3.UP * height * i / 12, .38 - i * .012, .3 - i * .012, .31, PLANK, 8)
-	for i in 15:
-		var d := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
-		var side := d.cross(Vector3.UP)
-		var length := height * (.52 - .071 * (i % 3))
-		var up := .48 + (i % 3) * .56
-		var color: Color = [Color("267969"), Color("409050"), Color("87ad45")][i % 3]
-		for j in 6:
-			var a := j / 6.0
-			var b := (j + 1) / 6.0
-			var p := top + d * length * a + Vector3.UP * (a * up * 2 - a * a * 2.57)
-			var q := top + d * length * b + Vector3.UP * (b * up * 2 - b * b * 2.57)
+	for i in 5:
+		var p := top + Vector3.RIGHT.rotated(Vector3.UP, i * 1.26) * .29 - Vector3.UP * .31
+		drum(p, .14, .21, .29, Color("9c722d"), 7)
+	# Each leaflet tapers back from the rib in a different shade of green.
+	for i in 17:
+		var dir := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + base.z)
+		var side := dir.cross(Vector3.UP)
+		var length := minf(height, 10.) * (.49 - .038 * (i % 4))
+		var rise := length * (.47 + .18 * (i % 4))
+		var drop := length * .91
+		var color: Color = [Color("226951"), Color("358454"), Color("679b3d"), Color("85a941")][i % 4]
+		var count := 12 if absf(base.z) < 40 and absf(base.x) < 54 else 7
+		for j in count:
+			var a := float(j) / count
+			var b := float(j + 1) / count
+			var p := top + dir * length * a + Vector3.UP * (rise * a - drop * a * a)
+			var q := top + dir * length * b + Vector3.UP * (rise * b - drop * b * b)
+			var breadth := (.035 + sin(PI * pow((a + b) * .5, .84)) * .14) * length
 			for s: int in [-1, 1]:
-				var wing := (side * s - Vector3.UP * .55 + d * .58) * .55
-				var r := p + wing * sin(PI * a)
-				var t := q + wing * sin(PI * b) * .82
-				var tint := color if s == 1 else color.darkened(.18)
-				quad(p, q, t, r, tint)
-				quad(r, t, q, p, tint)
+				var wing := (side * s - Vector3.UP * (.62 + .45 * a) + dir * (.67 + .52 * a)) * breadth
+				var r := p + wing
+				var t := q.lerp(p, .34) + wing * .95
+				var tint := color.lightened(.035 * (j % 3)) if s > 0 else color.darkened(.21)
+				quad(p, q, t, r, tint, Finish.FROND)
+				quad(r, t, q, p, tint, Finish.FROND)
+
+
+func _headland(at: Vector3, width: float, height: float, rng: RandomNumberGenerator) -> void:
+	var lower := PackedVector3Array()
+	var middle := PackedVector3Array()
+	var upper := PackedVector3Array()
+	for j in 9:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP, j * TAU / 9) * width * rng.randf_range(.69, 1.24)
+		lower.append(at + axis * 2.37)
+		middle.append(at + axis + Vector3.UP * height * rng.randf_range(.36, .69))
+		upper.append(at + axis * rng.randf_range(.39, .84) + Vector3.UP * height * rng.randf_range(.84, 1.03))
+	for j in 9:
+		var k := j - 1
+		quad(lower[k], lower[j], middle[j], middle[k], Color("d39b77"))
+		quad(middle[k], middle[j], upper[j], upper[k], Color("b17866"))
+		tri(upper[k], upper[j], at + Vector3.UP * height * 1.1, Color("ebad7d"))
 
 
 func outer_wall(s: int) -> void:
 	var accent := TEAL if s < 0 else RED
-	box(Vector3(55 * s, 1, 0), Vector3(2.08, 2, 76), CREAM, Finish.STUCCO)
-	box(Vector3(55 * s, 2, 0), Vector3(2.14, .34, 76), accent, Finish.TILE)
+	box(Vector3(55 * s, 1, 0), Vector3(2.08, 2, 75.86), CREAM, Finish.STUCCO)
+	box(Vector3(55 * s, 2, 0), Vector3(2.14, .34, 75.8), accent, Finish.TILE)
 	box(Vector3(55 * s, 6.4, 0), Vector3(2.35, .39, 76), CREAM)
 	for z in range(-36, 37, 6):
 		box(Vector3(55 * s, 3.2, z), Vector3(2.32, 6.8, .81), CREAM, Finish.STONE)
@@ -130,9 +153,7 @@ func skyline(parent: Node3D, material: Material) -> void:
 			var at := base + Vector3(rng.randf_range(-31, 31), 0, rng.randf_range(-30, 30))
 			var height := h * rng.randf_range(.65, 1.28)
 			var width := rng.randf_range(5, 19)
-			drum(at, width * 2.52, width * .8, height * .64, Color("c88565"), 7)
-			drum(at + Vector3.UP * height * .49, width, width * .88, height * .51, Color("aa6660"), 6)
-			drum(at + Vector3.UP * height, width * .9, width * .81, 1.8, Color("efaa73"), 6)
+			_headland(at, width, height, rng)
 	for i in 52:
 		var angle := lerpf(-.42, PI + .42, i / 51.0)
 		var dir := Vector3.RIGHT.rotated(Vector3.UP, angle)
@@ -159,13 +180,6 @@ func skyline(parent: Node3D, material: Material) -> void:
 		for z in range(-34, 39, 12):
 			palm(Vector3(58 * s, 0, z), rng.randf_range(8.8, 13.8))
 	bake(parent, "OldTown", material)
-	box(Vector3(0, -5.4, 112), Vector3(390, .6, 178), Color("289ca8"))
-	for i in 360:
-		box(Vector3(rng.randf_range(-110, 110), -5.08, rng.randf_range(41, 153)),
-			Vector3(rng.randf_range(.6, 6), .03, .32), Color("69c9bd") if i % 3 else CREAM, Finish.RIPPLE)
-	for i in 6:
-		var at := Vector3(-84 + i * 32 + rng.randf_range(-6, 6), -5, rng.randf_range(59, 107))
-		_dhow(at, rng.randf_range(.64, 1.34), [RED, TEAL, SAFFRON][i % 3])
 	# Gulls bank above the water, beyond the play space.
 	for i in 13:
 		var origin := Vector3(rng.randf_range(-54, 64), rng.randf_range(13, 30), rng.randf_range(52, 92))
@@ -177,23 +191,4 @@ func skyline(parent: Node3D, material: Material) -> void:
 			tri(origin, back, edge, INK, Finish.GULL)
 			tri(back, edge, tip, INK, Finish.GULL)
 			tri(back, tip, edge, INK, Finish.GULL)
-	bake(parent, "Bay", material)
-
-
-func _dhow(base: Vector3, scale: float, color: Color) -> void:
-	var main := base + Vector3.UP * 20 * scale
-	box(base + Vector3.UP * scale, Vector3(16, 2, 4) * scale, WOOD, Finish.TIMBER)
-	box(base + Vector3.UP * 2 * scale, Vector3(18, .6, 4.2) * scale, color)
-	for s: int in [-1, 1]:
-		beam(base + Vector3(7 * s, 1, 0) * scale, base + Vector3(10 * s, 3, 0) * scale, 2.3 * scale, WOOD)
-	beam(base, main, .32 * scale, WOOD)
-	var a := main + Vector3(3, 0, 0) * scale
-	var b := base + Vector3(-10, 5, 0) * scale
-	var c := base + Vector3(7, 3, 0) * scale
-	beam(a, b, .29, PLANK)
-	var d := a.lerp(b, .84)
-	var e := a.lerp(c, .84)
-	tri(a, e, d, CREAM)
-	tri(a, d, e, CREAM)
-	quad(b, c, e, d, color)
-	quad(d, e, c, b, color)
+	bake(parent, "Gulls", material)

@@ -1,0 +1,9 @@
+Port Noor surface materials
+
+Poly Haven supplies these textures under CC0 1.0 (https://polyhaven.com/license).
+The game uses the 1K diffuse and OpenGL normal maps.
+
+- Seaworn Stone Tiles by Dimitrios Savva (https://polyhaven.com/a/seaworn_stone_tiles)
+- Sandstone Blocks 05 by Rob Tuytel (https://polyhaven.com/a/sandstone_blocks_05)
+- Rough Wood by Rob Tuytel (https://polyhaven.com/a/rough_wood)
+- Clay Plaster by Amal Kumar (https://polyhaven.com/a/clay_plaster)

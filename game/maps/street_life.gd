@@ -72,15 +72,15 @@ func lantern(at: Vector3, length: float) -> void:
 	var hook := at - Vector3.UP * length
 	beam(at, hook, .028, WOOD)
 	drum(hook - Vector3.UP * .18, .23, .044, .18, INK, 6)
-	drum(hook - Vector3.UP * .55, .21, .21, .37, Color("ffbe45"), 6)
-	drum(hook - Vector3.UP * .67, .06, .24, .12, INK, 6)
+	drum(hook - Vector3.UP * .55, .21, .21, .37, Color("ffbe45"), 6, Finish.LAMP)
+	drum(hook - Vector3.UP * .67, .065, .246, .118, INK, 6)
 	for i in 6:
 		var edge := hook + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 3) * .205
-		beam(edge - Vector3.UP * .18, edge - Vector3.UP * .55, .036, WOOD)
+		beam(edge - Vector3.UP * .165, edge - Vector3.UP * .565, .036, WOOD)
 
 
 func _fruit(tray: Vector3, color: Color) -> void:
-	box(tray, Vector3(1.4, .18, .85), PLANK, Finish.TIMBER)
+	box(tray, Vector3(1.34, .18, .78), PLANK, Finish.TIMBER)
 	for s: int in [-1, 1]:
 		box(tray + Vector3(0, .099, s * .4), Vector3(1.4, .14, .064), WOOD)
 		box(tray + Vector3(s * .67, .099, 0), Vector3(.064, .14, .85), WOOD)
@@ -104,10 +104,10 @@ func stall(at: Vector3, yaw: float, fruit: bool) -> void:
 	for s: int in [-1, 1]:
 		var p := at + Vector3(0, 0, 1.4 * s)
 		var frame := Basis(Vector3.UP, 0.0 if s > 0 else PI)
-		box(p + Vector3.UP * 1.78, Vector3(4.84, 1.98, .11), INK)
+		box(p + Vector3.UP * 1.78, Vector3(4.76, 1.98, .11), INK)
 		for i in 2:
-			var ledge := p + Vector3(0, 1.51 + i * .51, s * .12)
-			box(ledge, Vector3(4.82, .074, .35), PLANK)
+			var ledge := p + Vector3(0, 1.51 + i * .51, s * .14)
+			box(ledge, Vector3(4.67, .074, .35), PLANK)
 			for j in 9:
 				var h := rng.randf_range(.24, .44)
 				var color: Color = [CREAM, RED, JADE, SAFFRON, CLAY][rng.randi_range(0, 4)]
@@ -155,13 +155,13 @@ func laundry(a: Vector3, b: Vector3) -> void:
 func gate(base: Vector3, west: bool) -> void:
 	var color := TEAL if west else RED
 	var frame := Basis.IDENTITY if west else Basis(Vector3.UP, PI * .5)
-	var size := Vector3(8.8, 2.62, 6.4)
+	var size := Vector3(8.89, 2.62, 6.48)
 	var roof := base + Vector3.UP * 6.9
 	for s: int in [-1, 1]:
 		var pier := base + frame.x * s * 3.53
 		box(pier + Vector3.UP * 2.15, Vector3(1.74, 4.3, 6.4), CREAM, Finish.STONE, frame)
 		box(pier + Vector3.UP * .73, Vector3(1.83, 1.46, 6.44), color, Finish.TILE, frame)
-		var side := frame.z * 3.22 * s
+		var side := frame.z * 3.26 * s
 		var front := Basis(frame.x * s, Vector3.UP, frame.z * s)
 		for j in 5:
 			_shutter(base + side + frame.x * (j - 2) * 1.44 + Vector3.UP * 5.65, front, color)
@@ -195,7 +195,7 @@ func scatter(at: Vector3, along: Vector3, length: float) -> void:
 	for i in 24:
 		var p := at + along * rng.randf_range(-.5, .5) * length + along.cross(Vector3.UP) * rng.randf_range(-.43, .43)
 		var width := rng.randf_range(.024, .124)
-		box(p, Vector3(width, .029, width * .8), [STONE, PLANK, CREAM][i % 3],
+		box(p, Vector3(width, .026 + i * .0011, width * .8), [STONE, PLANK, CREAM][i % 3],
 			Finish.PAINT, Basis(Vector3.UP, i * 1.7))
 		if i % 9 == 0:
 			leaves(p, rng.randf_range(.19, .46), 7)
@@ -218,7 +218,7 @@ func boat(base: Vector3, yaw: float) -> void:
 			var p := hull + Vector3((i - 2) * 1.32, 1.05, 1.48 * s)
 			box(p, Vector3(.47, .46, .3), INK)
 			box(p, Vector3(.31, .31, .32), SAFFRON)
-	box(hull + Vector3.UP * 1.53, Vector3(7.72, .31, 3.24), PLANK, Finish.TIMBER)
+	box(hull + Vector3.UP * 1.53, Vector3(7.47, .245, 2.99), PLANK, Finish.TIMBER)
 	var mast := hull - Vector3.RIGHT * .7
 	var peak := mast + Vector3.UP * 8.5
 	beam(mast, peak, .21, WOOD)
@@ -270,13 +270,13 @@ func davit(at: Vector3) -> void:
 func wharf(depth: float) -> void:
 	for x: int in [-19, -9, 9, 19]:
 		var p := Vector3(x, depth, 29.87)
-		box(p + Vector3.UP * 2.1, Vector3(.44, 4.28, .38), WOOD)
+		box(p + Vector3.UP * 2.1, Vector3(.44, 4.28, .35), WOOD)
 		box(p + Vector3.UP * 3.68, Vector3(.51, .23, .42), INK)
 		for i in 4:
 			box(p + Vector3.UP * (.7 + i * .14), Vector3(.51, .104, .42), PLANK)
 	for i in 3:
 		var face := Vector3(0, depth + .4 + i * .18, 29.985)
-		box(face, Vector3(44, .106, .04), TEAL if i != 1 else CREAM)
+		box(face, Vector3(43.87, .106, .04), TEAL if i != 1 else CREAM)
 	for s: int in [-1, 1]:
 		var at := Vector3(s * 20, depth, 18)
 		for i in 4:
@@ -286,7 +286,7 @@ func wharf(depth: float) -> void:
 		for x: int in [8, 19, 32]:
 			var wall := Vector3(s * x, depth, 12.032)
 			box(wall + Vector3.UP * 1.15, Vector3(4.45, 2.3, .1), TEAL, Finish.STONE)
-			box(wall + Vector3.UP * 2.4, Vector3(4.45, .22, .11), LINEN)
+			box(wall + Vector3.UP * 2.4, Vector3(4.49, .203, .11), LINEN)
 			for j in 6:
 				box(wall + Vector3((j - 2.5) * .57, 1.28, .06), Vector3(.19, 1.1, .08), INK)
 			scatter(wall + Vector3.BACK * .42, Vector3.RIGHT, 4)
@@ -301,9 +301,9 @@ func wharf(depth: float) -> void:
 
 func causeway() -> void:
 	for s: int in [-1, 1]:
-		var at := Vector3(14 + s * 3.036, -.49, 21)
-		box(at, Vector3(.12, .5, 18), TEAL, Finish.TILE)
-		box(at + Vector3.UP * .37, Vector3(.15, .24, 18.03), CREAM)
+		var at := Vector3(14 + s * 3.036, -.51, 21)
+		box(at, Vector3(.12, .5, 17.93), TEAL, Finish.TILE)
+		box(at + Vector3.UP * .37, Vector3(.15, .223, 17.96), CREAM)
 		for t: int in [-1, 1]:
 			var p := at + Vector3(-s * .14, 0, t * 6.42)
 			box(p - Vector3.UP * 1.95, Vector3(.42, 3.52, .68), CREAM, Finish.STONE)
@@ -312,12 +312,12 @@ func causeway() -> void:
 				box(edge, Vector3(.33, .27, .51 + j * .28), STONE, Finish.STONE)
 	for i in 11:
 		var p := Vector3(14, .018, 13 + i * 1.6)
-		box(p, Vector3(5.78, .028, 1.554), PAVERS if i % 2 else CREAM, Finish.PAVING)
+		box(p, Vector3(5.76, .028, 1.55), PAVERS if i % 2 else CREAM, Finish.PAVING)
 
 
 func arcade() -> void:
 	# Deep-blue dado, recessed bays, lanterns and a carpet runner under the fort.
-	box(Vector3(0, .72, -31.956), Vector3(48, 1.44, .1), COBALT, Finish.TILE)
+	box(Vector3(0, .72, -31.956), Vector3(47.92, 1.44, .1), COBALT, Finish.TILE)
 	box(Vector3(0, 1.52, -31.921), Vector3(48, .14, .13), CREAM)
 	for i in range(-3, 4):
 		var bay := Vector3(i * 6.75, 0, -31.87)
@@ -325,7 +325,7 @@ func arcade() -> void:
 		for s: int in [-1, 1]:
 			_shutter(bay + Vector3(s * 2, 2.4, 0), Basis.IDENTITY, WOOD)
 		lantern(bay + Vector3(0, 4.3, 4.44), .51 if i % 2 else .67)
-		box(bay + Vector3(0, 4.18, 4.82), Vector3(.36, .24, 10), WOOD)
+		box(bay + Vector3(0, 4.18, 4.82), Vector3(.36, .208, 10), WOOD)
 		if i % 2:
 			garden(bay + Vector3(-1.72, 0, .47))
 	for i in 3:
@@ -336,8 +336,8 @@ func arcade() -> void:
 		for s: int in [-1, 1]:
 			var p := Vector3(x + s * 2.12, top - 1.55, -37.97)
 			_shutter(p, Basis.IDENTITY, WOOD)
-	box(Vector3(0, 5.12, -21.99), Vector3(48, .17, .15), CREAM)
-	box(Vector3(0, 4.51, -21.966), Vector3(48, .27, .09), TEAL, Finish.TILE)
+	box(Vector3(0, 5.12, -21.99), Vector3(47.9, .17, .15), CREAM)
+	box(Vector3(0, 4.51, -21.966), Vector3(47.85, .27, .09), TEAL, Finish.TILE)
 	garden(Vector3(16.82, 0, -21.41))
 	garden(Vector3(-22.43, 0, -21.41))
 
@@ -347,7 +347,7 @@ func _wheel(at: Vector3, axis: Vector3) -> void:
 	drum(at - Vector3.UP * .21, .5, .5, .42, Color("20222c"), 16)
 	drum(at + Vector3.UP * .217, .32, .32, .022, Color("b1afa7"))
 	drum(at + Vector3.UP * .24, .215, .215, .015, INK)
-	drum(at + Vector3.UP * .26, .114, .114, .022, PLANK)
+	drum(at + Vector3.UP * .269, .114, .114, .027, PLANK)
 	for i in 6:
 		var dir := Vector3.RIGHT.rotated(Vector3.UP, PI * i / 3)
 		beam(at + dir * .09 + Vector3.UP * .26, at + dir * .24 + Vector3.UP * .26, .045, CREAM)
@@ -380,31 +380,33 @@ func off_roader(at: Vector3, yaw: float) -> void:
 		for x: float in [-.55, 1.18]:
 			box(at + Vector3(x, 1.72, 1.038 * s), Vector3(1.32, .58, .05), glass)
 			box(at + Vector3(x, 2.31, 0), Vector3(.067, .08, 1.91), INK)
-		box(at + Vector3(-1.07, 1.53, 1.18 * s), Vector3(.18, .23, .28), INK)
+		box(at + Vector3(-1.07, 1.53, 1.16 * s), Vector3(.18, .23, .28), INK)
 		box(at + Vector3(.12, 1.22, 1.09 * s), Vector3(.28, .075, .06), INK)
 		box(at + Vector3(.48, 2.25, .83 * s), Vector3(3.34, .17, .085), INK)
 		box(at + Vector3(0, .55, 1.13 * s), Vector3(1.81, .093, .25), Color("626976"))
 		for i in 3:
 			beam(at + Vector3(.37 + i * .21, .89, 1.08 * s), at + Vector3(.6 + i * .21, 1.35, 1.08 * s), .119, [RED, ROSE, INK][i])
-	_wheel(at + Vector3(2.52, 1.21, 0), Vector3.RIGHT)
+	_wheel(at + Vector3(2.57, 1.21, 0), Vector3.RIGHT)
 	turn(start, at, yaw)
 
 
 func kebab(at: Vector3) -> void:
 	# A takeaway window and vertical grill. Front faces south.
-	box(at + Vector3.UP * 1.58, Vector3(4.08, 3.12, .22), WOOD)
-	box(at + Vector3(0, 1.75, .15), Vector3(3.75, 2.19, .15), INK)
+	for s: int in [-1, 1]:
+		box(at + Vector3(1.94 * s, 1.58, 0), Vector3(.17, 3.12, .18), WOOD)
+	box(at + Vector3(0, 2.95, -.1), Vector3(4.09, .27, .6), WOOD)
+	box(at + Vector3(.55, 2.74, .115), Vector3(1.27, .26, .25), PLANK)
 	box(at + Vector3(0, .54, .36), Vector3(4.16, 1.08, .94), RED, Finish.TILE)
-	box(at + Vector3(0, 1.13, .38), Vector3(4.29, .13, 1.02), CREAM)
-	var spit := at + Vector3(-1.22, 1.2, .46)
-	beam(spit, spit + Vector3.UP * 1.57, .052, CREAM)
+	box(at + Vector3(0, 1.13, .38), Vector3(4.29, .13, 1.05), CREAM)
+	var spit := at + Vector3(-1.22, 1.2, .31)
+	beam(spit, spit + Vector3.UP * 1.69, .052, CREAM)
 	for i in 14:
 		var width := .17 + i * .013
 		drum(spit + Vector3.UP * (i * .087 + .09), width, width + .02, .09, [CLAY, WOOD, PLANK][i % 3], 8)
-	box(at + Vector3(.55, 2.22, .26), Vector3(1.97, .81, .09), PLANK)
-	box(at + Vector3(.55, 2.22, .32), Vector3(1.84, .7, .048), JADE)
+	box(at + Vector3(.55, 2.37, .26), Vector3(1.97, .81, .09), PLANK)
+	box(at + Vector3(.55, 2.37, .32), Vector3(1.84, .7, .048), JADE)
 	for i in 3:
-		var line := at + Vector3(.5, 2.43 - i * .21, .36)
+		var line := at + Vector3(.5, 2.58 - i * .21, .36)
 		box(line - Vector3.RIGHT * .2, Vector3(1.1 - .136 * i, .064, .02), LINEN)
 		box(line + Vector3.RIGHT * .68, Vector3(.19, .072, .02), SAFFRON)
 	for i in 4:
@@ -429,3 +431,42 @@ func rest_stop(at: Vector3, yaw: float) -> void:
 	for i in 3:
 		box(at + Vector3(0, .85 + i * .21, -.14), Vector3(3.11, .16, .098), JADE)
 	turn(start, at, yaw)
+
+
+func mosaic(at: Vector3) -> void:
+	# Mosaic at the back of the gallery, echoing the plaza's compass.
+	var center := at + Vector3.UP * 2.09 + Vector3.BACK * .053
+	box(center, Vector3(4.55, 2.21, .084), COBALT, Finish.TILE)
+	for i in range(-1, 2):
+		var p := center + Vector3(i * 1.41, 0, .054)
+		for j in 8:
+			var a := Vector3.RIGHT.rotated(Vector3.BACK, j * TAU / 8)
+			var b := a.rotated(Vector3.BACK, PI / 8)
+			var c := a.rotated(Vector3.BACK, PI / 4)
+			tri(p, p + a * .69, p + b * .31, CREAM)
+			tri(p, p + b * .31, p + c * .69, SAFFRON)
+		for j in 2:
+			box(p + Vector3.BACK * (.025 + j * .023), Vector3(.39 - j * .2, .39 - j * .2, .02),
+				TEAL if j == 0 else CREAM, Finish.PAINT, Basis(Vector3.BACK, .785))
+	for s: int in [-1, 1]:
+		box(center + Vector3.UP * s * 1.1, Vector3(4.72, .13, .2), SAFFRON)
+		box(center + Vector3.RIGHT * s * 2.27, Vector3(.14, 2.13, .21), WOOD)
+		jar(at + Vector3(s * 3, 0, .63), 1.18, TEAL)
+		leaves(at + Vector3(s * 3, 1.18, .63), 1.05)
+
+
+func railing(from_x: float, to_x: float, spans: int) -> void:
+	var p := Vector3(from_x, .62, 38.24)
+	var step := (to_x - from_x) / spans
+	for i in spans + 1:
+		drum(p, .115, .103, .78, WOOD, 10, Finish.TIMBER)
+		drum(p + Vector3.UP * .68, .124, .129, .12, PLANK, 10)
+		drum(p + Vector3.UP * .53, .119, .119, .083, LINEN, 10)
+		if i < spans:
+			for n in 6:
+				var a := n / 6.
+				var b := (n + 1) / 6.
+				var left := p + Vector3(a * step, .55 - sin(PI * a) * .2, 0)
+				var right := p + Vector3(b * step, .55 - sin(PI * b) * .2, 0)
+				beam(left, right, .063, WOOD)
+		p.x += step
