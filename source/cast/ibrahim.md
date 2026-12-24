@@ -14,7 +14,7 @@ The built-in image generator made the portrait and two texture sources. The foll
 
 ## Sound
 
-The Sound plugin produced six readings by one fictional Syrian Arabic speaker and the original sound effects. The game uses the edited mono WAVs with their Godot import settings. Voice and Effects follow separate sliders. The loop flag on the beam comes from its WAV import. Ping uses three separate positional cues delivered to the caster and living teammates. English captions are in `game/fx/ibrahim_lines.gd`.
+The Sound plugin produced six readings by one fictional Syrian Arabic speaker and the original sound effects. The game uses the edited mono WAVs with their Godot import settings. Voice and Effects follow separate sliders. The loop flag on the beam comes from its WAV import. Ping uses three separate positional cues delivered to the caster and living teammates. As of build 10 both heroes use audio-only lines, without dialogue captions.
 
 The reload uses a single recording timed to the USB release and insertion. The beam has separate key press and release samples around a fading loop. Movement uses distance traveled for footstep timing. The jetty, its ramp and wooden crates use the timber group. Walking, running and sprinting have distinct levels and audible ranges. To check the sound transitions and plug animation in Solo Practice, run `res://tests/b/motion_audio_smoke.gd`.
 

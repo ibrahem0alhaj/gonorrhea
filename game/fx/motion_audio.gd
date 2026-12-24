@@ -18,6 +18,7 @@ const SLIDE := preload("res://audio/steps/slide.wav")
 const JUMP := preload("res://audio/steps/takeoff.wav")
 const LAND := preload("res://audio/steps/land.wav")
 const RELOAD := preload("res://fx/ibrahim/plug.wav")
+const REFILL := preload("res://fx/omar/refill.wav")
 # Distance between plants derived from each half-cycle in the locomotion clips.
 const STRIDE := {Gait.WALK: .46 * 2.86, Gait.RUN: .30 * 5.5, Gait.SPRINT: .23 * 8.9}
 const RANGE := {Gait.WALK: 11., Gait.RUN: 21., Gait.SPRINT: 28.}
@@ -94,8 +95,9 @@ func sync(state: PawnState, active: bool) -> void:
 	# Avoid playing the latch a second time when the reliable event arrives.
 	var remaining: float = cd.get(&"reload", 0.)
 	if remaining > 0. and _remaining <= 0.:
-		var duration := Router.RELOAD if state.kit == &"ibrahim" else Combat.RELOAD_TIME
-		_reload.pitch_scale = Router.RELOAD / duration
+		var duration := Combat.reload_time(state.kit)
+		_reload.stream = REFILL if state.kit == &"omar" else RELOAD
+		_reload.pitch_scale = 1. if state.kit == &"omar" else Router.RELOAD / duration
 		_reload.play(maxf(0., duration - remaining) * _reload.pitch_scale)
 	elif remaining <= 0. and _remaining > 0. and state.ammo < Combat.capacity(state.kit):
 		_reload.stop()
@@ -168,7 +170,7 @@ func _physics_process(delta: float) -> void:
 		index = (index + _random.randi_range(1, bank.size() - 1)) % bank.size()
 	_last_index = index
 	_side *= -1.
-	var pitch := .94 if _gait == Gait.WALK else 1.04 if _gait == Gait.SPRINT else 1.
+	var pitch := .99 if _gait == Gait.WALK else 1.07 if _gait == Gait.SPRINT else 1.
 	_play(bank[index], LEVEL[_gait], RANGE[_gait], pitch, .13 * _side)
 
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## Jump height stays common. Kit-specific dashes are handled by the pawn.
 
 enum Weight { LIGHT, STANDARD, HEAVY }
-const KIT_WEIGHTS := {&"ibrahim": Weight.LIGHT}
+const KIT_WEIGHTS := {&"ibrahim": Weight.LIGHT, &"omar": Weight.HEAVY}
 
 var run := 7.0
 var walk := 3.15

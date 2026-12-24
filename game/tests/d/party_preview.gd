@@ -49,7 +49,6 @@ func _ready() -> void:
 	%Zone.add_item("Orange in zone", 2)
 	%Zone.add_item("Both in zone", 3)
 	%Zone.item_selected.connect(_select_zone)
-	%CaptionSample.pressed.connect(func(): shell.show_caption("Hotspot — الشبكة تحت السيطرة (Blue)"))
 	_set_player_count(int(%Count.value))
 
 

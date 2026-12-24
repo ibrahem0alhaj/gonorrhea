@@ -81,8 +81,7 @@ func _run() -> void:
 	await create_timer(.52).timeout
 	client.set_local_input(Vector2.ZERO, 0., -.035)
 	_check(sounds._last_index >= 0, "Teammate hears remote footsteps")
-	client.set_captions(false)
-	_check(not client._lines.visible and ally._lines.visible, "Voice captions are local")
+	_check(client._lines._voice.stream == client._lines.CUES[&"outage"], "Only the local caster plays his EMP line")
 	_check(packets > 50, "Real delayed traffic")
 	# The test ends during the EMP. Allow audio playback to finish before teardown.
 	await create_timer(2.).timeout

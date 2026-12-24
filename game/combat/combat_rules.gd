@@ -12,6 +12,8 @@ signal private_action_event(recipient_slot: int, event: GameEvent)
 const Pawn := preload("res://combat/pawn.gd")
 const SignatureSkill := preload("res://combat/signature_skill.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
+const Chef := preload("res://combat/omar_kit.gd")
+const Aim := preload("res://combat/aim.gd")
 const MAGAZINE := 18
 const MAX_HP := 100.0
 const FIRE_DAMAGE := 20.0
@@ -29,7 +31,7 @@ const TARGET_HEIGHT := Vector3(0, 0.9, 0)
 const ACTIONS := InputFrame.Action.FIRE | InputFrame.Action.RELOAD | InputFrame.Action.MELEE | InputFrame.Action.SKILL | InputFrame.Action.ULTIMATE
 const TRACE_MASK := GameContract.WORLD_LAYER | GameContract.PAWN_LAYER
 const TIMERS: Array[StringName] = [&"fire", &"reload", &"melee", &"melee_windup", &"melee_recovery",
-		&"outage", &"pinged", &"full_bars", &"no_signal", &"bloom", &"target_blocked"]
+		&"outage", &"pinged", &"full_bars", &"no_signal", &"bloom", &"target_blocked", &"scorch"]
 var practice := false
 
 
@@ -55,7 +57,17 @@ var _next_event_id := 1
 
 
 static func capacity(kit: StringName) -> int:
-	return Router.CELLS if kit == &"ibrahim" else MAGAZINE
+	match kit:
+		&"ibrahim": return Router.CELLS
+		&"omar": return Chef.PORTIONS
+		_: return MAGAZINE
+
+
+static func reload_time(kit: StringName) -> float:
+	match kit:
+		&"ibrahim": return Router.RELOAD
+		&"omar": return Chef.RELOAD
+		_: return RELOAD_TIME
 
 
 func hold_fire(slot: int, held: bool) -> void:
@@ -73,7 +85,7 @@ func register_pawn(pawn: Pawn) -> bool:
 	combatant.pawn = pawn
 	_combatants[slot] = combatant
 	pawn.host_combat = true
-	pawn._state.hp = MAX_HP
+	pawn._state.hp = GameContract.max_health(pawn._state.kit)
 	pawn._state.ammo = capacity(pawn._state.kit)
 	for timer in TIMERS:
 		pawn._state.cooldowns.erase(timer)
@@ -133,13 +145,27 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	var pawn := combatant.pawn
 	var state := pawn._state
 	var keyboard := state.kit == &"ibrahim"
+	var bucket := state.kit == &"omar"
+	var chef := combatant.skill.chef
+	var timers := state.cooldowns
+	if timers.has(&"ult_lock"):
+		timers[&"ult_lock"] = maxf(0., timers[&"ult_lock"] - delta)
 	state.transmitting = false
 	var pressed := combatant.pending_actions
 	combatant.pending_actions = 0
 	var skill_busy := combatant.skill.step(self, pawn, delta)
 	if state.hp <= 0.0:
 		return
-	var timers := state.cooldowns
+	if timers.get(&"scorch", 0.) > 0.:
+		timers[&"sizzle"] -= delta
+		if timers[&"sizzle"] <= .00001:
+			timers[&"sizzle"] += .5
+			var owner: Combatant = _combatants.get(int(timers[&"chef"]))
+			if owner and _is_enemy(owner.pawn, pawn):
+				_damage(owner.pawn, pawn, 3., pawn.global_position + TARGET_HEIGHT)
+				if state.hp <= 0.:
+					return
+	var buffet: bool = bucket and timers.get(&"buffet", 0.) > 0.
 	var was_reloading: bool = timers.get(&"reload", 0.0) > 0.0
 	var was_winding_up: bool = timers.get(&"melee_windup", 0.0) > 0.0
 	for timer in TIMERS:
@@ -147,16 +173,25 @@ func _advance(combatant: Combatant, delta: float) -> void:
 		timers[timer] = remaining if remaining > 0.00001 else 0.0
 	if was_reloading and timers[&"reload"] == 0.0:
 		state.ammo = capacity(state.kit)
+		combatant.skill.on_refill(self, pawn)
 	if was_winding_up and timers[&"melee_windup"] == 0.0:
 		timers[&"melee_recovery"] = MELEE_RECOVERY
-		_resolve_melee(pawn)
+		if bucket:
+			chef.finish_bucket(self, pawn)
+		else:
+			_resolve_melee(pawn)
 	if skill_busy or timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
+		return
+	if bucket and pressed & InputFrame.Action.ULTIMATE and chef.start_buffet(self, pawn):
 		return
 	if keyboard and pressed & InputFrame.Action.ULTIMATE and combatant.skill.router.begin_emp(self, pawn):
 		return
 	if pressed & InputFrame.Action.SKILL and combatant.skill.cast(self, pawn):
 		return
 	if pressed & InputFrame.Action.MELEE and timers[&"melee"] == 0.0:
+		if bucket:
+			chef.start_bucket(self, pawn)
+			return
 		if keyboard:
 			combatant.skill.router.contact(self, pawn, null)
 		timers[&"melee"] = MELEE_COOLDOWN
@@ -165,53 +200,45 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	elif pressed & InputFrame.Action.RELOAD and state.ammo < capacity(state.kit) and timers[&"reload"] == 0.0:
 		if keyboard:
 			combatant.skill.router.contact(self, pawn, null)
-		timers[&"reload"] = Router.RELOAD if keyboard else RELOAD_TIME
+		timers[&"reload"] = reload_time(state.kit)
 		_record(&"reload", pawn, pawn.global_position)
-	elif (pressed & InputFrame.Action.FIRE or (keyboard and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
+	elif (pressed & InputFrame.Action.FIRE or ((keyboard or bucket) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
 		var disrupted: bool = timers.get(&"outage", 0.) > 0.
 		var emit: bool = timers[&"fire"] <= 0.
 		if emit:
-			state.ammo -= 1
+			if not buffet:
+				state.ammo -= 1
 			combatant.volley += 1
-			timers[&"fire"] = (Router.CELL_TIME if keyboard else FIRE_INTERVAL) / (Router.RATE if disrupted else 1.)
+			var interval := Router.CELL_TIME if keyboard else FIRE_INTERVAL
+			if bucket:
+				interval = Chef.BUFFET_RATE if buffet else Chef.INTERVAL
+			timers[&"fire"] = interval / (Router.RATE if disrupted else 1.)
 		if emit or keyboard:
 			var spread := 0.
 			if disrupted and timers.get(&"bloom", 0.) > 0.:
 				spread = Router.SPREAD * (.6 if pawn.aiming else 1.)
-			_fire(pawn, keyboard, emit, combatant, spread)
+			var angle := combatant.volley * 2.39996
+			var offset := Vector2.from_angle(angle) * spread
+			if bucket:
+				chef.toss(self, pawn, offset, buffet)
+			else:
+				_fire(pawn, keyboard, emit, combatant, offset)
 			if emit and disrupted:
 				timers[&"bloom"] = .48
 	elif keyboard:
 		combatant.skill.router.contact(self, pawn, null)
 
 
-func _fire(pawn: Pawn, keyboard: bool, emit: bool, combatant: Combatant, spread: float) -> void:
-	var aim_origin := pawn.camera.global_position
-	var forward := -pawn.camera.global_basis.z
-	if spread > 0.:
-		# Space shots out to recover first-shot accuracy during an outage.
-		var angle := combatant.volley * 2.39996
-		var offset := Vector3(cos(angle), sin(angle), 0.) * spread
-		forward = (forward + pawn.camera.global_basis * offset).normalized()
-	var reach := Router.BEAM_RANGE if keyboard else FIRE_RANGE
-	var aim_point := aim_origin + forward * (reach + Pawn.CAMERA_DISTANCE)
-	var camera_hit := _trace(pawn, aim_origin, aim_point)
-	if not camera_hit.is_empty():
-		aim_point = camera_hit.position
-	# The barrel follows the lower body during a slide. A high camera cannot
-	# shoot over cover that still blocks the muzzle.
-	var muzzle := pawn.to_global(MUZZLE_OFFSET + Vector3.UP * (pawn.camera_pivot.position.y - 1.5))
-	var to_target := aim_point - muzzle
-	if to_target.dot(forward) <= 0.0:
+func _fire(pawn: Pawn, keyboard: bool, emit: bool, combatant: Combatant, spread: Vector2) -> void:
+	var path := Aim.solution(pawn, Router.BEAM_RANGE if keyboard else FIRE_RANGE, spread)
+	if path.blocked:
 		if keyboard:
 			combatant.skill.router.contact(self, pawn, null)
 		else:
-			_record(&"fire", pawn, muzzle)
+			_record(&"fire", pawn, path.from)
 		return
-	# Include the camera-hit surface in the second cast despite ray endpoint rounding.
-	var end := muzzle + to_target.normalized() * minf(to_target.length() + 0.01, reach)
-	# Trace from inside the capsule, so a camera peeking around cover cannot shoot through it.
-	var hit := _trace(pawn, muzzle, end)
+	var hit: Dictionary = path.hit
+	var end: Vector3 = path.end
 	var target := hit.get("collider") as Pawn
 	if keyboard:
 		pawn._state.transmitting = true
@@ -286,9 +313,9 @@ func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3) -> vo
 	var absorbed := minf(target._state.shield, amount)
 	target._state.shield -= absorbed
 	target._state.hp = maxf(0.0, target._state.hp - (amount - absorbed))
-	if source._state.kit == &"ibrahim":
+	if source._state.kit in [&"ibrahim", &"omar"] and source._state.cooldowns.get(&"buffet", 0.) <= 0.:
 		var cd := source._state.cooldowns
-		cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + dealt * .2)
+		cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + dealt * .055)
 	_record(&"hit", source, position, target._state.slot, dealt)
 	if target._state.hp == 0.0:
 		target._state.transmitting = false
@@ -307,7 +334,7 @@ func _rescue_patient(source: Pawn, reach: float) -> Pawn:
 		var ally := combatant.pawn
 		if not is_instance_valid(ally) or ally == source or ally._state.team != source._state.team:
 			continue
-		var missing := MAX_HP - ally._state.hp
+		var missing := GameContract.max_health(ally._state.kit) - ally._state.hp
 		var distance := source.global_position.distance_squared_to(ally.global_position)
 		if ally._state.hp <= 0.0 or missing <= 0.0 or distance > reach * reach:
 			continue
@@ -323,9 +350,7 @@ func _rescue_patient(source: Pawn, reach: float) -> Pawn:
 
 
 func _trace(pawn: Pawn, origin: Vector3, end: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(origin, end, TRACE_MASK, [pawn.get_rid()])
-	query.hit_from_inside = true
-	return pawn.get_world_3d().direct_space_state.intersect_ray(query)
+	return Aim.trace(pawn, origin, end)
 
 
 func _record(kind: StringName, pawn: Pawn, position: Vector3, target: int = -1,

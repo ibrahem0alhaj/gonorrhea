@@ -34,18 +34,19 @@ var _shown_phase := PeerSession.Phase.LOBBY
 func _ready() -> void:
 	get_tree().node_added.connect(_route_audio)
 	shell.settings.visibility_changed.connect(_settings_visibility)
-	session.set_captions(shell.settings.captions_enabled)
-	shell.settings.caption_enabled_changed.connect(session.set_captions)
 	var lobby = shell.party_lobby
 	lobby.name_requested.connect(session.set_lobby_name)
 	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
 	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
 	lobby.mode_requested.connect(session.set_lobby_mode)
+	lobby.night_requested.connect(session.set_lobby_night)
 	lobby.uneven_requested.connect(session.set_lobby_uneven)
 	lobby.rotation_requested.connect(func(_slot: int, consent: bool): session.set_lobby_rotation(consent))
 	lobby.swap_requested.connect(func(_slot: int, other: int): session.swap_lobby_team(other))
 	lobby.start_requested.connect(session.request_start)
 	lobby.leave_requested.connect(session.leave)
+	shell.instruments.sight = session.play_camera
+	session.local_impact.connect(shell.instruments.impact)
 	status.hide()
 	reticle.text = ""
 	shell.return_requested.connect(session.request_lobby)
@@ -89,6 +90,7 @@ func _render() -> void:
 		_clear_stats()
 		return
 	var view := session.match_view
+	$Arena.set_night(view.lobby.get("night", false))
 	var phase: int = view.get("phase", Phase.LOBBY)
 	var local := session.local_pawn.read_state()
 	if phase == Phase.LOBBY:
@@ -207,6 +209,7 @@ func _route_audio(node: Node) -> void:
 
 func _apply_mouse_look(relative: Vector2) -> void:
 	var sensitivity: float = shell.settings.sensitivity
+	sensitivity *= lerpf(1.,shell.settings.aim_sensitivity, session.play_camera.focus)
 	_yaw = wrapf(_yaw - relative.x * sensitivity, -PI, PI)
 	_pitch = clampf(_pitch - relative.y * sensitivity, -PeerSession.PITCH_LIMIT, PeerSession.PITCH_LIMIT)
 

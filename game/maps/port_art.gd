@@ -180,7 +180,7 @@ func _door(at: Vector3, frame: Basis, accent: Color) -> void:
 
 
 func _shutter(at: Vector3, frame: Basis, accent: Color) -> void:
-	box(at + frame.z * .04, Vector3(.95, 1.21, .1), INK, Finish.PAINT, frame)
+	box(at + frame.z * .04, Vector3(.95, 1.21, .1), INK, Finish.WINDOW, frame)
 	box(at + frame.z * .101, Vector3(.8, 1.08, .04), accent, Finish.TIMBER, frame)
 	box(at + frame.z * .12 - Vector3.UP * .62, Vector3(1.1, .12, .22), STONE, Finish.PAINT, frame)
 	for i in 4:

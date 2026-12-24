@@ -17,7 +17,7 @@ func palace(base: Vector3) -> void:
 	for i in 5:
 		var window := front + Vector3.RIGHT * (i - 2) * 1.6
 		box(window + Vector3.UP * 4.88, Vector3(1, 2.03, .13), TEAL, Finish.TILE)
-		box(window + Vector3.UP * 4.9 + Vector3.BACK * .08, Vector3(.6, 1.61, .07), INK)
+		box(window + Vector3.UP * 4.9 + Vector3.BACK * .08, Vector3(.6, 1.61, .07), INK, Finish.WINDOW)
 		for j in 3:
 			box(window + Vector3.UP * (4.31 + j * .58) + Vector3.BACK * .125, Vector3(.64, .075, .05), SAFFRON)
 	box(base + Vector3.UP * 6.3, Vector3(9.2, .8, 6.2), TEAL, Finish.TILE)
@@ -167,8 +167,8 @@ func skyline(parent: Node3D, material: Material) -> void:
 		elif i % 5 == 0:
 			wind_tower(base + Vector3.UP * h, 4, 5, RED)
 		for j in range(-1, 2):
-			box(base + Vector3(2.5 * j, h - 2.4, 5.52), Vector3(1.08, 2.4, .14), WOOD)
-			box(base + Vector3(-5.52 * signf(dir.x), h - 2.4, 2.5 * j), Vector3(.14, 2.4, 1.08), TEAL)
+			box(base + Vector3(2.5 * j, h - 2.4, 5.52), Vector3(1.08, 2.4, .14), WOOD, Finish.WINDOW if (j + i) % 4 != 1 else Finish.PAINT)
+			box(base + Vector3(-5.52 * signf(dir.x), h - 2.4, 2.5 * j), Vector3(.14, 2.4, 1.08), TEAL, Finish.WINDOW if (2 * j + i) % 3 else Finish.PAINT)
 	for i in 12:
 		var x := -52 + i * 9
 		box(Vector3(x, 10.27, -39), Vector3(8.9, .59, 2.23), CREAM)

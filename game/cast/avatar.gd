@@ -2,6 +2,8 @@ extends Node3D
 ## Visual consumer. The caller routes validated events to their source or target avatar.
 
 const CEL_MATERIAL := preload("res://cast/mannequin_material.tres")
+const Bucket := preload("res://cast/omar_gear.gd")
+const OMER := preload("res://cast/omar.glb")
 const Gear := preload("res://cast/ibrahim_gear.gd")
 const HERO := preload("res://cast/ibrahim.glb")
 const HERO_SHADER := preload("res://cast/ink.gdshader")
@@ -83,6 +85,11 @@ func configure(kit_id: StringName, team: int) -> void:
 func _apply_look() -> void:
     _audio.reset()
     _aim.keyboard = false
+    if _aim.heavy:
+        for bone in ["ShoulderL", "ShoulderR", "ThighL", "ThighR"]:
+            var joint := skeleton.find_bone(bone)
+            skeleton.set_bone_pose_position(joint, skeleton.get_bone_rest(joint).origin)
+    _aim.heavy = false
     if _looks != null:
         # Socket-mounted parts belong to the same look even when parented to the rig.
         for socket_name: String in SOCKETS:
@@ -92,15 +99,20 @@ func _apply_look() -> void:
         _looks.queue_free()
         _looks = null
     var body := _meshes[0] as MeshInstance3D
-    if _kit == &"ibrahim":
+    if _kit in [&"ibrahim", &"omar"]:
         # The identical joint order and bind pose let us reuse the live rig and all clips.
-        var template := HERO.instantiate()
+        var template := OMER.instantiate() if _kit == &"omar" else HERO.instantiate()
         body.mesh = template.find_children("*", "MeshInstance3D", true, false)[0].mesh
         template.free()
         var ink := ShaderMaterial.new()
         ink.shader = HERO_SHADER
-        ink.set_shader_parameter(&"portrait",preload("res://cast/ibrahim_face.png"))
-        ink.set_shader_parameter(&"fabric",preload("res://cast/ibrahim_materials.png"))
+        if _kit == &"omar":
+            ink.set_shader_parameter(&"portrait",preload("res://cast/omar_face.png"))
+            ink.set_shader_parameter(&"fabric",preload("res://cast/omar_materials.png"))
+            ink.set_shader_parameter(&"nylon",true)
+        else:
+            ink.set_shader_parameter(&"portrait",preload("res://cast/ibrahim_face.png"))
+            ink.set_shader_parameter(&"fabric",preload("res://cast/ibrahim_materials.png"))
         var outline := ShaderMaterial.new()
         outline.shader = EDGE_SHADER
         ink.next_pass = outline
@@ -109,9 +121,11 @@ func _apply_look() -> void:
         body.mesh = _base_mesh
         body.material_override = CEL_MATERIAL
     _apply_team()
-    if _kit != &"ibrahim" and _kit != &"meshari":
-        return
-    _looks = Gear.new() if _kit == &"ibrahim" else preload("res://cast/duel_looks.gd").new()
+    match _kit:
+        &"ibrahim": _looks = Gear.new()
+        &"omar": _looks = Bucket.new()
+        &"meshari": _looks = preload("res://cast/duel_looks.gd").new()
+        _: return
     add_child(_looks)
     _looks.build(_kit, self)
 
@@ -124,6 +138,7 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
     if grounded and not _grounded and not _aim.sliding:
         _aim.land()
     _grounded = grounded
+    _aim.heavy_speed = speed
     _audio.motion(grounded, gait, speed, local_velocity.y)
     var moving := speed > .35
     var backwards := moving and local_velocity.z > speed * .5
@@ -155,12 +170,12 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
 
 func _process(delta: float) -> void:
     _aim.advance_pose(delta, _action)
-    if _looks is Gear:
+    if _looks is Gear or _looks is Bucket:
         _looks.animate(delta)
 
 
 func play_event(event: GameEvent) -> void:
-    if _looks is Gear:
+    if _looks is Gear or _looks is Bucket:
         _looks.react(event)
     match event.kind:
         &"fire", &"melee":
@@ -234,5 +249,5 @@ func sync_presentation(state: PawnState, live: bool) -> void:
 
 
 func sync_router(state: PawnState, live: bool) -> void:
-    if _looks is Gear:
+    if _looks is Gear or _looks is Bucket:
         _looks.sync(state,live)

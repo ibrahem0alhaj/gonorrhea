@@ -3,16 +3,16 @@ extends RefCounted
 
 const Skill := preload("res://combat/signature_skill.gd")
 const MODES := {
-	&"receipts": ["Receipts", "Team kills", "16 kills", "2:00"],
-	&"left_on_read": ["Left on Read", "Free-for-all", "8 kills", "1:30"],
-	&"hotspot": ["Hotspot", "Zone control", "35 points", "2:00"],
+	&"receipts": ["Team Deathmatch", "16 kills", "16 kills", "2:00"],
+	&"left_on_read": ["Free For All", "8 kills", "8 kills", "1:30"],
+	&"hotspot": ["King of the Hill", "35 points", "35 points", "2:00"],
 }
 # Role, signature, short instructions, accent. No final portraits required.
 const CAST := {
-	&"ibrahim": ["Recon", "Ping", "Mark the nearest enemy within 20 m. Your team hears three sonar pings.", Color("#53e5ea")],
+	&"ibrahim": ["Recon", "Ping", "Mark the nearest enemy within 20 m. Your team hears three pings.", Color("#53e5ea")],
 	&"akeel": ["Defense", "Credit Limit", "Gain a 30 HP shield for 3.5 seconds.", Color("#ffce50")],
 	&"bajunaid": ["Close burst", "Warranty Void", "Hit and push enemies in a narrow cone ahead.", Color("#b7e369")],
-	&"omar": ["Sustain", "Family Meal", "Heal up to 40 HP over 4 seconds. Taking a hit interrupts the meal.", Color("#ffa569")],
+	&"omar": ["Sustain", "Hot Sauce", "Coat throws for 6s to burn enemies and leave a trail of sauce.", Color("#ffa569")],
 	&"weezly": ["Chase", "Sole Mate", "Run faster for 3 seconds. Your first shove pushes farther.", Color("#ff91c4")],
 	&"muath": ["Rescue", "Trust Me, Bro", "Restore up to 35 HP to a nearby ally or 22 HP to yourself.", Color("#63e2aa")],
 	&"adham": ["Area control", "Ayran Spill", "Spill a slowing puddle ahead of you. It lasts 4 seconds.", Color("#ff967e")],
@@ -22,12 +22,16 @@ const CAST := {
 }
 
 
-# Each visual prop uses the same shove action and reach.
+# Short names for the melee slot.
 const GEAR := {
 	&"ibrahim": "KEYBOARD", &"akeel": "GOLD CARD", &"bajunaid": "TAPE ROLL",
-	&"omar": "DRUMSTICK", &"weezly": "HIGH-TOP", &"muath": "MED BAG",
+	&"omar": "BUCKET", &"weezly": "HIGH-TOP", &"muath": "MED BAG",
 	&"adham": "KEBAB", &"osama": "FOLDING FAN", &"meshari": "WHEEL", &"abdulaziz": "MIC",
 }
+
+
+static func name_for(kit: StringName) -> String:
+	return "Omer" if kit == &"omar" else str(kit).capitalize()
 
 
 static func cooldown(kit: StringName) -> float:

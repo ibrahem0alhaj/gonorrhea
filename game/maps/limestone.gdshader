@@ -10,6 +10,8 @@ uniform sampler2D stucco_normal : hint_normal, filter_linear_mipmap_anisotropic,
 uniform sampler2D wood_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wood_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
+instance uniform float night = 0.0;
+
 varying vec3 world;
 varying vec2 planar;
 
@@ -104,9 +106,15 @@ void fragment() {
 	}
 	NORMAL = perturb(NORMAL, VERTEX, uv, bump);
 	ALBEDO = pigment;
-	if (UV.x > 8.5) { EMISSION = pigment * vec3(1.65,1.4,.98); }
+	if (finish > 10.5) {
+		EMISSION = pigment * 4.2;
+	} else if (finish > 9.5) {
+		EMISSION = vec3(.74, .315, .088) * night;
+	} else if (finish > 8.5) {
+		EMISSION = pigment * mix(vec3(1.65,1.4,.98), vec3(4.2,2.9,1.5),night);
+	}
 	ROUGHNESS = roughness;
 	SPECULAR = .23;
-	// Warm aerial perspective behind the play space.
-	FOG = vec4(vec3(.98, .735, .53), smoothstep(73., 185., length(VERTEX)) * .81);
+	// Keep the skyline in the same haze as the sky.
+	FOG = vec4(mix(vec3(.98,.735,.53), vec3(.12,.12,.265), night), smoothstep(73., 185., length(VERTEX)) * .81);
 }

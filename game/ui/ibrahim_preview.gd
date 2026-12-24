@@ -5,8 +5,11 @@ signal closed
 const UI := preload("res://ui/match_theme.gd")
 const Symbol := preload("res://ui/symbols.gd")
 const Kit := preload("res://combat/ibrahim_kit.gd")
+const Kitchen := preload("res://combat/omar_kit.gd")
 const AVATAR := preload("res://cast/avatar.tscn")
 
+var kit: StringName = &"ibrahim"
+var _rear := "ROUTER"
 var _stage := Control.new()
 var _camera := Camera3D.new()
 var _actor: Node3D
@@ -81,15 +84,16 @@ func _build_display() -> void:
 		light.light_energy = 1.08 if i == 0 else .76
 		view.add_child(light)
 	_actor = AVATAR.instantiate()
-	_actor.configure(&"ibrahim", -1)
+	_actor.configure(kit, -1)
 	view.add_child(_actor)
 	_actor.set_cues_muted(true)
 	_actor.set_motion(0., true, 0.)
 	var state := PawnState.new()
-	state.kit = &"ibrahim"
-	state.ammo = Kit.CELLS
+	state.kit = kit
+	state.ammo = Kitchen.PORTIONS if kit == &"omar" else Kit.CELLS
 	state.cooldowns[&"battery"] = 100.
-	_actor.sync_router(state, false)
+	_actor.sync_presentation(state, false)
+	_rear = "PACK" if kit == &"omar" else "ROUTER"
 	var canvas := TextureRect.new()
 	canvas.texture = view.get_texture()
 	canvas.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -98,7 +102,7 @@ func _build_display() -> void:
 	canvas.gui_input.connect(_turn)
 	UI.place(_stage, canvas, Rect2(4,0,600,588))
 	UI.label(_stage, Rect2(59,595,490,33), "Drag to rotate", 17, UI.DIM, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_back = UI.button(_stage, Rect2(103,637,192,44), "ROUTER", UI.CARD)
+	_back = UI.button(_stage, Rect2(103,637,192,44), _rear, UI.CARD)
 	_back.pressed.connect(_flip)
 	_zoom = UI.button(_stage, Rect2(310,637,192,44), "FULL BODY", UI.CARD)
 	_zoom.pressed.connect(_scale_view)
@@ -106,17 +110,28 @@ func _build_display() -> void:
 
 
 func _build_info() -> void:
-	UI.label(_stage, Rect2(661,37,408,40), "RECON    /    SYRIA", 22, UI.AQUA, true)
-	UI.label(_stage, Rect2(655,71,530,87), "IBRAHIM", 80, UI.PAPER, true)
-	UI.label(_stage, Rect2(664,158,545,34), "The IT Department     ·     Light movement     ·     100 HP", 20, UI.DIM)
-	_line(221, &"beam", "LMB", "PACKET LOSS", "Hold for a Wi-Fi beam. %d cells per charge. R to reload." % Kit.CELLS, "26 m")
-	_line(302, &"blink", "C", "LAG SPIKE", "Blink up to 5 m in your movement direction, even in midair.", "5 s")
-	_line(383, &"hotspot", "E", "PING", "Mark the nearest enemy within 20 m. Your team hears 3 pings.", "12 s")
-	_line(464, &"keyboard", "F", "KEYBOARD SLAP", "Hit for 24 damage and knock your opponent back.", "1.1 s")
-	_line(545, &"outage", "V", "NETWORK OUTAGE", "Jam enemy gadgets and slow sustained fire for 4 seconds.", "18 m")
-	UI.panel(_stage, Rect2(636,636,595,46), Color("#183038"), Color("#206966"), 7)
-	UI.label(_stage, Rect2(652,636,119,46), "FULL BARS", 18, UI.AQUA, true)
-	UI.label(_stage, Rect2(762,636,469,46), "Three beam hits on a pinged enemy cut 1.5 s off Blink.", 17)
+	var omer := kit == &"omar"
+	UI.label(_stage, Rect2(661,37,408,40), "EGYPT" if omer else "SYRIA", 22, UI.AQUA, true)
+	UI.label(_stage, Rect2(655,71,530,87), "OMER" if omer else "IBRAHIM", 80, UI.PAPER, true)
+	var intro := "The Bucket Boss     ·     Heavy movement     ·     RMB to line up a throw" if omer else "The IT Department     ·     Light movement     ·     RMB to focus"
+	UI.label(_stage, Rect2(664,158,555,34), intro, 20, UI.DIM)
+	if omer:
+		_line(221, &"drumstick", "LMB", "DRUMSTICKS", "Throw for 34 damage or heal a teammate for 7. R to refill.", "8 throws")
+		_line(302, &"rush", "C", "BELLY RUSH", "Charge forward, hit for 18 and push enemies away.", "10 s")
+		_line(383, &"sauce", "E", "HOT SAUCE", "For 6 s, your throws burn enemies and leave a spicy trail.", "21 s")
+		_line(464, &"bucket", "F", "WHOLE BUCKET", "Wind up for a point-blank knockout. Hit or miss, you refill.", "18 s")
+		_line(545, &"buffet", "V", "OPEN BUFFET", "Rapid-fire three at once for 6 s. Try adding Hot Sauce.", "105 s")
+	else:
+		_line(221, &"packet", "LMB", "PACKET LOSS", "Hold for a Wi-Fi beam. %d cells per charge. R to reload." % Kit.CELLS, "26 m")
+		_line(302, &"phase", "C", "LAG SPIKE", "Blink up to 5 m in your movement direction, even in midair.", "8 s")
+		_line(383, &"radar", "E", "PING", "Mark the nearest enemy within 20 m. Your team hears 3 pings.", "18 s")
+		_line(464, &"slap", "F", "KEYBOARD SLAP", "Hit for 24 damage and knock your opponent back.", "1.1 s")
+		_line(545, &"blackout", "V", "NETWORK OUTAGE", "Jam gadgets and disrupt enemy fire within 18 m for 4 s.", "105 s")
+	var passive := UI.panel(_stage, Rect2(636,636,595,46), Color("#183038"), Color("#206966"), 7)
+	Symbol.add(passive, &"meal" if omer else &"signal", Vector2(25,23), 26, UI.AQUA)
+	UI.label(passive, Rect2(49,0,121,46), "FAMILY MEAL" if omer else "FULL BARS", 18, UI.AQUA, true)
+	var perk := "Refills heal over 4 s. Damage stops it. 22 s cooldown." if omer else "Three beam hits on a pinged enemy cut 1.5 s off Blink."
+	UI.label(passive, Rect2(159,0,430,46), perk, 17)
 
 
 func _line(y: int, icon: StringName, key: String, title: String, tip: String, stat: String) -> void:
@@ -135,14 +150,14 @@ func _turn(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _dragging:
 		_goal += event.relative.x * .011
 		_reverse = cos(_goal) < 0.
-		_back.text = "FRONT" if _reverse else "ROUTER"
+		_back.text = "FRONT" if _reverse else _rear
 
 
 func _flip() -> void:
 	_reverse = not _reverse
 	var angle := PI + .28 if _reverse else .26
 	_goal += wrapf(angle - _goal, -PI, PI)
-	_back.text = "FRONT" if _reverse else "ROUTER"
+	_back.text = "FRONT" if _reverse else _rear
 
 
 func _scale_view() -> void:
@@ -154,8 +169,10 @@ func _process(delta: float) -> void:
 	_angle = lerpf(_angle, _goal, 1. - exp(-14. * delta))
 	_actor.rotation.y = _angle
 	_pull = lerpf(_pull, 1. if _full else 0., 1. - exp(-12. * delta))
-	var target := Vector3(0, lerpf(1.315,.93,_pull), 0)
-	_camera.position = target + Vector3(0.,.13, -lerpf(3.04,5.15,_pull))
+	var heavy := kit == &"omar"
+	var target := Vector3(0, lerpf(1.18 if heavy else 1.315,.93,_pull), 0)
+	var radius := lerpf(4.38,5.92,_pull) if heavy else lerpf(3.04,5.15,_pull)
+	_camera.position = target + Vector3(0.,.13, -radius)
 	_camera.look_at(target)
 
 

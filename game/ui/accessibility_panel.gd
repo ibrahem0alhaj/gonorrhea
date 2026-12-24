@@ -1,7 +1,6 @@
 extends Panel
 
 signal preferences_changed(sensitivity: float, reduced_shake: bool)
-signal caption_enabled_changed(enabled: bool)
 
 const DEFAULT_SENSITIVITY := 0.0025
 const AUDIO_BUSES := [&"Music", &"Effects", &"Voice"]
@@ -15,8 +14,8 @@ var done: Button
 var config_path := "user://accessibility.cfg"
 
 var sensitivity := DEFAULT_SENSITIVITY
+var aim_sensitivity := .68
 var reduced_shake := false
-var captions_enabled := true
 var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Effects": 1.0, &"Voice": 1.0}
 
 
@@ -33,12 +32,12 @@ func _ready() -> void:
 	load_preferences()
 	UI.label(self, Rect2(408,92,310,36), "CONTROLS & AUDIO", 24, UI.AQUA, true)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	column.add_theme_constant_override("separation", 4)
 	UI.place(self, column, Rect2(407,140,316,277))
-	_toggle(column, "Captions", captions_enabled, set_captions)
 	_toggle(column, "Reduced camera shake", reduced_shake, set_reduced_shake)
 	_slider(column, "Mouse sensitivity", 0.25, 4.0, 0.05, sensitivity / DEFAULT_SENSITIVITY,
 			func(value: float): set_sensitivity(value * DEFAULT_SENSITIVITY))
+	_slider(column, "Aim sensitivity", .25, 1., .01, aim_sensitivity, set_aim_sensitivity)
 	for bus in AUDIO_BUSES:
 		_slider(column, str(bus) + " volume", 0.0, 1.0, 0.01, volume[bus], set_volume.bind(bus))
 	UI.label(self, Rect2(29,462,465,49), "Audio and control changes save automatically.", 17, UI.DIM)
@@ -98,12 +97,6 @@ func _slider(parent: Control, title: String, low: float, high: float, step: floa
 	parent.add_child(slider)
 
 
-func set_captions(value: bool) -> void:
-	captions_enabled = value
-	caption_enabled_changed.emit(value)
-	_save()
-
-
 func set_reduced_shake(value: bool) -> void:
 	reduced_shake = value
 	preferences_changed.emit(sensitivity, reduced_shake)
@@ -113,6 +106,11 @@ func set_reduced_shake(value: bool) -> void:
 func set_sensitivity(value: float) -> void:
 	sensitivity = clampf(value, DEFAULT_SENSITIVITY * 0.25, DEFAULT_SENSITIVITY * 4.0)
 	preferences_changed.emit(sensitivity, reduced_shake)
+	_save()
+
+
+func set_aim_sensitivity(value: float) -> void:
+	aim_sensitivity = clampf(value,.25,1.)
 	_save()
 
 
@@ -138,7 +136,7 @@ func load_preferences() -> void:
 	var config := ConfigFile.new()
 	config.load(config_path)
 	display.load_display(config)
-	captions_enabled = bool(config.get_value("accessibility", "captions", true))
+	aim_sensitivity = clampf(float(config.get_value("accessibility","aim_sensitivity",.68)),.25,1.)
 	reduced_shake = bool(config.get_value("accessibility", "reduced_shake", false))
 	sensitivity = clampf(float(config.get_value("accessibility", "sensitivity", DEFAULT_SENSITIVITY)),
 			DEFAULT_SENSITIVITY * 0.25, DEFAULT_SENSITIVITY * 4.0)
@@ -151,7 +149,7 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	config.load(config_path)
 	display.store_display(config)
-	config.set_value("accessibility", "captions", captions_enabled)
+	config.set_value("accessibility","aim_sensitivity",aim_sensitivity)
 	config.set_value("accessibility", "reduced_shake", reduced_shake)
 	config.set_value("accessibility", "sensitivity", sensitivity)
 	for bus in AUDIO_BUSES:

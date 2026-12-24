@@ -1,5 +1,6 @@
 extends RefCounted
 ## One optional real collider for testing the kit offline. Never a lobby roster entry.
+const Bar := preload("res://ui/vital_bar.gd")
 const Pawn := preload("res://combat/pawn.gd")
 const BODY := preload("res://combat/pawn.tscn")
 const AVATAR := preload("res://cast/avatar.tscn")
@@ -8,7 +9,7 @@ const SLOT := GameContract.MAX_PLAYERS - 1
 
 var pawn: Pawn
 var _combat: Combat
-var _card: Label3D
+var _card: Bar
 var _base: PawnState
 var _ko := 0.
 
@@ -16,7 +17,7 @@ var _ko := 0.
 func place(parent: Node3D, combat: Combat, player: Pawn) -> bool:
 	var space := player.get_world_3d().direct_space_state
 	var forward := -player.global_basis.z
-	var start := player.global_position + Vector3.UP * 1.15 + player.global_basis.x * .72 * player.shoulder_sign
+	var start := player.global_position + Vector3.UP * 1.15 + player.global_basis.x * player.camera.position.x
 	var trace := PhysicsRayQueryParameters3D.create(start, start + forward * 10., GameContract.WORLD_LAYER)
 	var hit := space.intersect_ray(trace)
 	var to: Vector3 = hit.position - forward if hit else trace.to
@@ -48,12 +49,7 @@ func place(parent: Node3D, combat: Combat, player: Pawn) -> bool:
 	model.name = "Avatar"
 	pawn.get_node("VisualRoot").add_child(model)
 	model.configure(_base.kit, 1 - _base.team)
-	_card = Label3D.new()
-	_card.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_card.font_size = 42
-	_card.outline_size = 10
-	_card.pixel_size = .005
-	_card.position.y = 2.12
+	_card = Bar.new()
 	pawn.add_child(_card)
 	_reset()
 	return true
@@ -83,14 +79,7 @@ func advance(delta: float) -> void:
 	if pawn.global_position.y < _base.position.y - 5.:
 		_combat.unregister_pawn(SLOT)
 		_reset()
-	var emp: float = pawn._state.cooldowns.get(&"outage", 0.)
-	var mark: float = pawn._state.cooldowns.get(&"pinged", 0.)
-	_card.text = "%d HP" % ceili(pawn._state.hp)
-	if mark > 0.:
-		_card.text += "   ·   PING"
-	if emp > 0.:
-		_card.text += "   ·   EMP %.1f" % emp
-	_card.modulate = Color("#63ffec") if mark + emp > 0. else Color.WHITE
+	_card.present(pawn._state, false)
 
 
 func impact(event: GameEvent) -> void:
@@ -98,7 +87,7 @@ func impact(event: GameEvent) -> void:
 		pawn.collision_layer = 0
 		pawn.get_node("VisualRoot").hide()
 		_ko = 1.55
-		_card.text = "OFFLINE"
+		_card.hide()
 	else:
 		pawn.get_node("VisualRoot/Avatar").play_event(event)
 

@@ -67,7 +67,7 @@ func _scan_check() -> void:
 	var initial: GameEvent = markers[0]
 	_check(initial.host_tick == cast_tick and initial.value.duration == 1.0
 			and initial.position.is_equal_approx(original), "Immediate one-second snapshot")
-	_check(caster._state.cooldowns[&"skill"] == 12. and first._state.cooldowns[&"pinged"] > 3.9,
+	_check(caster._state.cooldowns[&"skill"] == 18. and first._state.cooldowns[&"pinged"] > 3.9,
 			"Ping starts cooldown and warns target")
 	_check(not rules.submit_actions(0, sequence, SKILL), "Repeated skill sequence rejected")
 	var moved: PawnState = first.read_state()
@@ -80,14 +80,14 @@ func _scan_check() -> void:
 			and private_events[2].position.is_equal_approx(first.global_position), "Second pulse follows target")
 	await _ticks(90)
 	_check(private_events.size() == 6 and recipients == [0,2,0,2,0,2], "Exactly three pulses per listener")
-	await _ticks(539)
+	await _ticks(899)
 	await _ticks(1, SKILL)
-	_check(tick == cast_tick + 720 and private_events.size() == 8, "Ping rearms at twelve seconds")
-	rules._damage(first, caster, 100.0, caster.global_position)
+	_check(tick == cast_tick + 1080 and private_events.size() == 8, "Ping rearms at eighteen seconds")
+	rules._damage(first, caster, 175.0, caster.global_position)
 	await _ticks(91)
 	_check(_of_kind(private_events, &"scan_marker").size() == 8
 			and _of_kind(private_events, &"scan_clear").size() == 2, "Death clears both listeners")
-	_check(caster.read_state().cooldowns[&"skill"] < 11., "Cooldown continues after death")
+	_check(caster.read_state().cooldowns[&"skill"] < 17., "Cooldown continues after death")
 
 
 func _charge_check() -> void:
@@ -110,14 +110,14 @@ func _charge_check() -> void:
 	_check(phases.size() == 3 and phases[2].value.reason == &"hit"
 			and absf(phases[2].position.x + 4.0) < 0.01 and absf(phases[2].position.z + 2.24) < 0.03
 			and _of_kind(public_events, &"fire").is_empty(), "Charge stops on contact despite steering and fire inputs")
-	_check(absf(caster.read_state().cooldowns[&"skill"] - 12.3) < 0.001,
-			"Charge uses its 13-second cooldown and ignores a repeat cast")
-	await _ticks(736)
+	_check(absf(caster.read_state().cooldowns[&"skill"] - 17.3) < 0.001,
+			"Charge uses its 18-second cooldown and ignores a repeat cast")
+	await _ticks(1036)
 	await _ticks(1, SKILL)
 	_check(_of_kind(public_events, &"skill").size() == 3, "Charge stays locked until its full cooldown elapses")
 	await _ticks(1, SKILL)
-	_check(tick == cast_tick + 780 and public_events.back().value.phase == &"windup",
-			"Charge rearms at 13 seconds")
+	_check(tick == cast_tick + 1080 and public_events.back().value.phase == &"windup",
+			"Charge rearms at 18 seconds")
 
 	await _set_lane(&"meshari", Vector3(-4, 0, 2), Vector3(-4, 0, -1.4), Vector3(0, 0, -6))
 	var target_start := first.global_position

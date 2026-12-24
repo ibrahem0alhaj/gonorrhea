@@ -59,7 +59,7 @@ func render(history: Array, players: Dictionary, kills: Array, deaths: Array,
 				pair = "%d/%d" % [live_kills, live_deaths]
 			rounds.append(pair)
 		var row: Dictionary = players[slot]
-		rows.append({"slot": slot, "name": row.name, "kit": str(row.kit).capitalize(),
+		rows.append({"slot": slot, "name": row.name, "kit": Info.name_for(row.kit),
 			"team": row.team, "kills": kills[slot], "deaths": deaths[slot],
 			"damage": damage[slot] if slot < damage.size() else 0, "rounds": rounds})
 	rows.sort_custom(_before)

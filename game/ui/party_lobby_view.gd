@@ -2,6 +2,7 @@ extends Control
 ## One snapshot for each seat. Controls only send requests. The host owns the lineup.
 
 signal name_requested(value: String)
+signal night_requested(value: bool)
 signal mode_requested(mode: StringName)
 signal pick_requested(slot: int, kit: StringName)
 signal ready_requested(slot: int, ready: bool)
@@ -19,6 +20,7 @@ const Info := preload("res://ui/roster.gd")
 const HeroPreview := preload("res://ui/ibrahim_preview.gd")
 const Pick := preload("res://ui/lobby_pick.gd")
 const MAP := preload("res://ui/port_noor.jpg")
+const NIGHT_MAP := preload("res://ui/port_night.jpg")
 const MAP_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
 
 var _stage := Control.new()
@@ -40,6 +42,9 @@ var _settings: Button
 var _character: Label
 var _ability: Label
 var _tip: Label
+var _picked: StringName
+var _photo := TextureRect.new()
+var _lighting: Array[Button] = []
 var _portrait := TextureRect.new()
 var _inspect: Button
 var _preview: Control
@@ -174,8 +179,9 @@ func _build_roster() -> void:
 func _build_match() -> void:
 	var frame := UI.panel(_stage, Rect2(414,90,408,183), UI.INK, UI.EDGE, 10)
 	frame.clip_children = CLIP_CHILDREN_AND_DRAW
-	var photo := TextureRect.new()
+	var photo := _photo
 	photo.texture = MAP
+	photo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	photo.mouse_filter = MOUSE_FILTER_IGNORE
@@ -196,9 +202,12 @@ func _build_match() -> void:
 	arabic.add_theme_constant_override("outline_size", 4)
 	arabic.add_theme_color_override("font_outline_color", Color("17122cb3"))
 	UI.label(frame, Rect2(17,116,253,58), "PORT SAID", 43, UI.PAPER, true)
-	var time := UI.panel(frame, Rect2(276,132,116,34), Color("#18142de3"), Color("#ffffff42"), 6)
-	Symbol.add(time, &"sun", Vector2(20,17), 20, UI.GOLD)
-	UI.label(time, Rect2(37,0,77,34), "Daylight", 17)
+	for i in 2:
+		var option := UI.button(frame, Rect2(206+i*95,129,90,39), "     DAY" if i == 0 else "     NIGHT", UI.INK, 17)
+		option.accessibility_name = "Day" if i == 0 else "Night"
+		option.pressed.connect(night_requested.emit.bind(i == 1))
+		Symbol.add(option, &"sun" if i == 0 else &"moon", Vector2(19,19), 18, UI.GOLD)
+		_lighting.append(option)
 	UI.label(_stage, Rect2(844,85,160,36), "GAME MODE", 24, UI.PAPER, true)
 	_permission = UI.label(_stage, Rect2(1016,85,220,36), "", 16, UI.DIM, false, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in GameContract.MODE_IDS.size():
@@ -249,6 +258,7 @@ func _open_preview() -> void:
 		return
 	_stage.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
 	var viewer := HeroPreview.new()
+	viewer.kit = _picked
 	_preview = viewer
 	viewer.closed.connect(_close_preview)
 	add_child(viewer)
@@ -302,6 +312,15 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	_team.add_theme_color_override("font_color", UI.team_color(side))
 	var mode: Array = Info.MODES[view.mode]
 	_permission.text = ("First to " + mode[2]) if is_host else "Host chooses"
+	var night: bool = view.get("night", false)
+	_photo.texture = NIGHT_MAP if night else MAP
+	for i in 2:
+		var active := night == (i == 1)
+		var option := _lighting[i]
+		option.disabled = not is_host or repicking or active
+		option.tooltip_text = "Host chooses the time of day" if not is_host else ""
+		option.add_theme_stylebox_override("disabled", UI.surface(Color("#28274a"), UI.GOLD if active else UI.EDGE, 7, 2))
+		option.add_theme_color_override("font_disabled_color", UI.GOLD if active else UI.DIM)
 	for id in _modes:
 		_modes[id].refresh(id == view.mode, not is_host or repicking)
 	_render_options(view, local, is_host, repicking)
@@ -381,7 +400,7 @@ func _render_players(players: Dictionary, local_slot: int, repicking: bool) -> i
 			if repicking:
 				state = "REPICK"
 		var content := ["" if slot == 0 else "%02d" % (slot + 1), player.get("name", "Open slot"),
-			"YOU" if you else "", str(player.get("kit", "")).capitalize(), state]
+			"YOU" if you else "", Info.name_for(player.get("kit", &"")), state]
 		var colors := [accent, UI.PAPER, UI.AQUA, UI.DIM, UI.AQUA if state == "READY" else UI.GOLD]
 		for col in 5:
 			var cell := _cells[slot * 5 + col]
@@ -403,17 +422,25 @@ func _render_picks(players: Dictionary, local: Dictionary) -> void:
 		var locked := owner >= 0 and owner != _slot
 		_picks[kit].refresh(kit == pick, locked or local.is_empty(), players[owner].name if locked else "")
 	var data: Array = Info.CAST.get(pick, [])
-	_character.text = "Playing as " + str(pick).capitalize() if data else "Choose an open character"
+	_character.text = "Playing as " + Info.name_for(pick) if data else "Choose an open character"
 	_ability.text = str(data[1]).to_upper() if data else "SIGNATURE ABILITY"
 	_tip.text = data[2] if data else "Select a character to see their ability."
 	_cooldown.text = "%ds cooldown" % Info.cooldown(pick) if data else ""
-	_portrait.visible = pick == &"ibrahim"
+	if pick != _picked:
+		_close_preview()
+	_picked = pick
+	_portrait.visible = pick in [&"ibrahim", &"omar"]
+	_portrait.texture = Pick.OMER if pick == &"omar" else Pick.FACE
 	_second.visible = _portrait.visible
 	_inspect.visible = _portrait.visible
 	if not _portrait.visible:
 		_close_preview()
 	_tip.position.y = 35 if _portrait.visible else 48
-	if _portrait.visible:
+	_tip.size.x = 554 if _portrait.visible else 700
+	if pick == &"omar":
+		_ability.text = "E    HOT SAUCE"
+		_second.text = "LMB    Drumsticks        C    Belly Rush        F    Whole Bucket        V    Open Buffet"
+	elif pick == &"ibrahim":
 		_ability.text = "E    PING"
 		_second.text = "HOLD LMB    Wi-Fi beam        C    Blink        F    Keyboard slap        V    Network Outage"
 

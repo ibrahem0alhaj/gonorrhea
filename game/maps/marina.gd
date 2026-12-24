@@ -127,7 +127,7 @@ func _dhow(b: Art, trim: Color, cabin: bool) -> void:
 		b.cornice(Vector3(-3.42,3.36,0), Vector3(3.52,.21,3.32), .18, trim)
 		for s: int in [-1,1]:
 			for i in 3:
-				b.box(Vector3(-4.32 + i * .9, 2.83, 1.43 * s), Vector3(.68,.58,.086), Art.INK)
+				b.box(Vector3(-4.32 + i * .9, 2.83, 1.43 * s), Vector3(.68,.58,.086), Art.INK, Finish.WINDOW)
 	else:
 		b.barrels(Vector3(-3.7,1.77,0), 4)
 	var head := Vector3(.27, 15.32, 0)

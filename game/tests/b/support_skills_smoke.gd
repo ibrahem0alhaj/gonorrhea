@@ -12,19 +12,22 @@ func _scan_check() -> void:
 	_check(caster._state.shield == 0.0 and caster._state.hp == 100.0, "Shield expires at 3.5 s")
 
 	await _set_support_lane(&"omar")
-	await _ticks(1, SKILL)
-	_check(not caster._state.cooldowns.has(&"skill"), "Full HP blocks meal")
-	caster._state.hp = 50.0
-	await _ticks(30, SKILL)
-	_check(caster._state.hp == 50.0, "Meal waits half a second")
+	var skill := rules._combatants[0].skill
+	skill.on_refill(rules, caster)
+	_check(not caster._state.cooldowns.has(&"meal_lock"), "Full HP blocks passive meal")
+	caster._state.hp = 250.
+	skill.on_refill(rules, caster)
+	await _ticks(29)
+	_check(caster._state.hp == 250., "Meal waits half a second")
 	await _ticks(1)
-	_check(caster._state.hp == 55.0, "Meal heals 5 HP per tick")
+	_check(caster._state.hp == 255., "Meal heals 5 HP per tick")
 	rules._damage(first, caster, 10.0, caster.global_position)
 	await _ticks(60)
-	_check(caster._state.hp == 45.0, "Enemy damage interrupts meal")
-	caster._state.cooldowns.erase(&"skill")
-	await _ticks(241, SKILL)
-	_check(caster._state.hp == 85.0, "Uninterrupted meal delivers eight ticks")
+	_check(caster._state.hp == 245., "Enemy damage interrupts meal")
+	caster._state.cooldowns.erase(&"meal_lock")
+	skill.on_refill(rules, caster)
+	await _ticks(240)
+	_check(caster._state.hp == 285., "Uninterrupted meal delivers eight ticks")
 
 	await _set_support_lane(&"muath")
 	first._state.team = 0

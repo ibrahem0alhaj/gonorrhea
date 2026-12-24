@@ -4,24 +4,26 @@ extends RefCounted
 const Pawn := preload("res://combat/pawn.gd")
 const FieldSkill := preload("res://combat/field_skill.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
+const Chef := preload("res://combat/omar_kit.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
-	&"bajunaid": {"handler": &"burst", "cooldown": 12.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
-	&"adham": {"handler": &"spill", "cooldown": 13.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
-	&"osama": {"handler": &"blink", "cooldown": 13.0, "tuning": {"duration": 2.0, "range": 5.0}},
-	&"abdulaziz": {"handler": &"voice", "cooldown": 14.0, "tuning": {"duration": 1.4, "range": 12.0, "radius": 3.8, "damage": 38.0, "push": 2.0}},
-	&"akeel": {"handler": &"shield", "cooldown": 14.0, "tuning": {"duration": 3.5, "hp": 30.0}},
-	&"omar": {"handler": &"meal", "cooldown": 13.0, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
-	&"muath": {"handler": &"rescue", "cooldown": 12.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
-	&"weezly": {"handler": &"speed", "cooldown": 11.0, "tuning": {"duration": 3.0}},
+	&"bajunaid": {"handler": &"burst", "cooldown": 17.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
+	&"adham": {"handler": &"spill", "cooldown": 18.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
+	&"osama": {"handler": &"blink", "cooldown": 18.0, "tuning": {"duration": 2.0, "range": 5.0}},
+	&"abdulaziz": {"handler": &"voice", "cooldown": 19.0, "tuning": {"duration": 1.4, "range": 12.0, "radius": 3.8, "damage": 38.0, "push": 2.0}},
+	&"akeel": {"handler": &"shield", "cooldown": 19.0, "tuning": {"duration": 3.5, "hp": 30.0}},
+	&"omar": {"handler": &"sauce", "cooldown": Chef.SAUCE_COOLDOWN, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
+	&"muath": {"handler": &"rescue", "cooldown": 17.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
+	&"weezly": {"handler": &"speed", "cooldown": 16.0, "tuning": {"duration": 3.0}},
 	&"ibrahim": {"handler": &"ping", "cooldown": Router.PING_COOLDOWN, "tuning": {}},
 	&"meshari": {
 		"handler": &"charge",
-		"cooldown": 13.0,
+		"cooldown": 18.0,
 		"tuning": {"windup": 0.35, "duration": 0.35, "distance": 7.0, "damage": 26.0, "push": 5.0},
 	},
 }
 
 var router := Router.new()
+var chef := Chef.new()
 var _charge_direction := Vector3.ZERO
 var _meal_ticks := 0
 var _meal_elapsed := 0.0
@@ -42,15 +44,12 @@ func cast(host, pawn: Pawn) -> bool:
 			state.shield = tuning.hp
 			state.cooldowns[&"credit_limit"] = tuning.duration
 			_phase(host, pawn, &"cast", {"duration": tuning.duration})
-		&"meal":
-			if state.hp >= host.MAX_HP:
-				return false
-			_meal_ticks = tuning.ticks
-			_meal_elapsed = 0.0
-			_phase(host, pawn, &"cast", {"duration": tuning.interval * tuning.ticks})
+		&"sauce":
+			state.cooldowns[&"hot"] = Chef.HOT_TIME
+			_phase(host, pawn, &"hot")
 		&"rescue":
 			var patient: Pawn = host._rescue_patient(pawn, tuning.range)
-			var restored: float = minf(host.MAX_HP - patient._state.hp, tuning.self if patient == pawn else tuning.ally)
+			var restored: float = minf(GameContract.max_health(patient._state.kit) - patient._state.hp, tuning.self if patient == pawn else tuning.ally)
 			if restored <= 0.0:
 				return false
 			patient._state.hp += restored
@@ -102,11 +101,14 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 		while _meal_ticks > 0 and _meal_elapsed + 0.00001 >= meal.interval:
 			_meal_elapsed -= meal.interval
 			_meal_ticks -= 1
-			var amount := minf(meal.hp, host.MAX_HP - pawn._state.hp)
+			var amount := minf(meal.hp, GameContract.max_health(pawn._state.kit) - pawn._state.hp)
 			pawn._state.hp += amount
 			_phase(host, pawn, &"tick", {"amount": amount})
 			if _meal_ticks == 0:
 				_phase(host, pawn, &"end", {"reason": &"expired"})
+	if pawn._state.kit == &"omar":
+		chef.step(host, pawn, delta)
+		return false
 	if pawn._state.kit == &"ibrahim":
 		return router.step(host, pawn, delta)
 
@@ -143,6 +145,8 @@ func cancel(host, pawn: Pawn) -> void:
 	pawn._state.cooldowns.erase(&"sole_mate_kick")
 	if pawn._state.kit == &"ibrahim":
 		router.cancel(host, pawn)
+	elif pawn._state.kit == &"omar":
+		chef.cancel(host, pawn)
 	var timers := pawn._state.cooldowns
 	if timers.get(&"charge_windup", 0.0) > 0.0 or timers.get(&"charge_active", 0.0) > 0.0:
 		timers.erase(&"charge_windup")
@@ -175,6 +179,18 @@ func _end_charge(host, pawn: Pawn, reason: StringName) -> void:
 		pawn.velocity.x = 0.0
 		pawn.velocity.z = 0.0
 	_phase(host, pawn, &"end", {"reason": reason})
+
+
+func on_refill(host, pawn: Pawn) -> void:
+	var state := pawn._state
+	if state.kit != &"omar" or state.hp >= GameContract.max_health(state.kit) \
+			or state.cooldowns.get(&"meal_lock", 0.) > 0. or state.cooldowns.get(&"outage", 0.) > 0.:
+		return
+	var tuning: Dictionary = KITS[&"omar"].tuning
+	_meal_ticks = tuning.ticks
+	_meal_elapsed = 0.
+	state.cooldowns[&"meal_lock"] = Chef.MEAL_COOLDOWN
+	_phase(host, pawn, &"meal", {"duration": tuning.interval * tuning.ticks})
 
 
 func interrupt_meal(host, pawn: Pawn) -> void:
