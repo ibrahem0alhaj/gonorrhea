@@ -7,7 +7,8 @@ const AUDIO := {
 	&"boot": preload("res://fx/ibrahim/boot.wav"),
 	&"beam": preload("res://fx/ibrahim/beam.wav"),
 	&"clack": preload("res://fx/ibrahim/clack.wav"),
-	&"plug": preload("res://fx/ibrahim/plug.wav"),
+	&"key_down": preload("res://fx/ibrahim/key_down.wav"),
+	&"key_up": preload("res://fx/ibrahim/key_up.wav"),
 	&"bars": preload("res://fx/ibrahim/bars.wav"),
 }
 const CYAN := Color("#42ffed")
@@ -26,7 +27,7 @@ var _t := 0.
 var _to := Vector3.ZERO
 var _next := Vector3.ZERO
 var _on := false
-var _last_loaded := 0.
+var _beam_fade: Tween
 var _shards: BoxMesh
 
 
@@ -40,7 +41,7 @@ func _ready() -> void:
 	_stream.unit_size = 4.
 	_stream.max_distance = 36.
 	_stream.bus = &"Effects"
-	_stream.volume_db = -11.
+	_stream.volume_db = -60.
 	_ray.add_child(_stream)
 	for i in 3:
 		var shape := CylinderMesh.new()
@@ -115,21 +116,28 @@ func _sample(key: StringName, origin: Node3D, volume := -6.) -> AudioStreamPlaye
 	return sound
 
 
-func sync(active: bool, goal: Vector3, remaining: float, loading: float, plug: Node3D) -> void:
-	if active and not _on:
-		_to = goal
-		_stream.volume_db = -80. if muted else -11.
-		_stream.play()
-	elif not active and _on:
-		_stream.stop()
+func sync(active: bool, goal: Vector3, remaining: float, live: bool, emitter: Node3D) -> void:
+	if active != _on:
+		if _beam_fade:
+			_beam_fade.kill()
+		_beam_fade = create_tween()
+		if active:
+			_to = goal
+			_sample(&"key_down", emitter, -7.)
+			if not _stream.playing:
+				_stream.volume_db = -60.
+				_stream.play()
+			_beam_fade.tween_property(_stream, "volume_db", -80. if muted else -10., .024)
+		else:
+			if live:
+				_sample(&"key_up", emitter, -11.)
+			_beam_fade.tween_property(_stream, "volume_db", -60., .045)
+			_beam_fade.tween_callback(_stream.stop)
 	_on = active
 	_ray.visible = active
 	_next = goal
 	if remaining <= 0. and is_instance_valid(_windup):
 		_close()
-	if _last_loaded > .57 and loading > 0. and loading <= .57:
-		_sample(&"plug",plug,-5.)
-	_last_loaded = loading
 
 
 func animate(delta: float, emitter: Node3D) -> void:
@@ -168,8 +176,6 @@ func react(event: GameEvent, core: Node3D, emitter: Node3D, body: MeshInstance3D
 			var tween := create_tween()
 			tween.tween_interval(.12)
 			tween.tween_callback(_caps.bind(emitter))
-		&"reload":
-			_sample(&"plug",emitter,-9.)
 		&"dash":
 			if event.value is Dictionary:
 				_blink(event.value.from, event.value.to, body)
@@ -199,7 +205,7 @@ func _caps(emitter: Node3D) -> void:
 
 
 func _blink(origin: Vector3, target: Vector3, body: MeshInstance3D) -> void:
-	var prop := _at(origin,.52)
+	var prop := _at(origin,.7)
 	_sample(&"blink",prop,-2.)
 	if DisplayServer.get_name() != "headless":
 		var frozen := body.bake_mesh_from_current_skeleton_pose()
@@ -251,8 +257,8 @@ func _close() -> void:
 
 func _pulse(origin: Vector3) -> void:
 	_close()
-	var wave := _at(origin,1.4)
-	_sample(&"emp",wave,-2.)
+	var wave := _at(origin,1.48)
+	_sample(&"emp",wave,-5.)
 	for i in 4:
 		var ring := _ring(wave,1.,.008 if i!=2 else .018,[CYAN,WHITE,BLUE,CYAN][i])
 		ring.scale = Vector3.ONE*.14

@@ -34,12 +34,15 @@ var _looks: Node3D
 var _base_mesh: Mesh
 var _team := -1
 var _muted := false
+var _audio := preload("res://fx/motion_audio.gd").new()
 var _locomotion: StringName = &"idle"
 var _run_rate := 1.0
 var _action := false
 var _grounded := true
 
 func _ready() -> void:
+    _audio.name = "MotionAudio"
+    add_child(_audio)
     _base_mesh = _meshes[0].mesh
     for mesh: MeshInstance3D in _meshes:
         mesh.material_override = CEL_MATERIAL
@@ -78,6 +81,7 @@ func configure(kit_id: StringName, team: int) -> void:
             _apply_look()
 
 func _apply_look() -> void:
+    _audio.reset()
     _aim.keyboard = false
     if _looks != null:
         # Socket-mounted parts belong to the same look even when parented to the rig.
@@ -120,6 +124,7 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
     if grounded and not _grounded and not _aim.sliding:
         _aim.land()
     _grounded = grounded
+    _audio.motion(grounded, gait, speed, local_velocity.y)
     var moving := speed > .35
     var backwards := moving and local_velocity.z > speed * .5
     _aim.turn = 0.
@@ -174,6 +179,9 @@ func play_event(event: GameEvent) -> void:
 
 func set_cues_muted(muted: bool) -> void:
     _muted = muted
+    _audio.muted = muted
+    if muted:
+        _audio.reset()
     if _looks is Gear:
         _looks.effects.muted = muted
     for cue in _effects.get_children():
@@ -218,6 +226,11 @@ func _play_cue(kind: StringName, stream: AudioStream, origin: Vector3) -> void:
     _effects.add_child(cue)
     cue.global_transform = Transform3D(global_basis.orthonormalized(), origin)
     cue.play(kind, stream, _muted)
+
+
+func sync_presentation(state: PawnState, live: bool) -> void:
+    _audio.sync(state, live)
+    sync_router(state, live)
 
 
 func sync_router(state: PawnState, live: bool) -> void:

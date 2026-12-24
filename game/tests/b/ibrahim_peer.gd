@@ -63,19 +63,28 @@ func _run() -> void:
 	_check(enemy._state.hp < 80. and enemy._state.hp == client.pawn_for_slot(0)._state.hp and
 			guest._state.cooldowns.get(&"full_bars", 0.) > 0., "Host damage and mark refund")
 	_check(not ally.pawn_for_slot(1)._state.transmitting and not guest._state.transmitting, "Beam stops")
+	client.set_local_input(Vector2.ZERO, 0., -.035, Action.RELOAD)
+	await create_timer(.38).timeout
+	var sounds := ally.pawn_for_slot(1).get_node("VisualRoot/Avatar/MotionAudio")
+	_check(sounds._reload.playing and sounds._remaining > 0., "Teammate hears remote reload")
 	guest._state.cooldowns.battery = 100.
 	await create_timer(.22).timeout
 	client.set_local_input(Vector2.ZERO, 0., -.035, Action.ULTIMATE)
 	await create_timer(.39).timeout
 	_check(ally.pawn_for_slot(1)._state.cooldowns.get(&"emp_boot", 0.) > 0. and
 			enemy._state.cooldowns.outage == 0., "EMP windup before disruption")
+	_check(not sounds._reload.playing, "EMP interrupts remote reload")
 	await create_timer(.92).timeout
 	_check(enemy._state.cooldowns.outage > 3. and client.pawn_for_slot(0)._state.cooldowns.outage > 3.
 			and ally.local_pawn._state.cooldowns.outage == 0., "Replicated outage affects enemies only")
+	client.set_local_input(Vector2.LEFT, 0., -.035, 0, false, Action.WALK)
+	await create_timer(.52).timeout
+	client.set_local_input(Vector2.ZERO, 0., -.035)
+	_check(sounds._last_index >= 0, "Teammate hears remote footsteps")
 	client.set_captions(false)
 	_check(not client._lines.visible and ally._lines.visible, "Voice captions are local")
 	_check(packets > 50, "Real delayed traffic")
 	# The test ends during the EMP. Allow audio playback to finish before teardown.
 	await create_timer(2.).timeout
-	print("B12 team sonar, blink, beam and EMP: ", failures, " failures")
+	print("B13 team sonar, blink, beam, EMP and audio: ", failures, " failures")
 	await _finish()

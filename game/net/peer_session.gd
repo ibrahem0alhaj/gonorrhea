@@ -22,7 +22,7 @@ const Lines := preload("res://fx/ibrahim_lines.gd")
 const PracticeTarget := preload("res://combat/practice_target.gd")
 const WIRE_VERSION := 11
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-network-outage"
+const BUILD_ID := "10-unread-footsteps"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
@@ -1304,9 +1304,8 @@ func _update_alive(pawn: PawnController) -> void:
 	pawn.collision_layer = GameContract.PAWN_LAYER if alive else 0
 	if not alive:
 		_clear_field_cues(pawn.read_state().slot)
-	if pawn._state.kit == &"ibrahim":
-		pawn.get_node("VisualRoot/Avatar").sync_router(pawn._state,
-				alive and match_view.get("phase") == Phase.LIVE)
+	pawn.get_node("VisualRoot/Avatar").sync_presentation(pawn._state,
+			alive and match_view.get("phase") == Phase.LIVE)
 	for part: Node in pawn.get_node("VisualRoot/Avatar").get_children():
 		if part is Node3D and part.name != &"Cues":
 			part.visible = alive

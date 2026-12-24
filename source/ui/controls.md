@@ -34,7 +34,7 @@ The bottom row shows health, dash, character skill, shove and ammunition. While 
 
 Choose Ibrahim, then **View Kit** to rotate his model. Select **Router** to inspect the backpack and **Full Body** to zoom out. Escape returns to the lobby.
 
-- **Hold left mouse** for Packet Loss. Keep the Wi-Fi beam on the target within 26 m. Each of its 24 cells deals 9 damage. **R** reloads in 1.5 seconds.
+- **Hold left mouse** for Packet Loss. Keep the Wi-Fi beam on the target within 26 m. Each of its 50 cells deals 6.75 damage. **R** reloads in 1.5 seconds.
 - **E** marks the nearest opponent within 20 m. Three directional pings reveal where they were at each pulse. Only you and living teammates receive the pings. The opponent sees a warning.
 - **C** blinks up to 5 m, even in the air. **Full Bars** cuts 1.5 seconds off an active Blink cooldown for three consecutive beam hits on a marked target, once per Ping.
 - **F** delivers a keyboard slap for 24 damage and a shove.
@@ -50,5 +50,7 @@ After the set, choose **Play again** to start a new set with the group. Choose *
 In Hotspot, hold the marked Wi-Fi circle without opponents inside to score. When players from both teams enter, zone scoring pauses and the objective reads **Contested**.
 
 Open **Settings** from the main menu, lobby or match menu. **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
+
+Listen for quieter steps when walking and louder steps when sprinting. Wood sounds different from stone. Adjust **Effects** for movement, weapons and abilities.
 
 Camera sensitivity, reduced shake, captions and the Music, Effects and Voice sliders save locally as you adjust them.
