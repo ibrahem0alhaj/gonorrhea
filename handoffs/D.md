@@ -1,8 +1,8 @@
 # D · Arena, modes & interface
-- Task — D0 complete, branch `codex/d0-courtyard`, base `ef44019` (A0/B0/C0 merged).
-- Map — `res://maps/food_court.tscn`: 48 × 36 m blockout, world collision, 5+5 screened team starts, 12 FFA starts and 4 m Hotspot Area3D.
-- Preview — `res://tests/d/food_court_preview.tscn` (F6); V toggles walkthrough, R cycles spawns, WASD/mouse/Space/Shift/Q move and test shoulders.
-- Check — Godot 4.8 headless `res://tests/d/food_court_smoke.gd`: zero failures for 22 safe starts, 25 blocked cross-team sightlines, 20 team routes (3 m width), 12 FFA routes, solid cover, 72 camera poses, camera recovery and zone overlap.
-- Forward+ preview — RTX 4080, 180 frames rendered, exit 0 with no logged errors or warnings.
-- Unverified — human route timing and play feel, network integration and ten-player performance. No D0 blockers.
-- Next — Ibrahim reviews D0 and A integrates the scene; D1 starts after the stage 0 gate.
+- Task D1 complete on `codex/d1-rounds`, based on `81ecf55`. D0 merged in PR #4.
+- `res://modes/round_rules.gd` runs the host-side test round from Lobby through SetEnd and accepts one batch of validated KO events per tick.
+- `res://ui/shell.tscn` renders English Host/Join and HUD views and emits player intents.
+- Run `res://tests/d/rounds_preview.tscn` (F6). Host or Join locally, use the KO buttons, then Rematch. The fixture ends at 2 KOs or 45 seconds.
+- Godot 4.8 `rounds_smoke.gd` passed with zero failures, including a second round with clean scores, clocks, KO attribution and fresh pawn states. Forward+ preview rendered 180 frames cleanly.
+- Unverified: live A/B integration and the two-home duel. No D1 fixture blockers.
+- Next: Ibrahim reviews the fixture. A wires validated B events and shell intents for the stage 1 duel; D2 follows the gate.

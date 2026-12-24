@@ -4,7 +4,7 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [x] **D0** (4-8 h) · Sol Low — Build the Food Court arena from primitives with collision, two protected spawn banks, distributed FFA markers and a central zone. Verify routes, cover, camera clearance and ten distinct spawns in an isolated scene.
 
-- [ ] **D1** (8-16 h) · Sol Medium — Implement a two-player test round from countdown to KO, respawn, score and replay. Add a simple HUD and connect screen using a fake state fixture. Keep networking in A. Test a second round with cleared state.
+- [x] **D1** (8-16 h) · Sol Medium — Implement a two-player test round from countdown to KO, respawn, score and replay. Add a simple HUD and connect screen using a fake state fixture. Keep networking in A. Test a second round with cleared state.
 
 - [ ] **D2** (10-18 h) · Sol Medium — Implement Receipts and Left on Read, including caps, draws and a three-round scoreboard. Build a ten-slot lobby, ready state and selection UI with locked-pick feedback. Test all 2–10 player counts, odd-team confirmation, scoring and simultaneous final KOs.
 
