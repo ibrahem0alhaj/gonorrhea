@@ -133,7 +133,7 @@ mesh = SubResource("Mesh_pawn")
 offset_left = 24.0
 offset_top = 20.0
 theme_override_font_sizes/font_size = 24
-text = "Movement preview\nWASD  Move    Mouse  Look    Space  Jump    Shift  Dash    Q  Shoulder\nEsc  Release mouse    Click  Recapture"
+text = "Movement preview\nWASD  Run    Alt  Walk    Shift  Sprint    Ctrl  Slide\nMouse  Look    Space  Jump    C  Dash    Q  Shoulder\nEsc  Release mouse    Click  Recapture"
 
 [node name="Status" type="Label" parent="HUD"]
 offset_left = 24.0

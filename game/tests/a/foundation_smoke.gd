@@ -11,7 +11,8 @@ func _run() -> void:
 	var keys: Dictionary[StringName, Key] = {
 		&"move_left": KEY_A, &"move_right": KEY_D,
 		&"move_forward": KEY_W, &"move_back": KEY_S,
-		&"jump": KEY_SPACE, &"dash": KEY_SHIFT,
+		&"jump": KEY_SPACE, &"dash": KEY_C,
+		&"walk": KEY_ALT, &"sprint": KEY_SHIFT, &"slide": KEY_CTRL,
 		&"reload": KEY_R, &"melee": KEY_F, &"skill": KEY_E,
 		&"shoulder": KEY_Q, &"scoreboard": KEY_TAB, &"menu": KEY_ESCAPE,
 	}

@@ -28,10 +28,15 @@ func _run() -> void:
 	check(pawn.get_node("VisualRoot") != null and pawn.camera.current, "Preview sockets and camera")
 
 	await reset(Vector3.ZERO)
+	await ticks(1, Vector2.UP)
+	check(absf(pawn.velocity.z + 1.) < .01, "Run starts smoothly from rest")
+	await ticks(6, Vector2.UP)
+	check(absf(pawn.velocity.z + 7.) < .01, "Run reaches full speed on tick seven")
 	var start: Vector3 = pawn.position
 	await ticks(60, Vector2.UP)
 	var straight: float = pawn.position.distance_to(start)
 	await reset(Vector3.ZERO)
+	await ticks(7, Vector2(-1, -1))
 	start = pawn.position
 	await ticks(60, Vector2(-1, -1))
 	var diagonal: float = pawn.position.distance_to(start)
@@ -39,8 +44,10 @@ func _run() -> void:
 			"Straight %.3f m, diagonal %.3f m" % [straight, diagonal])
 
 	await reset(Vector3.ZERO)
+	await ticks(7, Vector2.UP, 0, PI / 2.0)
+	start = pawn.position
 	await ticks(60, Vector2.UP, 0, PI / 2.0)
-	check(absf(pawn.position.x + 7.0) < 0.05 and absf(pawn.position.z) < 0.05,
+	check(absf(pawn.position.x - start.x + 7.0) < 0.05 and absf(pawn.position.z) < 0.05,
 			"Camera-relative movement at 90 degrees")
 
 	await reset(Vector3(0, 0, -10))

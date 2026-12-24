@@ -99,7 +99,7 @@ func _draw() -> void:
 		draw_line(Vector2(x+2, center.y-12), Vector2(x-2, center.y+18), Color("#ffffff51"), 1., true)
 	# The unbound slots are visual reservations only. No input or fake charge.
 	_reserved(center + Vector2(-94, 0), &"item", "ITEM")
-	_meter(center + Vector2(-47, 0), &"dash", "SHIFT", &"dash", Pawn.DASH_COOLDOWN)
+	_meter(center + Vector2(-47, 0), &"dash", "C", &"dash", Pawn.DASH_COOLDOWN)
 	_meter(center, &"skill", "E", &"skill", Info.cooldown(_local.kit))
 	_meter(center + Vector2(47, 0), &"shove", "F", &"melee", Combat.MELEE_COOLDOWN)
 	_reserved(center + Vector2(94, 0), &"ultimate", "ULT")

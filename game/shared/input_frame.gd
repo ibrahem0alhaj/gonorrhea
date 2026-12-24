@@ -11,6 +11,9 @@ enum Action {
 	MELEE = 1 << 5,
 	SKILL = 1 << 6,
 	SHOULDER = 1 << 7,
+	WALK = 1 << 8,
+	SPRINT = 1 << 9,
+	SLIDE = 1 << 10,
 }
 
 var seq: int = 0
@@ -21,3 +24,11 @@ var yaw: float = 0.0
 var pitch: float = 0.0
 var held: int = 0
 var pressed: int = 0
+
+
+static func read_pace() -> int:
+	if Input.is_action_pressed(&"walk"):
+		return Action.WALK
+	if Input.is_action_pressed(&"sprint"):
+		return Action.SPRINT
+	return 0

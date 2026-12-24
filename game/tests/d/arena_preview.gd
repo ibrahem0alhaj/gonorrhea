@@ -41,7 +41,7 @@ func _reset_start() -> void:
 	spawn_state.position = marker.global_position
 	spawn_state.yaw = yaw
 	pawn.apply_state(spawn_state)
-	status.text = "%s / %s (%d/%d)  |  V view  ·  R next spawn  ·  WASD / mouse / Space / Shift / Q" % [marker.get_parent().name, marker.name, start_index + 1, starts.size()]
+	status.text = "%s / %s (%d/%d)  |  V view  ·  R next spawn  ·  WASD · Alt walk · Shift sprint · Ctrl slide · Space jump · C dash · Q shoulder" % [marker.get_parent().name, marker.name, start_index + 1, starts.size()]
 
 
 func _show_overview() -> void:
@@ -79,6 +79,9 @@ func _physics_process(delta: float) -> void:
 	frame.yaw = yaw
 	frame.pitch = pitch
 	frame.move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	frame.held |= InputFrame.read_pace()
+	if Input.is_action_just_pressed(&"slide"):
+		frame.pressed |= InputFrame.Action.SLIDE
 	if Input.is_action_just_pressed(&"jump"):
 		frame.pressed |= InputFrame.Action.JUMP
 	if Input.is_action_just_pressed(&"dash"):

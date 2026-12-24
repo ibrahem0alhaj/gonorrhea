@@ -41,8 +41,11 @@ Auto-split as evenly as possible with at most five per side. Show both rosters b
 
 | Control | Action and first tuning pass |
 |---|---|
-| WASD, mouse, Q | Camera-relative movement at 7 m/s, free look, swap shoulders. Camera pulls in before walls. |
-| Space, Shift | Jump to about 1.2 m. Dash 4 m over 0.2 s, 5 s cooldown, no immunity or wall skips. |
+| WASD, mouse, Q | Run at 7 m/s relative to the camera, look around and swap shoulders. The camera pulls in before walls. |
+| Hold Alt or Shift | Walk at 3.15 m/s or sprint at 9.45 m/s. Walking and aim take priority over sprinting. |
+| Tap Ctrl | Slide once you reach running speed. Steer gently, brake with the opposite direction or jump to carry momentum. Downhill slides last longer. |
+| Space | Jump about 1.2 m. The controller accepts a jump up to 95 ms after stepping off a ledge and buffers a press for 130 ms before landing. |
+| C | Dash 4 m over 0.2 s with a 5 s cooldown. Walls stop a dash. |
 | Left mouse, right mouse | Fire the foam blaster. Hold right for a tighter view. 20 damage, 0.18 s between shots, 45 m maximum. |
 | R | Reload an 18-shot magazine in 1.35 s. Unlimited reserve. |
 | F | Melee for 24 damage and a 3 m shove on open floor. Reach 2.2 m, 100° total arc, 0.12 s windup, one target, 1.1 s cooldown. |
@@ -52,6 +55,8 @@ Auto-split as evenly as possible with at most five per side. Show both rosters b
 100 HP. Shared upright capsule 1.8 m tall, 0.38 m radius. No headshot multiplier. Five clean hits take 0.72 s from the first hit. No random accuracy penalty or paid boosts. Check the camera aim point and trace from the muzzle so camera peeking cannot shoot through a wall. A visible melee swing requires line of sight. Give melee and firing a shared 0.25 s recovery after the swing. Prevent simultaneous offensive actions in one tick.
 
 Only enemies take damage and knockback. Use a swept, collision-aware impulse. A 5 m launch can feel huge with a dust trail, swinging legs and a fast camera recovery. Keep full aim and restore steering within 0.2 s. For 0.65 s after a shove, further shoves deal normal damage with no extra displacement. No fall damage or instant ring-outs in the first court. Decorative trays, cups and ragdolls simulate locally without game collision.
+
+All ten characters currently share the standard movement profile. The light and heavy presets in [movement_profile.gd](../game/combat/movement_profile.gd) are for later tuning. Run `res://tests/b/locomotion_smoke.gd` to compare them on both citadel ramps. All three use the same jump height and dash distance.
 
 ## D · Port Said (بور صعيد)
 

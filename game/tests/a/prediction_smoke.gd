@@ -80,7 +80,12 @@ func _run() -> void:
 	client.set_local_input(Vector2.RIGHT, 0, 0)
 	for tick in 3:
 		await physics_frame
-	_check(client.local_pawn.global_position.x - client_start.x > 0.15, "Client moves before command reaches server")
+	# The first frames now accelerate from rest. Verify the guest is already
+	# following that curve before the delayed packet reaches the host.
+	var early := client.local_pawn.global_position.x - client_start.x
+	print("Predicted first three frames: ", early, " m at ", client.local_pawn.velocity.x, " m/s")
+	_check(early >= .049 and early < .145 and client.local_pawn.velocity.x >= 1.99,
+		"Guest predicts the first accelerating steps before host input")
 	_check(absf(host.pawn_for_slot(1).global_position.x - host_start.x) < 0.05, "Server has not received early movement")
 	await create_timer(0.38).timeout
 	client.set_local_input(Vector2.ZERO, 0, 0)
@@ -90,6 +95,7 @@ func _run() -> void:
 	var remote_visual := client.pawn_for_slot(0).get_node("VisualRoot") as Node3D
 	_check(remote_visual.top_level and client._tracks.has(1), "Remote visual runs on the snapshot buffer")
 	_check_interpolation()
+	await _movement_pair(host, client)
 
 	_place(host.local_pawn, Vector3(0, 0, -12))
 	_place(host.pawn_for_slot(1), Vector3(0, 0, -6))
@@ -134,6 +140,41 @@ func _run() -> void:
 	_check(client.local_pawn.global_position.distance_to(host.pawn_for_slot(1).global_position) < 0.1, "Charge ends at same position")
 	_check(packets > 50, "Real ENet traffic passed through delay relay")
 	await _finish()
+
+
+func _movement_pair(host: PeerSession, client: PeerSession) -> void:
+	var guest := host.pawn_for_slot(1)
+	_place(host.local_pawn, Vector3(8., 0., 3.))
+	_place(guest, Vector3(0., 0., 9.))
+	await create_timer(.35).timeout
+	client.set_local_input(Vector2.UP, 0., 0., 0, false, InputFrame.Action.WALK)
+	await create_timer(.28).timeout
+	_check(guest._state.gait == PawnState.Gait.WALK and absf(guest.velocity.z + 3.15) < .02,
+			"Server simulates guest walk speed")
+	client.set_local_input(Vector2.UP, 0., 0., 0, false, InputFrame.Action.SPRINT)
+	await create_timer(.32).timeout
+	_check(guest._state.gait == PawnState.Gait.SPRINT and absf(guest.velocity.z + 9.45) < .02,
+			"Server simulates guest sprint")
+	client.set_local_input(Vector2.UP, 0., 0., InputFrame.Action.SLIDE, false, InputFrame.Action.SPRINT)
+	for i in 2:
+		await physics_frame
+	_check(client.local_pawn._state.gait == PawnState.Gait.SLIDE and guest._state.gait != PawnState.Gait.SLIDE,
+			"Guest predicts slide ahead of host")
+	await create_timer(.19).timeout
+	_check(guest._state.gait == PawnState.Gait.SLIDE and client.local_pawn._state.gait == PawnState.Gait.SLIDE,
+			"Slide survives prediction replay")
+	_check(guest.collider.shape.height == client.local_pawn.collider.shape.height
+			and guest.collider.shape.height < 1.2, "Low hitbox on both peers")
+	client.set_local_input(Vector2.UP, 0., 0., InputFrame.Action.JUMP)
+	await create_timer(.24).timeout
+	_check(guest.position.y > .6 and client.local_pawn.position.y > .6,
+			"Jump out of slide reaches both peers")
+	client.set_local_input(Vector2.ZERO, 0., 0.)
+	await create_timer(.86).timeout
+	_check(guest.is_on_floor() and guest.collider.shape.height > 1.79 and
+			guest.global_position.distance_to(client.local_pawn.global_position) < .1,
+			"After landing both peers converge at standing height")
+	print("Walk, sprint, slide and jump positions: ", guest.position, " vs ", client.local_pawn.position)
 
 
 func _check_interpolation() -> void:

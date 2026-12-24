@@ -15,7 +15,7 @@ position = Vector3(0.72, 0.03, -5)
 script = ExtResource("3_rules")
 
 [node name="Controls" parent="HUD" index="0"]
-text = "Combat preview\nWASD  Move    Mouse  Look    Space  Jump    Shift  Dash    Q  Shoulder\nLeft click  Fire    Right click  Aim    R  Reload    F  Melee    Esc  Release mouse"
+text = "Combat preview\nWASD  Run    Alt  Walk    Shift  Sprint    Ctrl  Slide\nMouse  Look    Space  Jump    C  Dash    Q  Shoulder\nLeft click  Fire    Right click  Aim    R  Reload    F  Melee    Esc  Release mouse"
 
 [node name="Crosshair" type="Label" parent="HUD" index="2"]
 anchors_preset = 8
