@@ -20,7 +20,7 @@ const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
 const WIRE_VERSION := 8
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-a4.2"
+const BUILD_ID := "10-unread-a5.1"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
@@ -626,7 +626,9 @@ func _simulate(delta: float) -> void:
 	for pawn: PawnController in pawns.values():
 		_update_alive(pawn)
 		_update_avatar(pawn, pawn.is_on_floor(), pawn.aim_pitch)
-	var state_commit := _needs_commit or _events.any(func(event: GameEvent): return event.kind in [&"hit", &"ko"])
+	# Hit cues are reliable, but ordinary HP changes ride the replaceable motion
+	# stream. A KO or lifecycle transition still commits the complete state.
+	var state_commit := _needs_commit or _events.any(func(event: GameEvent): return event.kind == &"ko")
 	if state_commit or not _events.is_empty():
 		if state_commit and not _inputs.is_empty():
 			var states := _snapshot()
@@ -640,8 +642,7 @@ func _simulate(delta: float) -> void:
 			for id in _inputs:
 				receive_effects.rpc_id(id, session_id, _round, effects)
 		_needs_commit = false
-		view_changed.emit()
-	elif _tick % 3 == 0:
+	if _tick % 3 == 0 and not state_commit:
 		if not _inputs.is_empty():
 			var states := _motion_snapshot()
 			var respawns := PackedFloat32Array(_rules.respawn_left)
@@ -650,6 +651,7 @@ func _simulate(delta: float) -> void:
 				var action: int = _applied_remote_actions.get(id, 0)
 				receive_snapshot.rpc_id(id, session_id, _tick, _round, _rules.phase,
 					_rules.seconds_left, respawns, states, motion, action, _objective_state())
+	if state_commit or not _events.is_empty() or _tick % 3 == 0:
 		view_changed.emit()
 
 

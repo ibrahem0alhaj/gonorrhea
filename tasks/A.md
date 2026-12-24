@@ -16,7 +16,7 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 - [x] **A4** (5-10 h) · Sol Medium — Finish reconnect-to-lobby behavior, late join queue, cleanup and host-exit message. Confirm the last four kits replicate via existing messages. Test a disconnect during a hazard and a rematch without stale entities.
   - Production B4/D4 integration and focused ENet checks passed. Human Hotspot, ten-player crowding and WAN remain unverified.
 
-- [ ] **A5** (6-12 h) · Sol Medium — Measure host ticks and bytes per peer with ten slots, check loss and latency under a controlled test. Fix the largest observed synchronization issue. Reuse the other owners’ evidence.
+- [x] **A5** (6-12 h) · Sol Medium — Measure host ticks and bytes per peer with ten slots, check loss and latency under a controlled test. Fix the largest observed synchronization issue. Reuse the other owners’ evidence.
 
 - [ ] **A6** (4-8 h) · Sol Low — Produce a candidate Windows x64 ZIP locally with version, support files, credits and controls. Coordinate the single release test. Record the tested revision and remaining blockers. Do not commit or publish binaries.
 
