@@ -1,10 +1,10 @@
 # C · Cartoon cast, effects & sound
-- Task C0 complete on branch codex/c0-mannequin, base c28c080 (A0 + B0 merged).
-- Original 1.788 m, foot-rooted, -Z facing mannequin with 20-joint skinned GLB, cel material and simple face in game/cast/.
-- Instantiate res://cast/avatar.tscn. get_socket(name) returns a bone-following Marker3D for HandR, HandL, Back or Head.
-- Rebuild with python source/cast/build_mannequin.py (standard library. Blender not available on PATH or standard install paths).
-- Check: deterministic GLB SHA256 5bf173b16de8ca1fdb0a04320793e80bdb74c7302c985980011409a58bf84793.
-- Godot 4.8 smoke (res://tests/c/mannequin_smoke.gd) passed 13 checks for scale, skin, sockets, bend and restore.
-- Forward+ front and rear preview of rest/diagnostic bend inspected. Silhouette, face and two-tone shading read clearly.
-- Review: run res://tests/c/mannequin_preview.tscn. Space toggles bend, R turns view, S toggles socket dots.
-- Blockers: none for C0. C1 owns motion/event animation and cues. Integration with B/A and ten-player performance remain unverified.
+- C1 complete on codex/c1-poses from main e91b7f9. C0 rig and GLB are reused.
+- Avatar accepts configure, set_motion and play_event. Team 0 is orange and team 1 is cyan.
+- In-place idle, run, fire, melee and hit clips use the common skeleton. Airborne uses a tuck pose.
+- Impact burst, dash streaks and shield hoops also render muted. Three Sound effects downmixed to mono.
+- A routes approved fire/melee/dash to the source, hit to the target and shield to its wearer. Hit position is world-space.
+- Godot 4.8 C1 duel smoke passed 20 checks. C0 rig smoke and Forward+ muted preview passed.
+- Run res://tests/c/duel_preview.tscn. Space toggles run, 1–5 trigger actions and cues, M toggles mute.
+- Audio decode and levels checked. In-game mix and live two-peer routing await integration.
+- No C1 blocker. Next is milestone 1 integration and review, then C2 reference skins after the gate.

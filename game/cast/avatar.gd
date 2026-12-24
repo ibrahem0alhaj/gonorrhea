@@ -1,19 +1,40 @@
 extends Node3D
-## C0 common rig. Gameplay collision and animation playback are owned elsewhere.
+## Visual consumer. The caller routes validated events to their source or target avatar.
 
 const CEL_MATERIAL := preload("res://cast/mannequin_material.tres")
+const CLIPS := preload("res://cast/mannequin_animations.gd")
+const AIM := preload("res://cast/mannequin_aim.gd")
+const CUE := preload("res://fx/avatar_cue.gd")
 const SOCKETS := {
     "HandR": ["HandR", Vector3(0.011, -0.045, -0.002)],
     "HandL": ["HandL", Vector3(-0.011, -0.045, -0.002)],
     "Back": ["Chest", Vector3(0.0, 0.035, 0.14)],
     "Head": ["Head", Vector3(0.0, 0.28, 0.0)],
 }
+const TEAM_TINTS := [Color("#f27a45"), Color("#39b9e4")]
+const LOCOMOTION_BLEND := 0.12
+
+static var _library: AnimationLibrary
+
+@export var impact_audio: AudioStream
+@export var dash_audio: AudioStream
+@export var shield_audio: AudioStream
 
 @onready var skeleton: Skeleton3D = find_children("*", "Skeleton3D", true, false)[0]
+@onready var _meshes := find_children("*", "MeshInstance3D", true, false)
+@onready var _player := $AnimationPlayer as AnimationPlayer
+@onready var _effects := $Cues as Node3D
+var _aim: SkeletonModifier3D
+var _team := -1
+var _muted := false
+var _locomotion: StringName = &"idle"
+var _run_rate := 1.0
+var _action := false
 
 func _ready() -> void:
-    for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+    for mesh: MeshInstance3D in _meshes:
         mesh.material_override = CEL_MATERIAL
+    _apply_team()
     for socket_name: String in SOCKETS:
         var data: Array = SOCKETS[socket_name]
         var attachment := BoneAttachment3D.new()
@@ -24,8 +45,79 @@ func _ready() -> void:
         socket.name = socket_name
         socket.position = data[1]
         attachment.add_child(socket)
+    if _library == null:
+        var hip_rest := skeleton.get_bone_rest(skeleton.find_bone("Hips")).origin
+        _library = CLIPS.build(get_path_to(skeleton), hip_rest)
+    _player.add_animation_library(&"", _library)
+    _player.animation_finished.connect(_on_animation_finished)
+    _aim = AIM.new()
+    skeleton.add_child(_aim)
 
 func get_socket(socket_name: StringName) -> Marker3D:
     if not SOCKETS.has(String(socket_name)):
         return null
     return skeleton.get_node(NodePath("%sAttachment/%s" % [socket_name, socket_name])) as Marker3D
+
+func configure(_kit_id: StringName, team: int) -> void:
+    _team = team
+    if is_node_ready():
+        _apply_team()
+
+func set_motion(speed: float, grounded: bool, aim_pitch: float) -> void:
+    _aim.pitch = clampf(aim_pitch, -0.6, 0.6)
+    var run_threshold := 0.25 if _locomotion == &"run" else 0.4
+    _locomotion = &"jump" if not grounded else (&"run" if speed >= run_threshold else &"idle")
+    _run_rate = clampf(speed / 5.5, 0.65, 1.65)
+    if not _action:
+        _play_locomotion()
+
+func play_event(event: GameEvent) -> void:
+    match event.kind:
+        &"fire", &"melee":
+            _play_action(event.kind)
+        &"hit":
+            _play_action(&"hit")
+            _play_cue(&"impact", impact_audio, event.position)
+        &"dash":
+            _play_cue(&"dash", dash_audio, global_position)
+        &"shield":
+            _play_cue(&"shield", shield_audio, to_global(Vector3.UP * 1.02))
+
+func set_cues_muted(muted: bool) -> void:
+    _muted = muted
+    for cue in _effects.get_children():
+        cue.set_muted(muted)
+
+func _apply_team() -> void:
+    var tint: Color = TEAM_TINTS[_team] if _team >= 0 and _team < TEAM_TINTS.size() else Color.TRANSPARENT
+    for mesh: MeshInstance3D in _meshes:
+        mesh.set_instance_shader_parameter(&"team_tint", tint)
+
+func _play_locomotion() -> void:
+    if _player.current_animation != _locomotion:
+        _player.play(_locomotion, LOCOMOTION_BLEND)
+    _player.speed_scale = _run_rate if _locomotion == &"run" else 1.0
+
+func _play_action(key: StringName) -> void:
+    _action = true
+    _player.speed_scale = 1.0
+    if _player.current_animation == key:
+        _player.seek(0.0, true)
+    else:
+        _player.play(key, 0.035)
+
+func _on_animation_finished(_key: StringName) -> void:
+    _action = false
+    _play_locomotion()
+
+func _play_cue(kind: StringName, stream: AudioStream, origin: Vector3) -> void:
+    var old := _effects.get_node_or_null(NodePath(kind))
+    if old != null:
+        _effects.remove_child(old)
+        old.queue_free()
+    var cue := CUE.new()
+    cue.name = kind
+    cue.top_level = kind != &"shield"
+    _effects.add_child(cue)
+    cue.global_transform = Transform3D(global_basis.orthonormalized(), origin)
+    cue.play(kind, stream, _muted)
