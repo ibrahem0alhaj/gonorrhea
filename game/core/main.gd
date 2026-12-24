@@ -27,6 +27,7 @@ var _score_signature: Array = []
 var _last_picks: Dictionary = {}
 var _repick := false
 var _return_button: Button
+var _connection_action: Button
 var _shown_phase := PeerSession.Phase.LOBBY
 
 
@@ -48,19 +49,42 @@ func _ready() -> void:
 	$HUD.add_child(_return_button)
 	_return_button.pressed.connect(session.request_lobby)
 	_return_button.hide()
+	_connection_action = Button.new()
+	_connection_action.position = Vector2(16, 50)
+	$HUD.add_child(_connection_action)
+	_connection_action.hide()
+	_connection_action.pressed.connect(_connection_action_pressed)
 	session.status_changed.connect(func(message: String): status.text = message)
 	session.local_pawn_changed.connect(_local_pawn_changed)
 	session.view_changed.connect(_render)
 	shell.host_requested.connect(session.host)
-	shell.join_requested.connect(session.join)
+	shell.join_requested.connect(_join)
 	shell.leave_requested.connect(session.leave)
 	shell.rematch_requested.connect(session.request_rematch)
 
 
+func _join(address: String) -> void:
+	if session.join(address) == OK:
+		_connection_action.hide()
+
+
+func _connection_action_pressed() -> void:
+	if session.waiting_for_round:
+		session.leave()
+	else:
+		session.reconnect()
+		if session.multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+			_connection_action.hide()
+
+
 func _render() -> void:
 	_return_button.hide()
+	_connection_action.hide()
 	if not session.local_pawn:
 		shell.show_connect()
+		shell.connect_panel.visible = not session.waiting_for_round
+		_connection_action.text = "Leave queue" if session.waiting_for_round else "Reconnect"
+		_connection_action.visible = session.waiting_for_round or not session.last_address.is_empty()
 		_shown_phase = Phase.LOBBY
 		_repick = false
 		_score_signature.clear()

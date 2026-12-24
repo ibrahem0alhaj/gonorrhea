@@ -17,9 +17,9 @@ const Lobby := preload("res://net/lobby_state.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
-const WIRE_VERSION := 6
+const WIRE_VERSION := 7
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-a3.2"
+const BUILD_ID := "10-unread-a4.1"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
@@ -88,6 +88,11 @@ class RemoteInput:
 
 
 var _inputs: Dictionary[int, RemoteInput] = {}
+var _late_joins: Array[int] = []
+var waiting_for_round := false
+var last_address := ""
+var last_port := DEFAULT_PORT
+var _round_entities: Node3D
 
 
 func _ready() -> void:
@@ -95,6 +100,9 @@ func _ready() -> void:
 	play_camera.near = 0.05
 	add_child(play_camera)
 	hotspot.hide()
+	_round_entities = Node3D.new()
+	_round_entities.name = "RoundEntities"
+	add_child(_round_entities)
 	_scan = PersonalScan.new()
 	_scan.name = "PersonalScan"
 	add_child(_scan)
@@ -129,6 +137,8 @@ func host(port: int = DEFAULT_PORT) -> Error:
 
 func join(address: String, port: int = DEFAULT_PORT) -> Error:
 	leave()
+	last_address = address
+	last_port = port
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_client(address, port, 3)
 	if error != OK:
@@ -139,7 +149,15 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 	return OK
 
 
+func reconnect() -> void:
+	if not last_address.is_empty() and not local_pawn and not waiting_for_round:
+		join(last_address, last_port)
+
+
 func leave() -> void:
+	_clear_round_entities()
+	_late_joins.clear()
+	waiting_for_round = false
 	_clear_prediction()
 	hotspot.set_objective_state(0, 0.0)
 	hotspot.hide()
@@ -200,12 +218,13 @@ func _connection_failed() -> void:
 
 func _server_disconnected() -> void:
 	leave()
-	status_changed.emit("Host disconnected")
+	status_changed.emit("Host left or the connection was lost. Returned to the connection screen.")
 
 
 func _peer_disconnected(id: int) -> void:
 	_pending_peers.erase(id)
 	_rejected_peers.erase(id)
+	_late_joins.erase(id)
 	if not _hosting or not _lobby.slots.has(id):
 		return
 	_remove_pawn(id)
@@ -227,18 +246,36 @@ func request_join(version: int, wire_version: int, build: String) -> void:
 		_reject(sender, "Incompatible multiplayer protocol.")
 	elif build != BUILD_ID:
 		_reject(sender, "Incompatible game build.")
-	elif _rules.phase != Phase.LOBBY:
-		_reject(sender, "A match is in progress. Join from the next lobby.")
-	elif not _lobby.admit(sender):
+	elif _lobby.slots.size() + _late_joins.size() >= GameContract.MAX_PLAYERS:
 		_reject(sender, "Room full (10 players).")
+	elif _rules.phase != Phase.LOBBY:
+		_late_joins.append(sender)
+		receive_waiting.rpc_id(sender)
+		status_changed.emit("%d waiting for the next round lobby" % _late_joins.size())
+		if _rules.phase == Phase.SET_END or _rules.is_practice():
+			_return_to_lobby()
 	else:
-		var state := _spawn_state(sender)
-		var remote := RemoteInput.new()
-		remote.frame.yaw = state.yaw
-		remote.last_tick = _tick
-		_inputs[sender] = remote
-		_spawn_pawn(sender, state)
+		_admit_peer(sender)
 		_publish_lobby()
+
+
+func _admit_peer(id: int) -> void:
+	if not _lobby.admit(id):
+		_reject(id, "Room full (10 players).")
+		return
+	var state := _spawn_state(id)
+	var remote := RemoteInput.new()
+	remote.frame.yaw = state.yaw
+	remote.last_tick = _tick
+	_inputs[id] = remote
+	_spawn_pawn(id, state)
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func receive_waiting() -> void:
+	waiting_for_round = true
+	status_changed.emit("Waiting for the next round lobby. You can leave the queue at any time.")
+	view_changed.emit()
 
 
 func _reject(id: int, reason: String) -> void:
@@ -258,6 +295,7 @@ func receive_roster(id: int, tick: int, states: Dictionary, view: Dictionary) ->
 	if _hosting or (session_id != 0 and id != session_id):
 		return
 	var first := session_id == 0
+	waiting_for_round = false
 	session_id = id
 	_last_snapshot = maxi(_last_snapshot, tick)
 	for peer_id in pawns.keys():
@@ -358,8 +396,13 @@ func request_lobby() -> void:
 		_return_to_lobby()
 
 
+## Roster changes take effect in a fresh lobby at the round boundary.
+## D's current set rules keep fixed slot/team history for the lifetime of a set.
 func _return_to_lobby() -> void:
+	_clear_round_entities()
+	_clear_round_cues()
 	_clear_scan()
+	_events.clear()
 	_rematch_pending = false
 	_pending_local_actions = 0
 	for id in _lobby.slots:
@@ -367,7 +410,11 @@ func _return_to_lobby() -> void:
 		if _inputs.has(id):
 			_inputs[id].pending = 0
 	_reset_rules()
+	for id in _late_joins:
+		_admit_peer(id)
+	_late_joins.clear()
 	_publish_lobby()
+	status_changed.emit("Lobby open")
 
 
 func _publish_lobby() -> void:
@@ -539,6 +586,9 @@ func _reconcile(delta: float) -> void:
 
 
 func _simulate(delta: float) -> void:
+	if not _late_joins.is_empty() and _rules.phase == Phase.ROUND_END and _rules.seconds_left <= delta + 0.000001:
+		_return_to_lobby()
+		return
 	_events.clear()
 	if _rematch_pending:
 		_rematch_pending = false
@@ -565,6 +615,7 @@ func _simulate(delta: float) -> void:
 			or prior_score != _rules.scores[0] + _rules.scores[1]
 	if _rules.phase != phase_before and _rules.phase != Phase.LIVE:
 		_clear_scan()
+		_clear_round_entities()
 	_needs_commit = _needs_commit or _rules.phase != phase_before
 	_refresh_match_view()
 	for pawn: PawnController in pawns.values():
@@ -867,9 +918,11 @@ func _apply_view(states: Dictionary, view: Dictionary, tick: int, motion_ack := 
 	var reset: bool = view.get("round") != _round or view.get("phase") == Phase.LOBBY
 	if reset or view.get("phase") != Phase.LIVE:
 		_clear_scan()
+		_clear_round_entities()
 	if reset:
 		_clear_prediction()
-		_clear_support_labels()
+		_clear_round_cues()
+		_clear_round_entities()
 	match_view = view
 	_present_objective()
 	_round = int(view.get("round", 0))
@@ -996,11 +1049,26 @@ func _present_event(event: GameEvent) -> void:
 		_present_support(event, avatar)
 
 
-func _clear_support_labels() -> void:
+## B4/D4 can attach a local hazard or its replica to the current round.
+func add_round_entity(entity: Node3D) -> bool:
+	if entity.get_parent() or match_view.get("phase") != Phase.LIVE:
+		return false
+	_round_entities.add_child(entity)
+	return true
+
+
+func _clear_round_entities() -> void:
+	for entity in _round_entities.get_children():
+		_round_entities.remove_child(entity)
+		entity.queue_free()
+
+
+func _clear_round_cues() -> void:
 	for pawn in pawns.values():
-		var label: Node = pawn.get_node_or_null("VisualRoot/Avatar/Cues/SupportStatus")
-		if label:
-			label.queue_free()
+		var cues: Node = pawn.get_node("VisualRoot/Avatar/Cues")
+		for effect in cues.get_children():
+			cues.remove_child(effect)
+			effect.queue_free()
 
 
 func _present_support(event: GameEvent, avatar: Node3D) -> void:
@@ -1093,7 +1161,8 @@ func _start_set() -> void:
 
 func _reset_round() -> void:
 	_round += 1
-	_clear_support_labels()
+	_clear_round_entities()
+	_clear_round_cues()
 	_clear_scan()
 	_pending_local_actions = 0
 	for id in _lobby.slots:

@@ -1,8 +1,8 @@
 # A · Online play & integration
-- Task — A3 complete based on scripted verification on codex/a3-prediction, PR #16. Merged main through 55825d1 including B3, D3 and the reviewed shove fix.
-- Presentation — 60 Hz simulation with render interpolation/current mouse aim, bounded owner replay and buffered remotes. Compact reliable skill cues.
-- Integration — Hotspot samples host zone overlap and replicates hold/contest/score. B3 support states use existing mannequins, team tints and visible cues; D3 sensitivity, reduced shake, captions and Effects routing work locally.
-- Checks — Godot 4.8 hotspot_party_smoke passed with four scripted ENet peers on UDP 17333. Checked scoring, contested clock, round reset, support actions and settings.
-- Delayed check — 130–150 ms simulated RTT passed on UDP 17331/17332, including charge after shove with #17. Solo camera had 22 updates within a physics tick at 144 Hz. A2 party regression passed.
-- Deferred by Ibrahim — four-person human Hotspot play and movement feel remain unverified. WAN testing is still deferred. C3 is paused.
-- Next — review PR #16. When human playtesting resumes, host with three joiners, pick support kits, contest and then clear the zone, use E and verify both HUDs and cues; try mouse sensitivity and reduced shake.
+- Task — A4 session lifecycle implemented on codex/a4-sessions from ea42e26. Production B4/D4 integration pending.
+- Changes — reconnect to the last host, host-exit notice, and capacity-checked late join reservations without pawns or input authority.
+- Round boundary — queued peers enter a fresh ready lobby after the round result. Active departures also reopen the lobby and clear round-owned entities, cues and prediction.
+- Check — Godot 4.8 session_smoke on UDP 17434 passed queue cancellation, admission, disconnect with an Area3D hazard fixture, rejoin, clean rematch and host exit.
+- Regression — A3 delayed prediction smoke passed on UDP 17435/17436. Solo camera advanced within physics ticks 21 times at 144 Hz.
+- Pending — connect B4 real hazards and final four kit events, verify D4 end cards/rematch, then tick A4. C paused; use existing visuals and readable cues. Human Hotspot and WAN remain deferred.
+- Next — review the draft and replace the hazard fixture with the merged production hazard for the focused disconnect/rematch check.
