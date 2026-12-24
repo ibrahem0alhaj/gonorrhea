@@ -22,4 +22,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **B12** · Build Ibrahim’s light movement, keyboard beam, Blink, team Ping, Full Bars and router EMP. Add the original hero model, portrait, Syrian Arabic lines, lobby kit viewer and practice target. Check the kit under delay with an ally and an enemy, then verify a signed Windows build.
 
+- [x] **B13** · Rework movement and Ibrahim’s weapon sounds, add footsteps on stone and wood, and tune the beam to 50 cells and 6.75 damage per hit. Check reload timing, movement, remote playback under delay and a signed Windows build.
+
 For a later task use a fresh branch such as `codex/b1-combat`. If the prior PR is still open, respond to feedback there before starting dependent work.

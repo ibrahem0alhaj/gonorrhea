@@ -319,23 +319,25 @@ func _crate(base: Vector3, width: float, height: float, yaw := 0.0) -> void:
 	var start := art.vertices.size()
 	var size := Vector3(width, height, width)
 	var center := base + Vector3.UP * height * .5
-	_solid(center, size, "", yaw)
+	_solid(center, size, "", yaw).add_to_group(&"timber")
 	art.crate(base, size)
 	art.turn(start, base, yaw)
 
 
 func _block(center: Vector3, size: Vector3, color: Color, finish: int, title := "") -> void:
-	_solid(center, size, title)
+	var body := _solid(center, size, title)
+	if finish == Finish.TIMBER:
+		body.add_to_group(&"timber")
 	art.box(center, size, color, finish)
 
 
-func _solid(center: Vector3, size: Vector3, title := "", yaw := 0.0) -> void:
+func _solid(center: Vector3, size: Vector3, title := "", yaw := 0.0) -> StaticBody3D:
 	var shape := BoxShape3D.new()
 	shape.size = size
-	_body(center, shape, title, yaw)
+	return _body(center, shape, title, yaw)
 
 
-func _body(center: Vector3, shape: Shape3D, title := "", yaw := 0.0) -> void:
+func _body(center: Vector3, shape: Shape3D, title := "", yaw := 0.0) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = GameContract.WORLD_LAYER
 	body.collision_mask = 0
@@ -348,6 +350,7 @@ func _body(center: Vector3, shape: Shape3D, title := "", yaw := 0.0) -> void:
 	$Geometry.add_child(body)
 	body.position = center
 	body.rotation.y = yaw
+	return body
 
 
 func _ramp(low: Vector3, high: Vector3, width: float, color: Color) -> void:
@@ -358,7 +361,9 @@ func _ramp(low: Vector3, high: Vector3, width: float, color: Color) -> void:
 	shape.margin = .001
 	shape.points = PackedVector3Array([-edge, edge, bottom - low - edge, bottom - low + edge,
 			high - low - edge, high - low + edge])
-	_body(low, shape)
+	var body := _body(low, shape)
+	if color == Art.PLANK:
+		body.add_to_group(&"timber")
 	art.quad(low - edge, low + edge, high + edge, high - edge, color, Finish.PAVING)
 	art.tri(low + edge, bottom + edge, high + edge, Art.STONE, Finish.STONE)
 	art.tri(low - edge, high - edge, bottom - edge, Art.STONE, Finish.STONE)

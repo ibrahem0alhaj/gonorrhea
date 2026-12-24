@@ -1,10 +1,10 @@
 extends RefCounted
 ## Host only. A ping follows one spawn, never another player who inherits its slot.
 const Pawn := preload("res://combat/pawn.gd")
-const CELLS := 24
+const CELLS := 50
 const BEAM_RANGE := 26.
 const CELL_TIME := .10
-const DAMAGE := 9.
+const DAMAGE := 6.75
 const RELOAD := 1.5
 const REACH := 20.
 const PING_COOLDOWN := 12.

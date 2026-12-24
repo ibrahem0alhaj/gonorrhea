@@ -4,6 +4,7 @@ signal closed
 
 const UI := preload("res://ui/match_theme.gd")
 const Symbol := preload("res://ui/symbols.gd")
+const Kit := preload("res://combat/ibrahim_kit.gd")
 const AVATAR := preload("res://cast/avatar.tscn")
 
 var _stage := Control.new()
@@ -86,7 +87,7 @@ func _build_display() -> void:
 	_actor.set_motion(0., true, 0.)
 	var state := PawnState.new()
 	state.kit = &"ibrahim"
-	state.ammo = 24
+	state.ammo = Kit.CELLS
 	state.cooldowns[&"battery"] = 100.
 	_actor.sync_router(state, false)
 	var canvas := TextureRect.new()
@@ -108,7 +109,7 @@ func _build_info() -> void:
 	UI.label(_stage, Rect2(661,37,408,40), "RECON    /    SYRIA", 22, UI.AQUA, true)
 	UI.label(_stage, Rect2(655,71,530,87), "IBRAHIM", 80, UI.PAPER, true)
 	UI.label(_stage, Rect2(664,158,545,34), "The IT Department     ·     Light movement     ·     100 HP", 20, UI.DIM)
-	_line(221, &"beam", "LMB", "PACKET LOSS", "Hold for a continuous Wi-Fi beam. Press R to reload.", "26 m")
+	_line(221, &"beam", "LMB", "PACKET LOSS", "Hold for a Wi-Fi beam. %d cells per charge. R to reload." % Kit.CELLS, "26 m")
 	_line(302, &"blink", "C", "LAG SPIKE", "Blink up to 5 m in your movement direction, even in midair.", "5 s")
 	_line(383, &"hotspot", "E", "PING", "Mark the nearest enemy within 20 m. Your team hears 3 pings.", "12 s")
 	_line(464, &"keyboard", "F", "KEYBOARD SLAP", "Hit for 24 damage and knock your opponent back.", "1.1 s")

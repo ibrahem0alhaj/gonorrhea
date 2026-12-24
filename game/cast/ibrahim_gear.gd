@@ -14,7 +14,7 @@ var _space: Node3D
 var _plug: Node3D
 var _cable: Node3D
 var _beam := false
-var _ammo := 24
+var _ammo := Kit.CELLS
 var _reload := 0.
 var _boot := 0.
 var _voltage := 0.
@@ -133,7 +133,7 @@ func sync(state: PawnState, live: bool) -> void:
 	_low = state.gait == PawnState.Gait.SLIDE
 	_sprint = state.gait == PawnState.Gait.SPRINT
 	_move = Vector2(state.velocity.x,state.velocity.z).length()
-	effects.sync(_beam,state.beam_end,_boot if live else 0.,_reload if live else 0.,_plug)
+	effects.sync(_beam, state.beam_end, _boot if live else 0., live, emitter)
 	if not live:
 		_fired = 0.
 		_slap = 0.
@@ -173,7 +173,9 @@ func animate(delta: float) -> void:
 		var lit := _charge >= (i+1)*33.3 or _voltage > .25
 		signal_bars[i].visible = lit or i==0
 		signal_bars[i].scale = Vector3.ONE * (1. + .08*sin(_time*19.)*_voltage)
-	var pull := sin(clampf(_reload/Kit.RELOAD,0.,1.)*PI)
+	# Release the latch, pull free, then snap the plug home with the second click.
+	var elapsed := Kit.RELOAD - _reload
+	var pull := smoothstep(.12, .52, elapsed) * (1. - smoothstep(1.04, 1.27, elapsed))
 	_plug.position.x = -.247 - pull*.136
 	_space.scale.x = maxf(.005,float(_ammo)/Kit.CELLS)
 	var stroke := int(_time*20.) if _beam or _boot>0. else -1

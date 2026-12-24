@@ -21,7 +21,7 @@
     "tip": "Ping before rounding a corner. Blink sideways to open a firing lane and keep the beam on target.",
     "test": "Check the three directional sounds from an allied position. The opponent should see a warning without private markers.",
     "movement": "Light · Lag Spike blinks up to 5 m on a 5 s cooldown.",
-    "weapon": "Packet Loss · 24 cells · 9 damage per 0.1 s · 26 m · 1.5 s reload.",
+    "weapon": "Packet Loss · 50 cells · 6.75 damage per 0.1 s · 26 m · 1.5 s reload.",
     "passive": "Full Bars",
     "ultimate": "Network Outage · 0.85 s windup · 18 m · 4 s of gadget disruption, slower fire and sustained-fire spread."
   },

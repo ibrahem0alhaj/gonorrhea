@@ -19,7 +19,7 @@ These are fictional roles and draft lines for a private game. One shared skeleto
 
 A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. Swept hair, beard, cyan visor, teal hoodie, keyboard and an eight-antenna router.
 
-**Packet Loss** · Hold left mouse to fire a 26 m beam. Each 0.1 s tick costs one cell and deals 9 damage. Press R to reseat the USB plug and reload all 24 cells in 1.5 s. F swings the keyboard for the shared 24 damage and 3 m shove.
+**Packet Loss** · Hold left mouse to fire a 26 m beam. Each 0.1 s tick costs one cell and deals 6.75 damage. Press R to reseat the USB plug and reload all 50 cells in 1.5 s. F swings the keyboard for the shared 24 damage and 3 m shove.
 
 **C · Lag Spike** · Blink up to 5 m, including in midair. Walls and bodies stop the blink. Recharge takes 5 s.
 
