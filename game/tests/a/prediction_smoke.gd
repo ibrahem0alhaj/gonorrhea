@@ -1,0 +1,218 @@
+extends SceneTree
+## Real ENet through a UDP relay with 65 ms one-way delay and deterministic jitter.
+const MAIN := preload("res://core/main.tscn")
+const Track := preload("res://net/motion_track.gd")
+const Phase := PeerSession.Phase
+const HOST_PORT := 17331
+const RELAY_PORT := 17332
+
+var failures := 0
+var relay := PacketPeerUDP.new()
+var queue: Array[Dictionary] = []
+var client_port := 0
+var packets := 0
+var worlds: Array[SubViewport] = []
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	Engine.max_fps = 144
+	process_frame.connect(_relay_packets)
+	var host := _world("Host")
+	var client := _world("Client")
+	_check(host.host(HOST_PORT) == OK and relay.bind(RELAY_PORT, "127.0.0.1") == OK, "UDP host and relay")
+	host.set_lobby_ready(true)
+	host.request_start()
+	_check(host.match_view.practice, "Solo practice")
+	await physics_frame
+	_place(host.local_pawn, Vector3(0, 0, -8))
+	await physics_frame
+	var start := host.local_pawn.global_position
+	host.set_local_input(Vector2.RIGHT, 0, 0)
+	var same_tick_motion := 0
+	var previous_tick := -1
+	var previous_x := host.play_camera.global_position.x
+	for frame in 38:
+		await process_frame
+		var tick := Engine.get_physics_frames()
+		host.present_local_camera(0, 0, false, 1.0 / 144.0)
+		var x := host.play_camera.global_position.x
+		if tick == previous_tick and x > previous_x + 0.001:
+			same_tick_motion += 1
+		previous_tick = tick
+		previous_x = x
+	_check(host.local_pawn.global_position.distance_to(start) > 1.0, "Solo moves at the expected cadence")
+	_check(same_tick_motion > 3, "Solo camera advances between 60 Hz physics ticks")
+	print("Solo presentation: %d rendered advances within the same physics tick" % same_tick_motion)
+	_check(ProjectSettings.get_setting("physics/common/physics_interpolation"), "Interpolation enabled")
+	host.present_local_camera(0.4, -0.2, true, 0.001)
+	var view := host.play_camera.global_basis
+	host.present_local_camera(0.6, -0.2, true, 0.001)
+	_check(view.z.distance_to(host.play_camera.global_basis.z) > 0.15 and host.play_camera.fov == 55.0,
+		"Render camera uses current aim between ticks")
+	_check(host.local_pawn.rotation.y == 0.0, "Render aim leaves the simulation transform alone")
+	host.request_lobby()
+	if not await _until(func(): return host.match_view.phase == Phase.LOBBY, "Return to lobby"):
+		await _finish()
+		return
+	_check(client.join("127.0.0.1", RELAY_PORT) == OK, "Client starts")
+	if not await _until(func(): return client.local_pawn != null, "Relay connects both peers"):
+		await _finish()
+		return
+	client.set_lobby_kit(&"meshari")
+	await _until(func(): return host.pawn_for_slot(1).read_state().kit == &"meshari", "Meshari assigned")
+	host.set_lobby_ready(true)
+	client.set_lobby_ready(true)
+	await _until(func(): return host.match_view.can_start, "Ready states synchronized")
+	host.request_start()
+	await _until(func(): return client.match_view.phase == Phase.LIVE, "Round live")
+	_place(host.local_pawn, Vector3(0, 0, -12))
+	_place(host.pawn_for_slot(1), Vector3(0, 0, -6))
+	host.set_local_input(Vector2.ZERO, 0, 0)
+	client.set_local_input(Vector2.ZERO, 0, 0)
+	await create_timer(0.45).timeout
+
+	var client_start := client.local_pawn.global_position
+	var host_start := host.pawn_for_slot(1).global_position
+	client.set_local_input(Vector2.RIGHT, 0, 0)
+	for tick in 3:
+		await physics_frame
+	_check(client.local_pawn.global_position.x - client_start.x > 0.15, "Client moves before command reaches server")
+	_check(absf(host.pawn_for_slot(1).global_position.x - host_start.x) < 0.05, "Server has not received early movement")
+	await create_timer(0.38).timeout
+	client.set_local_input(Vector2.ZERO, 0, 0)
+	await create_timer(0.45).timeout
+	_check(client.local_pawn.global_position.distance_to(host.pawn_for_slot(1).global_position) < 0.1,
+		"Prediction reconciles at rest")
+	var remote_visual := client.pawn_for_slot(0).get_node("VisualRoot") as Node3D
+	_check(remote_visual.top_level and client._tracks.has(1), "Remote visual runs on the snapshot buffer")
+	_check_interpolation()
+
+	_place(host.local_pawn, Vector3(0, 0, -12))
+	_place(host.pawn_for_slot(1), Vector3(0, 0, -6))
+	await create_timer(0.4).timeout
+	var dash_start := host.pawn_for_slot(1).global_position
+	client.set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.DASH)
+	await _until(func(): return host.pawn_for_slot(1).read_state().cooldowns.get(&"dash", 0.0) > 0.0, "Host accepts dash")
+	await create_timer(0.6).timeout
+	var dash_end := host.pawn_for_slot(1).global_position
+	_check(absf(dash_end.distance_to(dash_start) - 4.0) < 0.15, "Authoritative dash travels once")
+	_check(client.local_pawn.global_position.distance_to(dash_end) < 0.1, "Predicted dash converges")
+
+	_place(host.pawn_for_slot(1), Vector3(0, 0, -7))
+	_place(host.local_pawn, Vector3(0, 0, -14))
+	await create_timer(0.4).timeout
+	await physics_frame
+	var victim := host.pawn_for_slot(1)
+	var shove_start := victim.global_position
+	victim.apply_shove(Vector3.RIGHT)
+	var client_max := 0.0
+	for tick in 45:
+		await physics_frame
+		client_max = maxf(client_max, client.local_pawn.global_position.x - shove_start.x)
+	_check(absf(victim.global_position.x - shove_start.x - 3.0) < 0.15, "Host applies one 3 m shove")
+	_check(client_max <= 3.2 and client.local_pawn.global_position.distance_to(victim.global_position) < 0.1,
+		"Delayed shove never stacks on the owner")
+
+	_check(victim.read_state().cooldowns.get(&"shove_active", 0.0) == 0.0, "Merged fix clears the shove timer")
+	_place(host.local_pawn, Vector3(0, 0, -12))
+	_place(host.pawn_for_slot(1), Vector3(0, 0, -7))
+	await create_timer(0.4).timeout
+	var hits: Array[GameEvent] = []
+	host._combat.action_event.connect(func(event: GameEvent):
+		if event.kind == &"hit":
+			hits.append(event))
+	client.set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.SKILL)
+	await _until(func(): return client.local_pawn.get_node_or_null("VisualRoot/Avatar/Cues/charge_tell") != null,
+		"Delayed owner receives the compact charge tell")
+	await _until(func(): return host.local_pawn.read_state().hp == 74.0, "Server resolves charge hit")
+	await create_timer(0.6).timeout
+	_check(hits.size() == 1 and client.pawn_for_slot(0).read_state().hp == 74.0, "Charge damage applies once across peers")
+	_check(client.local_pawn.global_position.distance_to(host.pawn_for_slot(1).global_position) < 0.1, "Charge ends at same position")
+	_check(packets > 50, "Real ENet traffic passed through delay relay")
+	await _finish()
+
+
+func _check_interpolation() -> void:
+	var track := Track.new()
+	track.push(10, Vector3.ZERO, deg_to_rad(179), true)
+	track.push(13, Vector3(3, 0, 0), deg_to_rad(-179), false)
+	var sampled := false
+	for frame in 30:
+		var pose := track.advance(1.0 / 144.0)
+		if pose.origin.x > 0.0 and pose.origin.x < 3.0:
+			sampled = true
+			_check(pose.basis.z.z < -0.98, "Remote yaw follows the short arc")
+	_check(sampled, "Remote renders intermediate positions at 144 Hz")
+	_check(is_equal_approx(track.advance(0.2).origin.x, 3.0), "Remote holds newest pose during a gap")
+	track.push(30, Vector3(7, 0, 0), 0.0, true)
+	_check(is_equal_approx(track.advance(0).origin.x, 7.0), "Teleports reset the visual buffer")
+
+
+func _relay_packets() -> void:
+	var now := Time.get_ticks_msec()
+	while relay.get_available_packet_count() > 0:
+		var packet := relay.get_packet()
+		var source := relay.get_packet_port()
+		if source != HOST_PORT:
+			client_port = source
+		packets += 1
+		queue.append({"time": now + 65 + (packets % 3) * 5, "data": packet,
+			"port": client_port if source == HOST_PORT else HOST_PORT})
+	while not queue.is_empty() and queue[0].time <= now:
+		var message := queue.pop_front() as Dictionary
+		if message.port > 0:
+			relay.set_dest_address("127.0.0.1", message.port)
+			relay.put_packet(message.data)
+
+
+func _place(pawn: PeerSession.PawnController, position: Vector3) -> void:
+	var state := pawn.read_state()
+	state.position = position
+	state.velocity = Vector3.ZERO
+	state.yaw = 0.0
+	pawn.apply_state(state)
+	pawn.reset_physics_interpolation()
+
+
+func _world(label: String) -> PeerSession:
+	var viewport := SubViewport.new()
+	viewport.name = label
+	viewport.own_world_3d = true
+	root.add_child(viewport)
+	set_multiplayer(MultiplayerAPI.create_default_interface(), viewport.get_path())
+	var main := MAIN.instantiate()
+	viewport.add_child(main)
+	main.set_physics_process(false)
+	worlds.append(viewport)
+	return main.get_node("Session")
+
+
+func _until(condition: Callable, message: String) -> bool:
+	for tick in 480:
+		if condition.call():
+			return true
+		await physics_frame
+	_check(false, message)
+	return false
+
+
+func _check(passed: bool, message: String) -> void:
+	if not passed:
+		failures += 1
+		push_error(message)
+
+
+func _finish() -> void:
+	process_frame.disconnect(_relay_packets)
+	relay.close()
+	for viewport in worlds:
+		viewport.get_node("Main/Session").leave()
+		viewport.queue_free()
+	await process_frame
+	await process_frame
+	print("A3 prediction smoke %s (%d relayed datagrams)" % ["passed" if failures == 0 else "failed", packets])
+	quit(failures)

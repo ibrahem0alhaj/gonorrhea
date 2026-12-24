@@ -2,6 +2,8 @@ extends Node3D
 
 const Phase = PeerSession.Phase
 const TEAM_NAMES := ["Blue", "Orange"]
+const SKILL_KITS := [&"ibrahim", &"meshari", &"akeel", &"omar", &"muath", &"weezly"]
+const OBJECTIVE_LABELS := ["Empty", "Blue holds", "Orange holds", "Contested"]
 
 const ACTION_BINDINGS := {
 	&"jump": InputFrame.Action.JUMP,
@@ -29,6 +31,8 @@ var _shown_phase := PeerSession.Phase.LOBBY
 
 
 func _ready() -> void:
+	get_tree().node_added.connect(_route_audio)
+	shell.settings.visibility_changed.connect(_settings_visibility)
 	var lobby = shell.party_lobby
 	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
 	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
@@ -77,10 +81,10 @@ func _render() -> void:
 		if phase in [Phase.LOBBY, Phase.ROUND_END, Phase.SET_END]:
 			_capture_mouse(false)
 		elif _shown_phase != Phase.COUNTDOWN:
-			session.local_pawn.camera.make_current()
+			session.activate_play_camera(session.local_pawn.rotation.y, 0.0)
 			_yaw = session.local_pawn.rotation.y
 			_pitch = 0.0
-			_capture_mouse(true)
+			_capture_mouse(not shell.settings.visible)
 	_shown_phase = phase
 	var ffa: bool = view.mode == &"left_on_read"
 	if view.repick:
@@ -129,8 +133,18 @@ func _render_match(view: Dictionary, local: PawnState, ffa: bool) -> void:
 		rows.append("  |  ".join(labels.slice(offset, offset + 3)))
 	rows.append("You are Player %d · Ammo %d%s" % [local.slot + 1, local.ammo,
 		" (reloading)" if local.cooldowns.get(&"reload", 0.0) > 0.0 else ""])
+	if view.mode == &"hotspot" and view.phase == Phase.LIVE and not view.practice:
+		var objective: Vector2 = view.objective
+		var label: String = OBJECTIVE_LABELS[int(objective.x)]
+		if int(objective.x) == 3:
+			label += " · %.1fs" % objective.y
+		rows.append("Wi-Fi · " + label)
+	if local.shield > 0.0:
+		rows.append("Shield %d HP" % ceili(local.shield))
+	if local.cooldowns.get(&"sole_mate", 0.0) > 0.0:
+		rows.append("Speed boost %.1fs" % local.cooldowns.sole_mate)
 	var skill := float(local.cooldowns.get(&"skill", 0.0))
-	if local.kit in [&"ibrahim", &"meshari"]:
+	if local.kit in SKILL_KITS:
 		rows.append("Skill ready" if skill <= 0.0 else "Skill %.1fs" % skill)
 	_return_button.visible = session.is_host() and (view.practice or view.phase == Phase.SET_END) and not reticle.visible
 	shell.render_match(headline, score_text, "\n".join(rows), view.phase == Phase.SET_END)
@@ -195,6 +209,22 @@ func _capture_mouse(enabled: bool) -> void:
 	_return_button.visible = session.match_view.get("practice", false) and not enabled
 
 
+func _settings_visibility() -> void:
+	if shell.settings.visible:
+		_capture_mouse(false)
+
+
+func _route_audio(node: Node) -> void:
+	if node is AudioStreamPlayer3D and is_ancestor_of(node):
+		node.bus = &"Effects"
+
+
+func _apply_mouse_look(relative: Vector2) -> void:
+	var sensitivity: float = shell.settings.sensitivity
+	_yaw = wrapf(_yaw - relative.x * sensitivity, -PI, PI)
+	_pitch = clampf(_pitch - relative.y * sensitivity, -PeerSession.PITCH_LIMIT, PeerSession.PITCH_LIMIT)
+
+
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"menu") and session.local_pawn:
 		_capture_mouse(false)
@@ -207,12 +237,11 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if session.local_pawn and event is InputEventMouseButton and event.pressed \
+	if session.local_pawn and not shell.settings.visible and event is InputEventMouseButton and event.pressed \
 			and session.match_view.get("phase") in [PeerSession.Phase.COUNTDOWN, PeerSession.Phase.LIVE]:
 		_capture_mouse(true)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_yaw = wrapf(_yaw - event.relative.x * 0.0025, -PI, PI)
-		_pitch = clampf(_pitch - event.relative.y * 0.0025, -PeerSession.PITCH_LIMIT, PeerSession.PITCH_LIMIT)
+		_apply_mouse_look(event.screen_relative)
 
 
 func _physics_process(_delta: float) -> void:
@@ -228,3 +257,7 @@ func _physics_process(_delta: float) -> void:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
 	session.set_local_input(move, _yaw, _pitch, pressed, aiming)
+
+func _process(delta: float) -> void:
+	var aiming := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")
+	session.present_local_camera(_yaw, _pitch, aiming, delta, shell.settings.reduced_shake)
