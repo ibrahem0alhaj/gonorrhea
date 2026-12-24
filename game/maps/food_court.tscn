@@ -301,20 +301,20 @@ shape = SubResource("Shape_EastCart")
 position = Vector3(-19.5, 0, -6)
 rotation_degrees = Vector3(0, -90, 0)
 
+[node name="Start5" type="Marker3D" parent="Spawns/Team0"]
+position = Vector3(-19.5, 0, 6)
+rotation_degrees = Vector3(0, -90, 0)
+
 [node name="Start2" type="Marker3D" parent="Spawns/Team0"]
 position = Vector3(-19.5, 0, -3)
 rotation_degrees = Vector3(0, -90, 0)
 
+[node name="Start4" type="Marker3D" parent="Spawns/Team0"]
+position = Vector3(-19.5, 0, 4.25)
+rotation_degrees = Vector3(0, -90, 0)
+
 [node name="Start3" type="Marker3D" parent="Spawns/Team0"]
 position = Vector3(-19.5, 0, 0)
-rotation_degrees = Vector3(0, -90, 0)
-
-[node name="Start4" type="Marker3D" parent="Spawns/Team0"]
-position = Vector3(-19.5, 0, 3)
-rotation_degrees = Vector3(0, -90, 0)
-
-[node name="Start5" type="Marker3D" parent="Spawns/Team0"]
-position = Vector3(-19.5, 0, 6)
 rotation_degrees = Vector3(0, -90, 0)
 
 [node name="Team1" type="Node3D" parent="Spawns"]
@@ -323,20 +323,20 @@ rotation_degrees = Vector3(0, -90, 0)
 position = Vector3(19.5, 0, -6)
 rotation_degrees = Vector3(0, 90, 0)
 
+[node name="Start5" type="Marker3D" parent="Spawns/Team1"]
+position = Vector3(19.5, 0, 6)
+rotation_degrees = Vector3(0, 90, 0)
+
 [node name="Start2" type="Marker3D" parent="Spawns/Team1"]
 position = Vector3(19.5, 0, -3)
 rotation_degrees = Vector3(0, 90, 0)
 
+[node name="Start4" type="Marker3D" parent="Spawns/Team1"]
+position = Vector3(19.5, 0, 4.25)
+rotation_degrees = Vector3(0, 90, 0)
+
 [node name="Start3" type="Marker3D" parent="Spawns/Team1"]
 position = Vector3(19.5, 0, 0)
-rotation_degrees = Vector3(0, 90, 0)
-
-[node name="Start4" type="Marker3D" parent="Spawns/Team1"]
-position = Vector3(19.5, 0, 3)
-rotation_degrees = Vector3(0, 90, 0)
-
-[node name="Start5" type="Marker3D" parent="Spawns/Team1"]
-position = Vector3(19.5, 0, 6)
 rotation_degrees = Vector3(0, 90, 0)
 
 [node name="FFA" type="Node3D" parent="Spawns"]

@@ -45,6 +45,9 @@ func _run() -> void:
 		check(not ray(marker.position + Vector3.UP * 1.5, Vector3.UP * 1.5).is_empty(), "Team spawn screened from central point")
 	print("Verified all 22 spawn positions, 25 opposite team LOS pairs and all team-to-center LOS")
 
+	_check_spawn_flow(west)
+	_check_spawn_flow(east)
+
 	# Sweep a 3 m diameter capsule along both exit routes from every team start.
 	var corridor := CapsuleShape3D.new()
 	corridor.radius = 1.5
@@ -142,3 +145,24 @@ func route_clear(shape: CapsuleShape3D, points: Array) -> bool:
 		if not clear_shape(shape, points[index] + lift) or space.cast_motion(query)[0] < 0.999:
 			return false
 	return clear_shape(shape, points.back() + lift)
+
+
+# A allocates the first N marker children. Model departures along the verified
+# centerlines to the edge of the objective at the pawn's 7 m/s base speed.
+func _check_spawn_flow(bank: Array[Node]) -> void:
+	var north := 0
+	var south := 0
+	var times := PackedFloat32Array()
+	for marker in bank:
+		var pos: Vector3 = marker.position
+		var north_distance := absf(pos.z + 10.5) + absf(pos.x) + 10.5 - 4.0
+		var south_distance := absf(pos.z - 14.0) + absf(pos.x) + 14.0 - 4.0
+		if north_distance <= south_distance:
+			north += 1
+		else:
+			south += 1
+		times.append(minf(north_distance, south_distance) / pawn.MOVE_SPEED)
+		print("%s prefix %d: north %d, south %d" % [marker.get_parent().name, north + south, north, south])
+		check(absi(north - south) <= 1, "Spawn prefix should distribute shorter approaches across both exits")
+	times.sort()
+	print("Modeled zone arrival %0.2f–%0.2fs (no acceleration, dash, combat or pawn traffic)" % [times[0], times[-1]])
