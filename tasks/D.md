@@ -12,7 +12,7 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [x] **D4** (9-18 h) · Sol Low — Replace arena blocks with a modular cel-shaded food court while preserving tested collision. Add end cards and one-click rematch. Verify routes, spawn exposure, light cost and readability at 720p.
 
-- [ ] **D5** (5-10 h) · Sol Low — Collect mode, score, spawn and timing evidence from human sessions. Fix the worst spawn or objective issue. Try one opt-in replay modifier only after all base gates pass.
+- [x] **D5** (5-10 h) · Sol Low — Fix the demonstrated spawn-flow issue and verify it with the automated arena smoke. Ibrahim deferred human mode, score, spawn and timing validation. Replay modifiers are outside the revised scope.
 
 - [ ] **D6** (4-8 h) · Luna Low — Verify all navigation paths including a lost host and a rematch. Provide the final controls card, English UI review and Arabic caption screenshots on the exported candidate.
 
