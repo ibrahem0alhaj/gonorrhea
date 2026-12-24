@@ -1,0 +1,126 @@
+extends RefCounted
+## Authoritative lobby model for the party fixture and future session adapter.
+
+const RECEIPTS := &"receipts"
+const LEFT_ON_READ := &"left_on_read"
+
+var mode: StringName = RECEIPTS
+var players: Dictionary[int, Dictionary] = {}
+var uneven_confirmed := false
+
+
+func add_player(slot: int, display_name: String) -> bool:
+	if slot < 0 or slot >= GameContract.MAX_PLAYERS or players.has(slot):
+		return false
+	players[slot] = {"name": display_name, "kit": &"", "ready": false, "team": -1, "rotate": false}
+	_reset_lineup()
+	return true
+
+
+func remove_player(slot: int) -> bool:
+	if not players.erase(slot):
+		return false
+	_reset_lineup()
+	return true
+
+
+func set_mode(choice: StringName) -> bool:
+	if choice not in [RECEIPTS, LEFT_ON_READ]:
+		return false
+	if mode != choice:
+		mode = choice
+		_reset_lineup()
+	return true
+
+
+func _reset_lineup() -> void:
+	uneven_confirmed = false
+	var slots := players.keys()
+	slots.sort()
+	for index in slots.size():
+		var row := players[slots[index]]
+		row.team = index % 2 if mode == RECEIPTS else GameContract.TEAM_FFA
+		row.ready = false
+		row.rotate = false
+
+
+func needs_confirmation() -> bool:
+	return mode == RECEIPTS and players.size() > 1 and players.size() % 2 == 1
+
+
+func confirm_uneven(confirmed: bool) -> void:
+	uneven_confirmed = needs_confirmation() and confirmed
+
+
+func set_rotation_consent(slot: int, consent: bool) -> bool:
+	if not players.has(slot) or not needs_confirmation():
+		return false
+	players[slot].rotate = consent
+	return true
+
+
+func rotate_extra() -> bool:
+	if not needs_confirmation() or not uneven_confirmed:
+		return false
+	for row in players.values():
+		if not row.rotate:
+			return false
+	return true
+
+
+func swap_teams(first: int, second: int) -> bool:
+	if mode != RECEIPTS or not players.has(first) or not players.has(second):
+		return false
+	if players[first].team == players[second].team:
+		return false
+	var team: int = players[first].team
+	players[first].team = players[second].team
+	players[second].team = team
+	for row in players.values():
+		row.ready = false
+	return true
+
+
+func pick(slot: int, kit: StringName) -> bool:
+	if not players.has(slot) or kit not in GameContract.KIT_IDS:
+		return false
+	for other in players:
+		if other != slot and players[other].kit == kit:
+			return false
+	if players[slot].kit != kit:
+		players[slot].kit = kit
+		players[slot].ready = false
+	return true
+
+
+func set_ready(slot: int, ready: bool) -> bool:
+	if not players.has(slot) or (ready and players[slot].kit == &""):
+		return false
+	players[slot].ready = ready
+	return true
+
+
+func can_start() -> bool:
+	if players.is_empty() or (needs_confirmation() and not uneven_confirmed):
+		return false
+	for row in players.values():
+		if not row.ready:
+			return false
+	return true
+
+
+func teams() -> Dictionary[int, int]:
+	var result: Dictionary[int, int] = {}
+	for slot in players:
+		result[slot] = players[slot].team
+	return result
+
+
+func view() -> Dictionary:
+	return {
+		"players": players.duplicate(true),
+		"mode": mode,
+		"needs_confirmation": needs_confirmation(),
+		"uneven_confirmed": uneven_confirmed,
+		"can_start": can_start(),
+	}

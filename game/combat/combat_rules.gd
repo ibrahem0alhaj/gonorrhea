@@ -1,9 +1,16 @@
 extends Node
 ## A drives this node on the host, after stepping each registered pawn.
 
+## Public skill events use kind "skill" and value {kit, phase}. Meshari also
+## carries direction, duration on windup/rush, and reason on end.
 signal action_event(event: GameEvent)
+## Route exclusively to this slot, including a host-local caster. Never broadcast.
+## scan_marker uses target and fixed world position with value.duration seconds
+## from host_tick. scan_clear removes all current marks from this source.
+signal private_action_event(recipient_slot: int, event: GameEvent)
 
 const Pawn := preload("res://combat/pawn.gd")
+const SignatureSkill := preload("res://combat/signature_skill.gd")
 const MAGAZINE := 18
 const MAX_HP := 100.0
 const FIRE_DAMAGE := 20.0
@@ -18,19 +25,26 @@ const MELEE_COOLDOWN := 1.1
 const MELEE_RECOVERY := 0.25
 const MUZZLE_OFFSET := Vector3(0.23, 1.35, -0.20)
 const TARGET_HEIGHT := Vector3(0, 0.9, 0)
-const ACTIONS := InputFrame.Action.FIRE | InputFrame.Action.RELOAD | InputFrame.Action.MELEE
+const ACTIONS := InputFrame.Action.FIRE | InputFrame.Action.RELOAD | InputFrame.Action.MELEE | InputFrame.Action.SKILL
 const TRACE_MASK := GameContract.WORLD_LAYER | GameContract.PAWN_LAYER
 const TIMERS: Array[StringName] = [&"fire", &"reload", &"melee", &"melee_windup", &"melee_recovery"]
 
 
 class Combatant:
 	var pawn: Pawn
+	var skill := SignatureSkill.new()
 	var last_action_sequence := -1
 	var pending_actions := 0
 
 
+class RoutedEvent:
+	var event: GameEvent
+	var recipient_slot: int
+	var recipient: Combatant
+
+
 var _combatants: Dictionary[int, Combatant] = {}
-var _events: Array[GameEvent] = []
+var _events: Array[RoutedEvent] = []
 var _last_tick := -1
 var _next_event_id := 1
 
@@ -51,6 +65,8 @@ func register_pawn(pawn: Pawn) -> bool:
 		pawn._state.cooldowns.erase(timer)
 	pawn._state.cooldowns.erase(&"shove_active")
 	pawn._state.cooldowns.erase(&"shove_immunity")
+	pawn._state.cooldowns.erase(&"charge_windup")
+	pawn._state.cooldowns.erase(&"charge_active")
 	return true
 
 
@@ -59,6 +75,7 @@ func unregister_pawn(slot: int) -> void:
 		return
 	var pawn := _combatants[slot].pawn
 	if is_instance_valid(pawn):
+		_combatants[slot].skill.cancel(self, pawn)
 		pawn.host_combat = false
 	_combatants.erase(slot)
 
@@ -87,9 +104,13 @@ func step(host_tick: int, delta: float) -> void:
 			_combatants.erase(slot)
 			continue
 		_advance(combatant, delta)
-	for event in _events:
-		action_event.emit(event)
-	_events.clear()
+	var events := _events
+	_events = []
+	for routed in events:
+		if routed.recipient_slot < 0:
+			action_event.emit(routed.event)
+		elif routed.recipient != null and _combatants.get(routed.recipient_slot) == routed.recipient:
+			private_action_event.emit(routed.recipient_slot, routed.event)
 
 
 func _advance(combatant: Combatant, delta: float) -> void:
@@ -97,6 +118,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	var state := pawn._state
 	var pressed := combatant.pending_actions
 	combatant.pending_actions = 0
+	var skill_busy := combatant.skill.step(self, pawn, delta)
 	if state.hp <= 0.0:
 		return
 	var timers := state.cooldowns
@@ -110,7 +132,9 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	if was_winding_up and timers[&"melee_windup"] == 0.0:
 		timers[&"melee_recovery"] = MELEE_RECOVERY
 		_resolve_melee(pawn)
-	if timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
+	if skill_busy or timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
+		return
+	if pressed & InputFrame.Action.SKILL and combatant.skill.cast(self, pawn):
 		return
 	if pressed & InputFrame.Action.MELEE and timers[&"melee"] == 0.0:
 		timers[&"melee"] = MELEE_COOLDOWN
@@ -183,6 +207,7 @@ func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3) -> vo
 	target._state.hp = maxf(0.0, target._state.hp - amount)
 	_record(&"hit", source, position, target._state.slot, amount)
 	if target._state.hp == 0.0:
+		_combatants[target._state.slot].skill.cancel(self, target)
 		_record(&"ko", source, position, target._state.slot)
 
 
@@ -192,7 +217,8 @@ func _trace(pawn: Pawn, origin: Vector3, end: Vector3) -> Dictionary:
 	return pawn.get_world_3d().direct_space_state.intersect_ray(query)
 
 
-func _record(kind: StringName, pawn: Pawn, position: Vector3, target: int = -1, value: Variant = null) -> void:
+func _record(kind: StringName, pawn: Pawn, position: Vector3, target: int = -1,
+		value: Variant = null, recipient_slot: int = -1) -> void:
 	var event := GameEvent.new()
 	event.event_id = _next_event_id
 	_next_event_id += 1
@@ -202,4 +228,9 @@ func _record(kind: StringName, pawn: Pawn, position: Vector3, target: int = -1, 
 	event.target = target
 	event.position = position
 	event.value = value
-	_events.append(event)
+	var routed := RoutedEvent.new()
+	routed.event = event
+	routed.recipient_slot = recipient_slot
+	if recipient_slot >= 0:
+		routed.recipient = _combatants.get(recipient_slot)
+	_events.append(routed)

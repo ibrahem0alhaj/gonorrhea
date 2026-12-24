@@ -13,6 +13,7 @@ const HIP_FOV := 75.0
 const AIM_FOV := 55.0
 const SHOVE_DURATION := 0.2
 const SHOVE_DISTANCE := 3.0
+const MAX_SHOVE_DISTANCE := 5.0
 const SHOVE_IMMUNITY := 0.65
 
 @onready var camera_pivot: Node3D = $CameraPivot
@@ -27,7 +28,6 @@ var _camera_fraction := 1.0
 var _camera_shape := SphereShape3D.new()
 var _state := PawnState.new()
 var _dash_direction := Vector3.ZERO
-var _shove_direction := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -52,13 +52,16 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	var pressed := input_frame.pressed
 	var direction := Vector3(input_frame.move.x, 0.0, input_frame.move.y).limit_length()
 	direction = direction.rotated(Vector3.UP, rotation.y)
-	if _state.hp <= 0.0:
+	var charging: bool = _state.cooldowns.get(&"charge_windup", 0.0) > 0.0 or _state.cooldowns.get(&"charge_active", 0.0) > 0.0
+	if _state.hp <= 0.0 or charging:
 		pressed &= InputFrame.Action.SHOULDER
 		direction = Vector3.ZERO
 
 	var cooldown := maxf(0.0, _state.cooldowns.get(&"dash", 0.0) - delta)
 	var active := float(_state.cooldowns.get(&"dash_active", 0.0))
 	var shove := float(_state.cooldowns.get(&"shove_active", 0.0))
+	var shove_velocity := Vector3.ZERO
+	var was_shoved := shove > 0.00001
 	if pressed & InputFrame.Action.DASH and cooldown <= 0.0 and shove <= 0.0:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
 		active = DASH_DURATION
@@ -70,13 +73,15 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 
 	var horizontal := direction * MOVE_SPEED
-	if shove > 0.00001:
-		# Average the linear deceleration over this tick to cover 3 m on open floor.
+	if was_shoved:
+		# Integrate the falling speed over this tick, then retain its end value
+		# in velocity so a snapshot preserves the remaining impulse.
 		var elapsed := minf(shove, delta)
-		var distance := 2.0 * SHOVE_DISTANCE * elapsed * (shove - elapsed * 0.5) / (SHOVE_DURATION * SHOVE_DURATION)
-		horizontal = _shove_direction * (distance / delta)
+		var start_velocity := Vector3(velocity.x, 0.0, velocity.z)
+		shove_velocity = start_velocity * ((shove - elapsed) / shove)
+		horizontal = (start_velocity + shove_velocity) * (0.5 * elapsed / delta)
 		shove -= elapsed
-	elif active > 0.00001 and _state.hp > 0.0:
+	elif active > 0.00001 and _state.hp > 0.0 and not charging:
 		horizontal = _dash_direction * DASH_SPEED
 		active = maxf(0.0, active - delta)
 	velocity.x = horizontal.x
@@ -85,6 +90,9 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	if is_on_wall():
 		active = 0.0
 		shove = 0.0
+	if was_shoved and not is_on_wall():
+		velocity.x = shove_velocity.x
+		velocity.z = shove_velocity.z
 	_state.cooldowns[&"dash"] = cooldown
 	_state.cooldowns[&"dash_active"] = active
 	if host_combat or _state.cooldowns.has(&"shove_immunity"):
@@ -97,16 +105,22 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		_update_camera(delta)
 
 
-func apply_shove(direction: Vector3) -> void:
+func apply_shove(direction: Vector3, distance: float = SHOVE_DISTANCE) -> void:
 	if _state.cooldowns.get(&"shove_immunity", 0.0) > 0.0:
 		return
-	_shove_direction = Vector3(direction.x, 0.0, direction.z).normalized()
-	var initial_velocity := _shove_direction * (2.0 * SHOVE_DISTANCE / SHOVE_DURATION)
+	var horizontal := Vector3(direction.x, 0.0, direction.z).normalized()
+	var initial_velocity := horizontal * (2.0 * clampf(distance, 0.0, MAX_SHOVE_DISTANCE) / SHOVE_DURATION)
 	velocity.x = initial_velocity.x
 	velocity.z = initial_velocity.z
 	_state.cooldowns[&"shove_active"] = SHOVE_DURATION
 	_state.cooldowns[&"shove_immunity"] = SHOVE_IMMUNITY
 	_state.cooldowns[&"dash_active"] = 0.0
+
+
+func sweep_charge(direction: Vector3, distance: float) -> KinematicCollision3D:
+	var collision := move_and_collide(direction * distance)
+	_update_camera(0.0)
+	return collision
 
 
 func _update_camera(delta: float) -> void:
@@ -136,7 +150,6 @@ func apply_state(state: PawnState) -> void:
 	_state.ammo = state.ammo
 	_state.cooldowns = state.cooldowns.duplicate()
 	_dash_direction = Vector3(velocity.x, 0.0, velocity.z).normalized()
-	_shove_direction = _dash_direction
 
 
 func read_state() -> PawnState:
