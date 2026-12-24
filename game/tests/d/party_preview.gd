@@ -13,6 +13,7 @@ var lobby := Lobby.new()
 var rules: Rules
 var local_slot := 0
 var target_hits := 0
+var zone_slots: Array[int] = []
 var _tokens: Dictionary[int, Label3D] = {}
 var _events: Array[GameEvent] = []
 var _tick := 0
@@ -40,6 +41,12 @@ func _ready() -> void:
 	%Skip.pressed.connect(func(): step_match(rules.seconds_left))
 	%HitTarget.pressed.connect(func(): target_hits += 1)
 	%ResetPractice.pressed.connect(func(): rules.reset_practice())
+	%Zone.add_item("Zone empty", 0)
+	%Zone.add_item("Blue in zone", 1)
+	%Zone.add_item("Orange in zone", 2)
+	%Zone.add_item("Both in zone", 3)
+	%Zone.item_selected.connect(_select_zone)
+	%CaptionSample.pressed.connect(func(): shell.show_caption("Hotspot — الشبكة تحت السيطرة (Blue)"))
 	_set_player_count(int(%Count.value))
 
 
@@ -129,6 +136,7 @@ func _leave() -> void:
 	rules = null
 	_events.clear()
 	_shown_phase = -1
+	$FoodCourt/Hotspot.set_objective_state(0, 0.0)
 	for token in _tokens.values():
 		token.hide()
 	_render_lobby()
@@ -155,12 +163,15 @@ func _render_lobby() -> void:
 
 func _repick_title() -> String:
 	var outcome := "Round tied" if rules.winner < 0 else "%s wins round" % _name(rules.winner)
-	var next_round := "Sudden death" if rules.mode == Rules.RECEIPTS and rules.round_number == 3 else "Next round"
+	var next_round := "Sudden death" if rules.mode != Rules.LEFT_ON_READ and rules.round_number == 3 else "Next round"
 	return "%s • Repick • %s in %ds" % [outcome, next_round, ceili(rules.seconds_left)]
 
 
 func _reset_tokens() -> void:
 	target_hits = 0
+	zone_slots.clear()
+	%Zone.select(0)
+	$FoodCourt/Hotspot.set_objective_state(0, 0.0)
 	var bank_sizes := {}
 	for slot in rules.round_teams:
 		var bank: int = rules.bank_for_slot(slot)
@@ -192,7 +203,7 @@ func _refresh_targets() -> void:
 	for slot in rules.round_teams:
 		if slot == local_slot:
 			continue
-		if rules.mode == Rules.RECEIPTS and rules.round_teams[slot] == rules.round_teams[local_slot]:
+		if rules.mode != Rules.LEFT_ON_READ and rules.round_teams[slot] == rules.round_teams[local_slot]:
 			continue
 		target.add_item(lobby.players[slot].name, slot)
 	%KO.disabled = target.item_count == 0
@@ -208,6 +219,13 @@ func _queue_selected_ko(trade: bool) -> void:
 	_add_ko(local_slot, victim)
 	if trade:
 		_add_ko(victim, local_slot)
+
+
+func _select_zone(mask: int) -> void:
+	zone_slots.clear()
+	for slot in rules.round_teams:
+		if mask & (1 << rules.round_teams[slot]):
+			zone_slots.append(slot)
 
 
 func _add_ko(source: int, victim: int) -> void:
@@ -229,7 +247,8 @@ func _physics_process(delta: float) -> void:
 func step_match(delta: float) -> void:
 	_tick += 1
 	var scored := not _events.is_empty()
-	rules.advance(_tick, delta, _events)
+	rules.advance(_tick, delta, _events, zone_slots)
+	$FoodCourt/Hotspot.set_objective_state(rules.hotspot_mask, rules.hotspot_contested_seconds)
 	_events.clear()
 	for slot in _tokens:
 		_tokens[slot].visible = rules.round_teams.has(slot) and rules.alive[slot]
@@ -250,6 +269,7 @@ func _show_phase() -> void:
 		return
 	%Setup.hide()
 	%Combat.visible = not rules.is_practice()
+	%Zone.visible = rules.mode == Rules.HOTSPOT and rules.phase == Rules.Phase.LIVE
 	%KO.visible = rules.phase == Rules.Phase.LIVE
 	%Trade.visible = rules.phase == Rules.Phase.LIVE
 	target.visible = rules.phase == Rules.Phase.LIVE
@@ -273,9 +293,11 @@ func _render_match() -> void:
 			line = "Starts in %ds" % ceili(rules.seconds_left)
 		elif rules.phase == Rules.Phase.LIVE:
 			line = "%ds left" % ceili(rules.seconds_left)
+			if rules.mode == Rules.HOTSPOT:
+				line += "   |   " + $FoodCourt/Hotspot/ObjectiveLabel.text
 		elif not rules.set_winners.is_empty():
 			line = _set_result()
-		if rules.mode == Rules.RECEIPTS:
+		if rules.mode != Rules.LEFT_ON_READ:
 			score = "Blue %d   —   %d Orange" % rules.scores
 		else:
 			score = "Your KOs  %d" % rules.scores[local_slot]

@@ -190,7 +190,12 @@ func _resolve_melee(pawn: Pawn) -> void:
 			closest = target
 			closest_distance = distance
 	if closest != null:
-		closest.apply_shove(closest.global_position - pawn.global_position)
+		var boosted := pawn._state.cooldowns.erase(&"sole_mate_kick")
+		closest.apply_shove(closest.global_position - pawn.global_position,
+				Pawn.MAX_SHOVE_DISTANCE if boosted else Pawn.SHOVE_DISTANCE)
+		if boosted:
+			_record(&"skill", pawn, closest.global_position, closest._state.slot,
+					{"kit": pawn._state.kit, "phase": &"kick"})
 		_damage(pawn, closest, MELEE_DAMAGE, closest.global_position + TARGET_HEIGHT)
 
 
@@ -204,11 +209,40 @@ func _is_enemy(source: Pawn, target: Pawn) -> bool:
 
 
 func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3) -> void:
-	target._state.hp = maxf(0.0, target._state.hp - amount)
+	_combatants[target._state.slot].skill.interrupt_meal(self, target)
+	var absorbed := minf(target._state.shield, amount)
+	target._state.shield -= absorbed
+	target._state.hp = maxf(0.0, target._state.hp - (amount - absorbed))
 	_record(&"hit", source, position, target._state.slot, amount)
 	if target._state.hp == 0.0:
 		_combatants[target._state.slot].skill.cancel(self, target)
 		_record(&"ko", source, position, target._state.slot)
+
+
+func _rescue_patient(source: Pawn, reach: float) -> Pawn:
+	var best := source
+	var best_missing := 0.0
+	var best_distance := INF
+	if source._state.team == GameContract.TEAM_FFA:
+		return best
+	var origin := source.global_position + TARGET_HEIGHT
+	for combatant: Combatant in _combatants.values():
+		var ally := combatant.pawn
+		if not is_instance_valid(ally) or ally == source or ally._state.team != source._state.team:
+			continue
+		var missing := MAX_HP - ally._state.hp
+		var distance := source.global_position.distance_squared_to(ally.global_position)
+		if ally._state.hp <= 0.0 or missing <= 0.0 or distance > reach * reach:
+			continue
+		if missing < best_missing or (missing == best_missing and distance > best_distance):
+			continue
+		if missing == best_missing and distance == best_distance and ally._state.slot > best._state.slot:
+			continue
+		if _trace(source, origin, ally.global_position + TARGET_HEIGHT).get("collider") == ally:
+			best = ally
+			best_missing = missing
+			best_distance = distance
+	return best
 
 
 func _trace(pawn: Pawn, origin: Vector3, end: Vector3) -> Dictionary:

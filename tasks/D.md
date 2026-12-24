@@ -8,7 +8,7 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [x] **D2** (10-18 h) · Sol Medium — Implement Receipts and Left on Read, including caps, draws and a three-round scoreboard. Build a ten-slot lobby, ready state and selection UI with locked-pick feedback. Test all 2–10 player counts, odd-team confirmation, scoring and simultaneous final KOs.
 
-- [ ] **D3** (8-16 h) · Sol Medium — Implement Hotspot with visible boundary, contested timer and accessible markers. Add settings for captions, independent volume controls, reduced shake and sensitivity. Verify a contested zone and a mixed-direction subtitle.
+- [x] **D3** (8-16 h) · Sol Medium — Implement Hotspot with visible boundary, contested timer and accessible markers. Add settings for captions, independent volume controls, reduced shake and sensitivity. Verify a contested zone and a mixed-direction subtitle.
 
 - [ ] **D4** (9-18 h) · Sol Low — Replace arena blocks with a modular cel-shaded food court while preserving tested collision. Add end cards and one-click rematch. Verify routes, spawn exposure, light cost and readability at 720p.
 
