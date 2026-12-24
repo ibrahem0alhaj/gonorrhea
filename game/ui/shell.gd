@@ -44,6 +44,11 @@ func render_match(status: String, score: String, players: String, can_rematch: b
 	%Score.text = score
 	%Players.text = players
 	%Rematch.visible = can_rematch
+	%Rematch.text = "Play again"
+	%Status.add_theme_font_size_override("font_size", 32 if can_rematch else 20)
+	%Score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	%Players.visible = not can_rematch
+	%MatchComplete.visible = can_rematch
 
 
 func _join() -> void:
