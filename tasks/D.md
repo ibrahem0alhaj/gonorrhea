@@ -10,7 +10,7 @@ Own game/maps/, game/modes/, game/ui/, source/maps/, source/ui/, game/tests/d/ p
 
 - [x] **D3** (8-16 h) · Sol Medium — Implement Hotspot with visible boundary, contested timer and accessible markers. Add settings for captions, independent volume controls, reduced shake and sensitivity. Verify a contested zone and a mixed-direction subtitle.
 
-- [ ] **D4** (9-18 h) · Sol Low — Replace arena blocks with a modular cel-shaded food court while preserving tested collision. Add end cards and one-click rematch. Verify routes, spawn exposure, light cost and readability at 720p.
+- [x] **D4** (9-18 h) · Sol Low — Replace arena blocks with a modular cel-shaded food court while preserving tested collision. Add end cards and one-click rematch. Verify routes, spawn exposure, light cost and readability at 720p.
 
 - [ ] **D5** (5-10 h) · Sol Low — Collect mode, score, spawn and timing evidence from human sessions. Fix the worst spawn or objective issue. Try one opt-in replay modifier only after all base gates pass.
 

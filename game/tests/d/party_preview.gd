@@ -296,7 +296,7 @@ func _render_match() -> void:
 			if rules.mode == Rules.HOTSPOT:
 				line += "   |   " + $FoodCourt/Hotspot/ObjectiveLabel.text
 		elif not rules.set_winners.is_empty():
-			line = _set_result()
+			status = _set_result()
 		if rules.mode != Rules.LEFT_ON_READ:
 			score = "Blue %d   —   %d Orange" % rules.scores
 		else:
