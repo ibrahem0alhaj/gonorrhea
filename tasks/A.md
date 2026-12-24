@@ -8,6 +8,7 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
   - Deferred by Ibrahim — two-home duel and rematch remain unverified. Run the internet playtest when a second network is available and fix any issues it reveals.
 
 - [ ] **A2** (8-16 h) · Sol Medium — Support 1–10 slots, solo practice, even and odd team splits, host admission, protocol/build rejection, ready and unique character selection. Route D’s round events and B’s first two skills. Verify two local clients cannot own the same slot and simulate capacity without ten live friends.
+  - Lobby, admission and fixture checks passed locally. Production B2/C2/D2 integration and the small-party gate remain pending.
 
 - [ ] **A3** (12-24 h) · Sol Medium — Add local prediction and server reconciliation for movement, remote interpolation, and compact effect events. Check lagged shoves and avoid applying impulses twice. Add bounded shot history only if the two-home test shows a hit problem.
 

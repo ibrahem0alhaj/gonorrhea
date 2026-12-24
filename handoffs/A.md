@@ -1,9 +1,10 @@
 # A · Online play & integration
-- Task — A1 implementation complete and verified locally; Ibrahim deferred the two-home check.
-- Branch — codex/a1-peers, existing PR #5; merged main through d78a7de (B1/C1/D1).
-- Changes — host-only combat and D1 round rules, replicated C1 cues/animations, HUD, HP/ammo, scores, respawns and rematch.
-- Checks — two Forward+ Godot 4.8 instances ran `duel_smoke.gd` as host/client; both passed shots, shove, reload, cue, KO/respawn, score and rematch checks.
-- Regression — two-process `peer_smoke.gd` passed with matching positions; integrated foundation smoke passed.
-- Trial — use the same PR head on two Windows PCs; open game/project.godot, F5, Host on UDP 7000 and Join the host's public IPv4.
-- Deferred check — WAN connection, duel and rematch remain unverified. Existing local evidence is unchanged.
-- Next — review PR #5. Run the internet trial when a second network is available, record both views, and fix any issues it reveals.
+- Task — A2 lobby and admission implemented; production B2/C2/D2 integration pending.
+- Branch — codex/a2-lobby, based on origin/main fbde704.
+- Changes — host-owned 1–10 slots, unique picks, ready/start, solo practice, Receipts team splits and Left on Read FFA.
+- Network — per-peer input ownership, build/wire admission and compact motion frames; roster and match events stay reliable.
+- Check — Godot 4.8 lobby_smoke on UDP 17120 passed with two joining clients, a simulated full room, rejection, skill/cue fixtures and slot reuse.
+- Regression — foundation smoke and two-process peer/duel smokes on UDP 17121/17122 passed; movement positions matched.
+- Integration — connect B2 to skill_requested/route_skill_event, verify C2 configure/cues, and replace A's temporary lobby and party-rules adapter with D2.
+- Pending — B2/C2/D2 merges and a small party with both scoring modes; A2 unchecked. A1 two-home check is still deferred.
+- Next — update this PR after dependencies merge and repeat the focused party check.

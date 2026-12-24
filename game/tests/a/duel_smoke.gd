@@ -2,7 +2,7 @@ extends SceneTree
 ## Run in two processes with -- --host and -- --client.
 
 const MAIN := preload("res://core/main.tscn")
-const PORT := 17002
+const PORT := 17122
 const PHASE := PeerSession.Phase
 const FIRE := InputFrame.Action.FIRE
 const MELEE := InputFrame.Action.MELEE
@@ -28,6 +28,17 @@ func _run() -> void:
 	shell = main.get_node("HUD/Shell")
 	var error := session.host(PORT) if host_side else session.join("127.0.0.1", PORT)
 	check(error == OK, "ENet launch")
+	for tick in range(240):
+		if session.match_view.get("members", {}).size() == 2:
+			break
+		await physics_frame
+	session.set_lobby_ready(true)
+	if host_side:
+		for tick in range(240):
+			if session.match_view.get("can_start", false):
+				break
+			await physics_frame
+		session.request_start()
 	await until(func(): return phase() == PHASE.LIVE, "Countdown entered live play", 600)
 	if phase() != PHASE.LIVE:
 		quit(1)
