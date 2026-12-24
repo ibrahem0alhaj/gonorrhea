@@ -1,8 +1,8 @@
 # A · Online play & integration
-- Task — A5 complete on codex/a5-host-performance, based on 8afb913.
-- Harness — one host plus nine ENet clients in one headless process, UDP 17530–17539; 539 measured ticks per run. Host simulation timings exclude ENet poll and rendering.
-- Fix — scheduled motion follows its own cadence; ordinary hits no longer send full snapshots. Reliable cues, KOs and lifecycle commits remain.
-- Impaired before → after — 120–140 ms nominal RTT and 5% deterministic datagram drops; downstream 31.3–33.3 → 25.4–25.6 kB/s per client; sample gap p95 150 → 100 ms, max 250 → 100 ms.
-- Host work p95 1.31 → 1.38 ms impaired; largest UDP payload 1392 → 1231 B. All ten dash cues matched per peer. A3 delayed movement smoke passed on 17545/17546.
-- Limits — headless scripted load with visual cue playback suppressed; no WAN, human stutter, or RTX 3060 validation. One clean-run client still saw a 1.6 s accepted-sample gap. Investigate across separate processes before using it as release evidence.
-- Next — review the benchmark results and retest that outlier with real clients.
+- Task — A6 Windows x64 private candidate built on codex/a6-windows. Build source c7d4fc3 from main 2b2eb51.
+- Delivery — local/stage6/exchange/candidate.zip. READY.txt records its SHA256 and launch steps.
+- Package — release EXE and PCK, D6 controls, README with revision, Godot license and third-party notices. Export excludes game tests.
+- Template — official Godot 4.8 Standard release archive verified against GitHub's asset SHA256.
+- Checks — extracted EXE launched with Forward+ and exited cleanly. Two distinct Godot 4.8 processes loaded the exact candidate PCK on UDP 17551 and both passed admission, two scored rounds, set result and Play again with a clean reset.
+- Pending — D6 clean Windows release test; A6 stays unchecked. Human/WAN play and RTX 3060 performance remain unverified. A5's 1.6 s sample gap is unresolved.
+- Next — D6 can run exchange/Test-CandidatePair.ps1 and review PAIR-RESULTS.txt. The old host-only fixture entered practice before the joiner existed. Two-process PCK smoke and standalone EXE launch are separate evidence.

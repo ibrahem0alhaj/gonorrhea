@@ -19,6 +19,7 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 - [x] **A5** (6-12 h) · Sol Medium — Measure host ticks and bytes per peer with ten slots, check loss and latency under a controlled test. Fix the largest observed synchronization issue. Reuse the other owners’ evidence.
 
 - [ ] **A6** (4-8 h) · Sol Low — Produce a candidate Windows x64 ZIP locally with version, support files, credits and controls. Coordinate the single release test. Record the tested revision and remaining blockers. Do not commit or publish binaries.
+  - Windows candidate built and smoke-tested locally. D6 clean-Windows release test pending.
 
 - [ ] **A7** (6-12 h) · Sol Medium — Define the signed public GitHub Releases feed, archive and version metadata. Verify stable asset selection using test fixtures. Keep private test ZIPs available until Ibrahim enables public distribution. See docs/08_UPDATES.md.
 
