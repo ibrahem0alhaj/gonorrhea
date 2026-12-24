@@ -1,9 +1,8 @@
 # A · Online play & integration
-- A7 · codex/a7-in-game-update from ba8d0ca. Revised Stage 7 runs in one PR.
-- Delivered Desktop/10 Unread.exe, build 1, embedded game data. Controls and engine notices are in Desktop/10 Unread Support.
-- One menu Update button checks the fixed stable GitHub feed, verifies the signed descriptor and EXE, shows byte progress and restarts after a safe swap.
-- Owner key stays in Windows CNG. Private preparation and checks are in docs/08_UPDATES.md.
-- Godot 4.8 Windows export and Desktop Forward+ launch passed. EXE SHA-256 241c4c257f92286cf80c6dfc02103b6df5fe6d64cf737c1202e06774442177dc.
-- Test-WindowsUpdate.ps1 passed 9 local cases including restart, settings, tamper, interrupted transfer and failed-launch recovery.
-- Instrumented export showed the private-feed message and restored Host. Roadmap checks and git diff --check passed.
-- Pending · live public release delivery. The repository stays private. Next · Ibrahim reviews the PR and tests Update on the Desktop copy.
+- A8 · codex/a8-main-menu from a447f67. Main menu and first signed Windows release, v1.0.0 (build 2).
+- Added a ten-friend group portrait, full-size FJ, title, icon, keyboard and pointer navigation, F1 controls, styled settings and update progress.
+- Main menu smoke passed headless, at 1024×768 Forward+ and with the exported pack. Existing rounds smoke passed.
+- Reviewed five viewport sizes including 1920×1080 and ultrawide. All nine disposable Windows update cases passed.
+- Final EXE launched on Godot 4.8 Forward+ and passed the embedded pack scan and independent signed descriptor verification.
+- SHA-256 8c4681520f66f5e29f1a2a01d9b845e1f96b94a910c83976ec39991b6552a7d3. Exports stay outside Git.
+- Next · Ibrahim reviews the menu PR. Check the release notes for live delivery and use docs/08_UPDATES.md for the next build.

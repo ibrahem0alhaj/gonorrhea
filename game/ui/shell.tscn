@@ -1,10 +1,83 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://ui/shell.gd" id="1_shell"]
 
 [ext_resource type="Script" path="res://ui/party_lobby_view.gd" id="2_party_lobby"]
 [ext_resource type="Script" path="res://ui/party_scoreboard.gd" id="3_scoreboard"]
 [ext_resource type="Script" path="res://updates/windows_update.gd" id="4_update"]
+
+[ext_resource type="Script" path="res://ui/menu/main_menu.gd" id="5_menu"]
+[ext_resource type="Script" path="res://ui/menu/menu_button.gd" id="6_button"]
+[ext_resource type="Texture2D" path="res://ui/menu/crew.png" id="7_art"]
+[ext_resource type="Texture2D" path="res://ui/menu/wordmark.png" id="8_logo"]
+[ext_resource type="FontFile" path="res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf" id="9_titles"]
+[ext_resource type="FontFile" path="res://ui/menu/BarlowSemiCondensed-SemiBold.ttf" id="10_body"]
+
+[ext_resource type="Shader" path="res://ui/menu/print.gdshader" id="11_print"]
+
+[sub_resource type="ShaderMaterial" id="Print"]
+resource_local_to_scene = true
+shader = ExtResource("11_print")
+
+[sub_resource type="Theme" id="Controls_theme"]
+default_font = ExtResource("10_body")
+default_font_size = 19
+
+[sub_resource type="StyleBoxFlat" id="Keycap"]
+bg_color = Color(0.2, 0.16, 0.32, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.73, 0.68, 0.86, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxEmpty" id="Guide_label"]
+content_margin_left = 44.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Bar_track"]
+bg_color = Color(0.17, 0.13, 0.3, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Bar_fill"]
+bg_color = Color(0.24, 0.94, 0.89, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Address_field"]
+content_margin_left = 16.0
+content_margin_right = 16.0
+bg_color = Color(0.06, 0.04, 0.15, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.31, 0.58, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Address_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.94, 0.94, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="Shell" type="Control"]
 layout_mode = 3
@@ -16,78 +89,245 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_shell")
 
-[node name="Connect" type="PanelContainer" parent="."]
+[node name="Connect" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -100.0
-offset_right = 180.0
-offset_bottom = 100.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("5_menu")
 
-[node name="Margin" type="MarginContainer" parent="Connect"]
+[node name="Ink" type="ColorRect" parent="Connect"]
+material = SubResource("Print")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Artwork" type="TextureRect" parent="Connect"]
+texture_filter = 4
+layout_mode = 0
+texture = ExtResource("7_art")
+expand_mode = 1
+
+[node name="Stage" type="Control" parent="Connect"]
+layout_mode = 0
+offset_right = 465.0
+offset_bottom = 620.0
+
+[node name="Logo" type="TextureRect" parent="Connect/Stage"]
+texture_filter = 4
+self_modulate = Color(1, 0.98, 0.92, 1)
+layout_mode = 0
+offset_left = -21.0
+offset_right = 445.0
+offset_bottom = 155.0
+texture = ExtResource("8_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Pages" type="VBoxContainer" parent="Connect/Stage"]
+layout_mode = 0
+offset_top = 190.0
+offset_right = 314.0
+offset_bottom = 190.0
+theme_override_constants/separation = 12
+
+[node name="Home" type="VBoxContainer" parent="Connect/Stage/Pages"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/separation = 12
 
-[node name="Fields" type="VBoxContainer" parent="Connect/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="Connect/Margin/Fields"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "10 Unread"
-
-[node name="Host" type="Button" parent="Connect/Margin/Fields"]
+[node name="Host" type="Button" parent="Connect/Stage/Pages/Home"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
-text = "Host"
+text = "HOST GAME"
+script = ExtResource("6_button")
+prominent = true
 
-[node name="Address" type="LineEdit" parent="Connect/Margin/Fields"]
+[node name="OpenJoin" type="Button" parent="Connect/Stage/Pages/Home"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
-placeholder_text = "Host address"
-max_length = 255
+text = "JOIN GAME"
+script = ExtResource("6_button")
+glyph = 1
+prominent = true
 
-[node name="Join" type="Button" parent="Connect/Margin/Fields"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Join"
-
-[node name="ConnectError" type="Label" parent="Connect/Margin/Fields"]
+[node name="Reconnect" type="Button" parent="Connect/Stage/Pages/Home"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-text = "Enter a host address to join."
+text = "RECONNECT"
+script = ExtResource("6_button")
+glyph = 6
 
-[node name="Updates" type="VBoxContainer" parent="Connect/Margin/Fields"]
+[node name="MenuSettings" type="Button" parent="Connect/Stage/Pages/Home"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "SETTINGS"
+script = ExtResource("6_button")
+glyph = 2
+
+[node name="Updates" type="VBoxContainer" parent="Connect/Stage/Pages/Home"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 script = ExtResource("4_update")
 
-[node name="Update" type="Button" parent="Connect/Margin/Fields/Updates"]
+[node name="Update" type="Button" parent="Connect/Stage/Pages/Home/Updates"]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-text = "Update"
+text = "UPDATE"
+script = ExtResource("6_button")
+glyph = 3
 
-[node name="Progress" type="ProgressBar" parent="Connect/Margin/Fields/Updates"]
+[node name="Progress" type="ProgressBar" parent="Connect/Stage/Pages/Home/Updates"]
+visible = false
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_override_styles/background = SubResource("Bar_track")
+theme_override_styles/fill = SubResource("Bar_fill")
+show_percentage = false
+
+[node name="Message" type="Label" parent="Connect/Stage/Pages/Home/Updates"]
 visible = false
 layout_mode = 2
-
-[node name="Message" type="Label" parent="Connect/Margin/Fields/Updates"]
-visible = false
-layout_mode = 2
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.58, 1, 0.95, 1)
+theme_override_fonts/font = ExtResource("10_body")
+theme_override_font_sizes/font_size = 18
 autowrap_mode = 2
+
+[node name="Quit" type="Button" parent="Connect/Stage/Pages/Home"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "QUIT"
+script = ExtResource("6_button")
+glyph = 4
+
+[node name="JoinForm" type="VBoxContainer" parent="Connect/Stage/Pages"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Title" type="Label" parent="Connect/Stage/Pages/JoinForm"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("9_titles")
+theme_override_font_sizes/font_size = 38
+text = "JOIN GAME"
+
+[node name="Address" type="LineEdit" parent="Connect/Stage/Pages/JoinForm"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_colors/font_placeholder_color = Color(0.77, 0.74, 0.91, 1)
+theme_override_fonts/font = ExtResource("10_body")
+theme_override_font_sizes/font_size = 21
+theme_override_styles/normal = SubResource("Address_field")
+theme_override_styles/focus = SubResource("Address_focus")
+placeholder_text = "Host address"
+max_length = 255
+clear_button_enabled = true
+
+[node name="ConnectError" type="Label" parent="Connect/Stage/Pages/JoinForm"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.69, 0.57, 1)
+theme_override_fonts/font = ExtResource("10_body")
+theme_override_font_sizes/font_size = 18
+text = "Enter a host address to join."
+
+[node name="Join" type="Button" parent="Connect/Stage/Pages/JoinForm"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "CONNECT"
+script = ExtResource("6_button")
+prominent = true
+
+[node name="Back" type="Button" parent="Connect/Stage/Pages/JoinForm"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "BACK"
+script = ExtResource("6_button")
+glyph = 5
+
+[node name="Notice" type="Label" parent="Connect/Stage/Pages"]
+visible = false
+layout_mode = 2
+theme_override_fonts/font = ExtResource("10_body")
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+max_lines_visible = 3
+
+[node name="Cancel" type="Button" parent="Connect/Stage/Pages"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "CANCEL"
+script = ExtResource("6_button")
+glyph = 5
+
+[node name="Controls" type="VBoxContainer" parent="Connect/Stage/Pages"]
+visible = false
+layout_mode = 2
+theme = SubResource("Controls_theme")
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Connect/Stage/Pages/Controls"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("9_titles")
+theme_override_font_sizes/font_size = 34
+text = "CONTROLS"
+
+[node name="Keys" type="GridContainer" parent="Connect/Stage/Pages/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/v_separation = 5
+columns = 2
+
+[node name="CloseControls" type="Button" parent="Connect/Stage/Pages/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "BACK"
+script = ExtResource("6_button")
+glyph = 5
+
+[node name="Guide" type="Button" parent="Connect/Stage"]
+layout_mode = 0
+offset_top = 573.0
+offset_right = 116.0
+offset_bottom = 613.0
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = ExtResource("10_body")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.78, 0.74, 0.9, 1)
+theme_override_colors/font_hover_color = Color(0.38, 1, 0.96, 1)
+theme_override_styles/normal = SubResource("Guide_label")
+theme_override_styles/hover = SubResource("Guide_label")
+theme_override_styles/pressed = SubResource("Guide_label")
+text = "Controls"
+
+[node name="Keycap" type="Label" parent="Connect/Stage/Guide"]
+layout_mode = 0
+offset_top = 7.0
+offset_right = 34.0
+offset_bottom = 33.0
+theme_override_fonts/font = ExtResource("10_body")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("Keycap")
+text = "F1"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Match" type="PanelContainer" parent="."]
 unique_name_in_owner = true

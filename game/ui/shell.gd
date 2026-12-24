@@ -3,6 +3,7 @@ extends Control
 
 signal host_requested
 signal join_requested(address: String)
+signal reconnect_requested
 signal leave_requested
 signal rematch_requested
 
@@ -11,7 +12,7 @@ var settings := AccessibilityPanel.new()
 var caption := Label.new()
 var _caption_timer := Timer.new()
 
-@onready var connect_panel: PanelContainer = %Connect
+@onready var connect_panel = %Connect
 @onready var updates = %Updates
 @onready var match_panel: PanelContainer = %Match
 @onready var party_lobby = $PartyLobby
@@ -19,27 +20,23 @@ var _caption_timer := Timer.new()
 
 
 func _ready() -> void:
-	updates.busy_changed.connect(func(busy: bool):
-		%Host.disabled = busy
-		%Join.disabled = busy
-		%Address.editable = not busy
-		%ConnectError.hide())
 	%Host.pressed.connect(func(): host_requested.emit())
 	%Join.pressed.connect(_join)
+	%Reconnect.pressed.connect(func(): reconnect_requested.emit())
 	%Address.text_submitted.connect(func(_address: String): _join())
 	%Leave.pressed.connect(func(): leave_requested.emit())
+	%Cancel.pressed.connect(func(): leave_requested.emit())
 	%Rematch.pressed.connect(func(): rematch_requested.emit())
 	_setup_accessibility()
 	show_connect()
 
 
 func show_connect() -> void:
-	connect_panel.show()
+	settings.hide()
+	connect_panel.show_home()
 	match_panel.hide()
 	party_lobby.hide()
 	party_scoreboard.hide()
-	%ConnectError.hide()
-	%Host.grab_focus()
 
 
 func render_match(status: String, score: String, players: String, can_rematch: bool) -> void:
@@ -62,8 +59,8 @@ func _join() -> void:
 		return
 	var address: String = %Address.text.strip_edges()
 	if address.is_empty():
+		connect_panel.show_join()
 		%ConnectError.show()
-		%Address.grab_focus()
 		return
 	%ConnectError.hide()
 	join_requested.emit(address)
@@ -87,12 +84,18 @@ func _setup_accessibility() -> void:
 	button.offset_right = -16
 	button.offset_bottom = -16
 	add_child(settings)
-	settings.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_KEEP_SIZE)
-	settings.offset_left = -300
-	settings.offset_top = -380
-	settings.offset_right = -16
-	settings.offset_bottom = -62
 	settings.hide()
+	connect_panel.bind_settings(settings)
+	button.visible = not connect_panel.visible
+	connect_panel.visibility_changed.connect(func():
+		button.visible = not connect_panel.visible
+		if button.visible:
+			settings.scale = Vector2.ONE
+			settings.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+			settings.offset_left = -354
+			settings.offset_top = -454
+			settings.offset_right = -16
+			settings.offset_bottom = -62)
 	button.pressed.connect(func(): settings.visible = not settings.visible)
 	settings.caption_enabled_changed.connect(func(enabled: bool):
 		if not enabled:

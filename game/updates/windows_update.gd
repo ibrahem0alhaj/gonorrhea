@@ -3,7 +3,7 @@ extends VBoxContainer
 
 signal busy_changed(value: bool)
 
-const BUILD := 1
+const BUILD := 2
 const FEED := "https://github.com/ibrahem0alhaj/gonorrhea/releases/latest/download/10-Unread-Windows-x64"
 const PRODUCT := "10-unread/windows-x64/stable"
 const MAX_BYTES := 512 * 1024 * 1024
@@ -140,6 +140,7 @@ func _download(release: Dictionary) -> void:
 
 func _process(_delta: float) -> void:
 	_progress.value = _request.get_downloaded_bytes()
+	_message.text = "Downloading update… %d%%" % floori(_progress.ratio * 100)
 
 
 func _replace(token: String, release: Dictionary) -> void:

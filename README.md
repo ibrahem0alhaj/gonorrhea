@@ -4,7 +4,7 @@
 
 A shoulder camera, foam blasters and a melee shove turn a late-night food court into an argument with a scoreboard. Meshari can clear a table with his front bumper. Adham can turn the escape route into an ayran spill. Abdulaziz can finish the argument with the first seven minutes of a voice note.
 
-> **Windows players** · Open `10 Unread.exe` and use **Update** on the main menu. The current private build stays playable while public updates are unavailable.
+> **Windows players** · [Download 10 Unread for Windows x64](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest/download/10-Unread-Windows-x64.exe). Open the EXE, choose **Host Game** or **Join Game**, and press **F1** for controls. Existing players can select **Update** on the main menu.
 
 [Roadmap and time left](ROADMAP.md) · [Models and effort](MODEL_GUIDE.md) · [All ten characters](docs/03_CAST.md) · [Rules](docs/02_GAME.md) · [Future modes](OPPORTUNITIES.md)
 
