@@ -1,6 +1,6 @@
 # 10 Unread · the game
 
-Ten fictional friends agree to meet for one quiet meal at Adham’s kebab shop in Port Noor. Someone has parked an SUV at the edge of the dry dock, a bucket has its own health bar and the group admin is still saying “real quick”. The best clip should be a clever play that looks completely ridiculous.
+Ten fictional friends agree to meet for one quiet meal at Adham’s kebab shop in Port Said (بور صعيد). Someone has parked a tuk-tuk at the edge of the dry dock, a bucket has its own health bar and the group admin is still saying “real quick”. The best clip should be a clever play that looks completely ridiculous.
 
 ## The first five minutes
 
@@ -53,9 +53,9 @@ Auto-split as evenly as possible with at most five per side. Show both rosters b
 
 Only enemies take damage and knockback. Use a swept, collision-aware impulse. A 5 m launch can feel huge with a dust trail, swinging legs and a fast camera recovery. Keep full aim and restore steering within 0.2 s. For 0.65 s after a shove, further shoves deal normal damage with no extra displacement. No fall damage or instant ring-outs in the first court. Decorative trays, cups and ragdolls simulate locally without game collision.
 
-## D · Port Noor
+## D · Port Said (بور صعيد)
 
-The 108 × 76 m harbor spans three levels. Blue starts in the west by the shade gate. Orange starts in the east by the workshop. Each has five screened starts with two exits. Left on Read uses twelve distributed candidates. The host and every client construct the same streets and set dressing.
+The 108 × 76 m harbor spans three levels. Look for the Arabic signs for باب الغرب, باب الشرق, القلعة, كباب أدهم, الفنار and ورشة المراكب. The tuk-tuk by the east ramp provides low cover with open sides. Blue starts in the west by the shade gate. Orange starts in the east by the workshop. Each has five screened starts with two exits. Left on Read uses twelve distributed candidates. The host and every client construct the same streets and set dressing.
 
 - **Citadel** — Climb 5.4 m on either outer road or one of the ramps from the square. The parapet overlooks the objective. The arcade below connects both flanks.
 - **Souk** — The star marks the origin and the 4 m Hotspot radius. Fruit and pottery stalls break the long sightline. The western gate runs north to south and the eastern gate runs east to west.

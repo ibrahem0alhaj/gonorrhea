@@ -1,4 +1,4 @@
-extends PanelContainer
+extends Panel
 
 signal preferences_changed(sensitivity: float, reduced_shake: bool)
 signal caption_enabled_changed(enabled: bool)
@@ -8,6 +8,10 @@ const AUDIO_BUSES := [&"Music", &"Effects", &"Voice"]
 const DISPLAY := preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
 const BODY := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
 const AQUA := Color("#58efe4")
+const UI := preload("res://ui/match_theme.gd")
+const DisplayOptions := preload("res://ui/display_options.gd")
+var display := DisplayOptions.new()
+var done: Button
 var config_path := "user://accessibility.cfg"
 
 var sensitivity := DEFAULT_SENSITIVITY
@@ -17,43 +21,31 @@ var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Effects": 1.0, &"V
 
 
 func _ready() -> void:
-	load_preferences()
+	size = Vector2(768,538)
 	theme = Theme.new()
 	theme.default_font = BODY
 	theme.default_font_size = 18
-	add_theme_stylebox_override("panel", _box(Color("#17122cf7"), 12))
-	var margin := MarginContainer.new()
-	for edge in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + edge, 17)
-	add_child(margin)
+	add_theme_stylebox_override("panel", UI.surface(UI.INK, UI.EDGE, 14, 2))
+	UI.label(self, Rect2(28,10,340,58), "SETTINGS", 37, UI.PAPER, true)
+	UI.panel(self, Rect2(22,77,350,366), UI.PANEL, UI.EDGE)
+	UI.panel(self, Rect2(388,77,358,366), UI.PANEL, UI.EDGE)
+	UI.place(self, display, Rect2(42,92,310,332))
+	load_preferences()
+	UI.label(self, Rect2(408,92,310,36), "CONTROLS & AUDIO", 24, UI.AQUA, true)
 	var column := VBoxContainer.new()
-	margin.add_child(column)
-	var title := Label.new()
-	title.text = "SETTINGS"
-	title.add_theme_font_override("font", DISPLAY)
-	title.add_theme_font_size_override("font_size", 31)
-	column.add_child(title)
-	var first := _toggle(column, "Captions", captions_enabled, set_captions)
-	visibility_changed.connect(func():
-		if is_visible_in_tree():
-			first.grab_focus())
+	column.add_theme_constant_override("separation", 6)
+	UI.place(self, column, Rect2(407,140,316,277))
+	_toggle(column, "Captions", captions_enabled, set_captions)
 	_toggle(column, "Reduced camera shake", reduced_shake, set_reduced_shake)
 	_slider(column, "Mouse sensitivity", 0.25, 4.0, 0.05, sensitivity / DEFAULT_SENSITIVITY,
 			func(value: float): set_sensitivity(value * DEFAULT_SENSITIVITY))
 	for bus in AUDIO_BUSES:
 		_slider(column, str(bus) + " volume", 0.0, 1.0, 0.01, volume[bus], set_volume.bind(bus))
-	var done := Button.new()
-	done.text = "DONE"
-	done.custom_minimum_size.y = 40
-	done.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	done.add_theme_font_override("font", DISPLAY)
-	done.add_theme_font_size_override("font_size", 22)
-	for state in ["normal", "hover", "pressed"]:
-		done.add_theme_stylebox_override(state, _box(Color("#ffda38") if state == "normal" else AQUA, 6))
-	for state in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-		done.add_theme_color_override(state, Color("#160e27"))
+	UI.label(self, Rect2(29,462,465,49), "Audio and control changes save automatically.", 17, UI.DIM)
+	done = UI.button(self, Rect2(512,464,234,49), "DONE", UI.GOLD, 23)
 	done.pressed.connect(hide)
-	column.add_child(done)
+	display.confirmed.connect(_save)
+	display.pending_changed.connect(func(value: bool): done.disabled = value)
 
 
 func _box(color: Color, radius: int) -> StyleBoxFlat:
@@ -145,6 +137,7 @@ func _apply_bus(bus: StringName) -> void:
 func load_preferences() -> void:
 	var config := ConfigFile.new()
 	config.load(config_path)
+	display.load_display(config)
 	captions_enabled = bool(config.get_value("accessibility", "captions", true))
 	reduced_shake = bool(config.get_value("accessibility", "reduced_shake", false))
 	sensitivity = clampf(float(config.get_value("accessibility", "sensitivity", DEFAULT_SENSITIVITY)),
@@ -156,6 +149,8 @@ func load_preferences() -> void:
 
 func _save() -> void:
 	var config := ConfigFile.new()
+	config.load(config_path)
+	display.store_display(config)
 	config.set_value("accessibility", "captions", captions_enabled)
 	config.set_value("accessibility", "reduced_shake", reduced_shake)
 	config.set_value("accessibility", "sensitivity", sensitivity)

@@ -1,24 +1,70 @@
 extends "res://maps/harbor_scenery.gd"
-## Port Noor's playable districts. Wall relief stays shallow at player height.
+## Port Said's playable districts. Wall relief stays shallow at player height.
 
-const SIGN_FONT := preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
+const SIGN_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
 
 
-func signboard(parent: Node3D, pos: Vector3, title: String, accent: Color, yaw := 0.0) -> void:
-	var dir := Vector3.BACK.rotated(Vector3.UP, yaw)
-	box(pos, Vector3(4.6, .99, .14), INK, Finish.PAINT, Basis(Vector3.UP, yaw))
-	box(pos + dir * .075, Vector3(4.43, .86, .03), accent, Finish.PAINT, Basis(Vector3.UP, yaw))
+# Painted shop and street signs. Work in the board plane so the carving,
+# lettering and brass end pieces all turn together on the two gatehouses.
+func signboard(parent: Node3D, pos: Vector3, title: String, accent: Color,
+		yaw := 0.0, width := 3.94) -> void:
+	var frame := Basis(Vector3.UP, yaw)
+	var brass := Color("d6a45d")
+	var walnut := Color("5b3424")
+	var enamel := accent.lerp(Color("181b22"), .45)
+	var half := width * .5
+	# The timber backing seats against the wall behind the raised tablet.
+	box(pos - frame.z * .06, Vector3(width - .31, .77, .24), walnut, Finish.TIMBER, frame)
+	_tablet(pos, frame, half, .448, .068, walnut)
+	_tablet(pos, frame, half - .04, .415, .077, brass)
+	_tablet(pos, frame, half - .062, .393, .086, enamel)
+	for s: int in [-1, 1]:
+		var center := pos + frame.x * (half - .393) * s + frame.z * .093
+		# Eight-pointed flower between a pair of small leaf-shaped strokes.
+		for i in 8:
+			var angle := i * PI * .25
+			var ray := frame.x * cos(angle) + Vector3.UP * sin(angle)
+			var tangent := frame.z.cross(ray)
+			quad(center + ray * .043, center + ray * .105 - tangent * .037,
+					center + ray * .198, center + ray * .105 + tangent * .037, brass)
+		var tip := center - frame.x * s * .25
+		var extent := frame.x * s * .33
+		var stroke := Vector3.UP * .034
+		quad(tip, tip - extent * .5 + stroke * s, tip - extent, tip - extent * .5 - stroke * s, brass)
+		for h: int in [-1, 1]:
+			var stud := pos + frame * Vector3((half - .215) * s, h * .253, .102)
+			box(stud, Vector3(.041, .041, .025), brass, Finish.PAINT,
+					frame * Basis(Vector3.BACK, PI * .25))
 	var label := Label3D.new()
 	label.font = SIGN_FONT
-	label.font_size = 96
-	label.pixel_size = minf(.008, 4.01 / SIGN_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x)
-	label.modulate = Color("fff4cc")
-	label.outline_size = 0
+	label.font_size = 160
+	label.language = "ar"
+	label.text_direction = TextServer.DIRECTION_RTL
+	var advance := SIGN_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 160,
+			TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_RTL).x
+	label.pixel_size = minf(.00288, (width - 2.17) / advance)
+	label.modulate = Color("ffe7ae")
+	label.outline_size = 2
+	label.outline_modulate = Color("361f14")
 	label.text = title
 	label.double_sided = false
-	label.position = pos + dir * .108
+	label.position = pos + frame.z * .113 + Vector3.UP * .065
 	label.rotation.y = yaw
 	parent.add_child(label)
+
+
+func _tablet(pos: Vector3, frame: Basis, x: float, h: float, depth: float, tone: Color) -> void:
+	var center := pos + frame.z * depth
+	var outline := PackedVector2Array([Vector2(x, h-.136), Vector2(x-.136, h), Vector2(.48, h),
+		Vector2(.29, h+.058), Vector2(0, h+.111), Vector2(-.29, h+.058), Vector2(-.48, h),
+		Vector2(-x+.136, h), Vector2(-x, h-.136), Vector2(-x, -h+.136), Vector2(-x+.136, -h),
+		Vector2(x-.136, -h), Vector2(x, -h+.136)])
+	for i in outline.size():
+		var a := center + frame.x * outline[i-1].x + Vector3.UP * outline[i-1].y
+		var b := center + frame.x * outline[i].x + Vector3.UP * outline[i].y
+		tri(center, a, b, tone, Finish.TIMBER)
+		if depth < .07:
+			quad(a, a - frame.z * .12, b - frame.z * .12, b, tone, Finish.TIMBER)
 
 
 func star() -> void:

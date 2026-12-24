@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://maps/port_noor.gd" id="1_port"]
 [ext_resource type="Script" path="res://maps/hotspot_marker.gd" id="2_hotspot"]
+[ext_resource type="FontFile" path="res://maps/lettering/ArefRuqaa-Bold.ttf" id="3_sign"]
 
 [sub_resource type="CylinderShape3D" id="Zone"]
 height = 3.0
@@ -35,7 +36,10 @@ shape = SubResource("Zone")
 [node name="ObjectiveLabel" type="Label3D" parent="Hotspot"]
 position = Vector3(0, 3.1, 0)
 billboard = 1
-font_size = 56
+font_size = 96
 outline_size = 12
-pixel_size = 0.012
-text = "Wi-Fi • Empty"
+pixel_size = 0.0042
+font = ExtResource("3_sign")
+language = "ar"
+text_direction = 2
+text = "الشبكة متاحة"

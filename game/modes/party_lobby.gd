@@ -24,6 +24,29 @@ func remove_player(slot: int) -> bool:
 	return true
 
 
+## Names last for this room. The transport, never the text, identifies a seat.
+static func name_error(lineup: Dictionary, slot: int, value: String) -> String:
+	if value.length() > 12 or value.is_empty() or value != value.strip_edges():
+		return "Use a name of 1 to 12 characters."
+	var valid := RegEx.create_from_string("^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$")
+	if not valid.search(value):
+		return "Start with a letter or number. Spaces, underscores, dots and dashes are allowed."
+	for i in GameContract.MAX_PLAYERS:
+		if i == slot:
+			continue
+		if value.nocasecmp_to("Player %d" % (i + 1)) == 0 or (
+				lineup.has(i) and value.nocasecmp_to(lineup[i].name) == 0):
+			return "That name is taken. Pick another."
+	return ""
+
+
+func rename(slot: int, value: String) -> bool:
+	if not players.has(slot) or not name_error(players, slot, value).is_empty():
+		return false
+	players[slot].name = value
+	return true
+
+
 func set_mode(choice: StringName) -> bool:
 	if choice not in [RECEIPTS, LEFT_ON_READ, &"hotspot"]:
 		return false

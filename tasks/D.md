@@ -20,4 +20,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **D9** · Replace the arena with Port Noor. Refine the street details, fix overlapping trim, open twelve ground floors and animate the sky and bay. Check lanes, interior routes, elevation, spawns, a two-peer match and the Windows release candidate.
 
+- [x] **D10** · Build the Port Said lobby, character selection, compact HUD, Tab scoreboard and Windows display controls. Fix the ramps and dock cover, add the tuk-tuk and Arabic signs. Check host and guest readiness, damage totals, local input, settings recovery, map sightlines and the Windows export.
+
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

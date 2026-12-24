@@ -18,9 +18,9 @@ const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
-const WIRE_VERSION := 8
+const WIRE_VERSION := 9
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-port-noor-2"
+const BUILD_ID := "10-unread-port-said-1"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
@@ -31,7 +31,7 @@ const MAX_PREDICTION_FRAMES := 30
 const SNAP_DISTANCE := 2.0
 const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
 const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
-	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate", &"ayran_slow"]
+	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate", &"ayran_slow", &"melee"]
 const Phase = Rules.Phase
 
 @onready var arena: Node3D = $"../Arena"
@@ -86,6 +86,8 @@ class RemoteInput:
 	var action_view := 0
 	var action_look := Vector2.ZERO
 	var next_lobby_tick := 0
+	var next_ready_tick := 0
+	var next_name_tick := 0
 
 
 var _inputs: Dictionary[int, RemoteInput] = {}
@@ -246,9 +248,9 @@ func request_join(version: int, wire_version: int, build: String) -> void:
 	if not _pending_peers.erase(sender):
 		return
 	if version != GameContract.COMPATIBILITY_VERSION or wire_version != WIRE_VERSION:
-		_reject(sender, "Incompatible multiplayer protocol.")
+		_reject(sender, "Different multiplayer versions. Everyone should update 10 Unread.")
 	elif build != BUILD_ID:
-		_reject(sender, "Incompatible game build.")
+		_reject(sender, "Different game builds. Everyone should update 10 Unread.")
 	elif _lobby.slots.size() + _late_joins.size() >= GameContract.MAX_PLAYERS:
 		_reject(sender, "Room full (10 players).")
 	elif _rules.phase != Phase.LOBBY:
@@ -316,6 +318,10 @@ func is_host() -> bool:
 	return _hosting
 
 
+func set_lobby_name(value: String) -> void:
+	_lobby_intent(&"name", value)
+
+
 func set_lobby_kit(kit: StringName) -> void:
 	_lobby_intent(&"kit", kit)
 
@@ -359,9 +365,19 @@ func submit_lobby(id: int, command: StringName, value: Variant, round_id: int) -
 		return
 	var peer_id := multiplayer.get_remote_sender_id()
 	var remote := _inputs[peer_id]
-	if _tick < remote.next_lobby_tick:
-		return
-	remote.next_lobby_tick = _tick + 3
+	# Kit selection and Ready can arrive in the same ENet batch.
+	if command == &"ready":
+		if _tick < remote.next_ready_tick:
+			return
+		remote.next_ready_tick = _tick + 3
+	elif command == &"name":
+		if _tick < remote.next_name_tick:
+			return
+		remote.next_name_tick = _tick + 3
+	else:
+		if _tick < remote.next_lobby_tick:
+			return
+		remote.next_lobby_tick = _tick + 3
 	_apply_lobby_intent(peer_id, command, value)
 
 
@@ -369,6 +385,8 @@ func _apply_lobby_intent(peer_id: int, command: StringName, value: Variant) -> v
 	var changed := false
 	var slot: int = _lobby.slots[peer_id]
 	match command:
+		&"name":
+			changed = value is String and _lobby.model.rename(slot, value)
 		&"kit":
 			changed = value is StringName and _lobby.set_kit(peer_id, value)
 		&"ready":
@@ -883,6 +901,8 @@ func _motion_snapshot() -> Dictionary:
 		for timer in MOTION_TIMERS:
 			row.append(state.cooldowns.get(timer, 0.0))
 		row.append(_blink_epochs.get(id, 0))
+		# Absolute totals survive missed snapshots without reliable traffic per hit.
+		row.append(_rules.total_damage[state.slot])
 		states[id] = row
 	return states
 
@@ -912,6 +932,7 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		state.ammo = int(data[11])
 		for index in MOTION_TIMERS.size():
 			state.cooldowns[MOTION_TIMERS[index]] = data[12 + index]
+		match_view.damage[state.slot] = int(data[13 + MOTION_TIMERS.size()])
 		_accept_motion(peer_id, state, tick, data[8] > 0.0, data[7], motion_ack, action_ack,
 			_accept_blink_epoch(peer_id, int(data[12 + MOTION_TIMERS.size()])))
 	view_changed.emit()
@@ -930,6 +951,7 @@ func receive_commit(id: int, tick: int, states: Dictionary, view: Dictionary,
 		view.seconds = match_view.seconds
 		view.respawn = match_view.respawn
 		view.objective = match_view.objective
+		view.damage = match_view.damage
 		match_view = view
 		view_changed.emit()
 
@@ -1270,10 +1292,11 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 func _refresh_match_view() -> void:
 	var lobby := _lobby.model.view()
 	var repick := _rules.phase == Phase.ROUND_END and _rules.set_winners.is_empty()
-	if repick:
-		var next_teams := _rules.teams_for_round(_rules.round_number + 1)
-		for slot in next_teams:
-			lobby.players[slot].team = next_teams[slot]
+	if _rules.phase != Phase.LOBBY:
+		var teams := _rules.teams_for_round(_rules.round_number + 1) if repick else _rules.round_teams
+		for slot in teams:
+			if lobby.players.has(slot):
+				lobby.players[slot].team = teams[slot]
 	match_view = {
 		"phase": _rules.phase, "seconds": _rules.seconds_left, "round": _round,
 		"number": _rules.round_number, "repick": repick, "sudden_death": _rules.sudden_death,
@@ -1283,7 +1306,8 @@ func _refresh_match_view() -> void:
 		"practice": _rules.phase == Phase.LIVE and _rules.is_practice(),
 		"set_winners": _rules.set_winners.duplicate(), "history": _rules.round_history.duplicate(true),
 		"team_wins": _rules.team_wins.duplicate(), "kos": _rules.total_kos.duplicate(),
-		"deaths": _rules.total_deaths.duplicate(), "objective": _objective_state(),
+		"deaths": _rules.total_deaths.duplicate(), "damage": _rules.total_damage.duplicate(),
+		"objective": _objective_state(),
 	}
 	_present_objective()
 

@@ -1,10 +1,9 @@
-# D · Port Noor
-- D9 on `codex/d9-arena` from `ae4a4e5`. Follow-up to `79683cf`, Windows build 4, v1.2.0.
-- Corrected tiled wall ends, separated overlapping trim and added 12 furnished ground floors with through routes, windows and matching cover.
-- Added CC0 materials, moving clouds, sparse dust, wave shading, reflections, foam and six dhows. Water and boats stay outside the play area.
-- The build handshake separates the two layouts. The two-process ENet host and client passed.
-- Arena checks passed for 22 starts, 20 team exits, all interiors, arch and counter sightlines, ramps, crossings, Hotspot and rematch.
-- Local mesh inspection found no remaining conflicting coplanar finishes in the sampled arena. Forward+ rendered the corrected panel, interiors and bay.
-- The Windows EXE acknowledged build 4 and solo practice reached live play from its embedded data.
-- No known release blocker. Human team balance, lower-end GPUs and internet matches remain unverified.
-- Next review the lighthouse crossing and Adham’s counter in a mixed melee and ranged match.
+# D · Party interface and Port Said
+- D10 on `codex/d10-lobby-hud`, follow-up to `d8d43c8` in #29. Windows build 6, v1.3.1. Earlier map work in #28.
+- Lobby, picks, ready, host controls, Tab stats and display modes remain. Port Said (بور صعيد) has Arabic street signs in Aref Ruqaa.
+- Health, ammo, actions and cooldowns share a small row. Item and ultimate are unbound placeholders. The entry hint expires at 4.5 seconds.
+- Closed ramp ends, supported both quay screens and built a three-wheel taxi with open side sightlines. The new map build ID separates older peers.
+- Godot 4.8 passed UI, Hotspot, art/rematch and arena checks including 22 starts, gallery faces and dock cover. Display recovery passed on the unchanged build 5 settings.
+- The Windows pack rendered at 1080p. Two local ENet peers agreed on 36 damage, 1 kill and 1 death. The pinned RSA key verified the signed descriptor and EXE hash.
+- No known code blocker. Human ten-player play, WAN conditions and the live Update button were not exercised for this revision.
+- Next review a dock approach, try firing through the cab, then compare Tab with a guest.

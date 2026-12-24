@@ -30,7 +30,9 @@ func _run() -> void:
 	preview._select_zone(3)
 	preview.step_match(3.0)
 	check(rules.hotspot_contested_seconds == 3.0 and rules.scores == [0, 0], "Contested timer runs while points freeze")
-	check("Contested" in shell.get_node("%Players").text, "Contested state is exposed as text")
+	var sign: Label3D = preview.get_node("Arena/Hotspot/ObjectiveLabel")
+	check(sign.language == "ar" and "صراع على الشبكة" in sign.text and "٣" in sign.text
+			and sign.text in shell.get_node("%Players").text, "Arabic contested state and elapsed seconds")
 	preview._select_zone(0)
 	preview.step_match(2.0)
 	check(rules.hotspot_mask == 0 and rules.hotspot_contested_seconds == 0 and rules.scores == [0, 0], "Empty zone freezes score and clears contested timer")

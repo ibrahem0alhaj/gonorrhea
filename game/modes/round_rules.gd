@@ -34,6 +34,7 @@ var slot_kos: Array[int] = []
 var slot_deaths: Array[int] = []
 var total_kos: Array[int] = []
 var total_deaths: Array[int] = []
+var total_damage: Array[int] = []
 var round_teams: Dictionary[int, int] = {}
 var sudden_death := false
 # Occupancy mask: 0 empty, 1 Blue, 2 Orange, 3 contested.
@@ -101,6 +102,7 @@ func start_match() -> bool:
 	var max_slot: int = _base_teams.keys().max()
 	_zero_counts(total_kos, max_slot + 1)
 	_zero_counts(total_deaths, max_slot + 1)
+	_zero_counts(total_damage, max_slot + 1)
 	_start_round()
 	return true
 
@@ -198,7 +200,7 @@ func _advance_live(host_tick: int, delta: float, events: Array[GameEvent], occup
 	var scoring_sides: Array[int] = []
 	var alive_at_start := alive.duplicate()
 	for event in events:
-		if event == null or event.kind != &"ko" or event.host_tick != host_tick:
+		if event == null or event.kind not in [&"ko", &"hit"] or event.host_tick != host_tick:
 			continue
 		if event.event_id <= 0 or _seen_events.has(event.event_id):
 			continue
@@ -206,14 +208,18 @@ func _advance_live(host_tick: int, delta: float, events: Array[GameEvent], occup
 		var target := event.target
 		if not round_teams.has(target) or not alive[target]:
 			continue
+		var source := event.source
+		var enemy: bool = round_teams.has(source) and source != target and alive_at_start[source] \
+			and (mode == LEFT_ON_READ or round_teams[source] != round_teams[target])
+		if event.kind == &"hit":
+			if enemy and (event.value is int or event.value is float) and is_finite(event.value) and event.value > 0:
+				total_damage[source] += roundi(event.value)
+			continue
 		alive[target] = false
 		respawn_left[target] = RESPAWN_SECONDS
 		slot_deaths[target] += 1
 		total_deaths[target] += 1
-		var source := event.source
-		if not round_teams.has(source) or source == target or not alive_at_start[source]:
-			continue
-		if mode != LEFT_ON_READ and round_teams[source] == round_teams[target]:
+		if not enemy:
 			continue
 		eliminated_by[target] = source
 		slot_kos[source] += 1

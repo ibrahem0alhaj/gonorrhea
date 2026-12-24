@@ -23,6 +23,9 @@ var _shown_phase := -1
 
 func _ready() -> void:
 	var panel = shell.party_lobby
+	panel.name_requested.connect(func(value: String):
+		lobby.rename(local_slot, value)
+		_render_lobby())
 	panel.mode_requested.connect(_choose_mode)
 	panel.pick_requested.connect(_pick)
 	panel.ready_requested.connect(_set_ready)
@@ -310,7 +313,7 @@ func _render_scoreboard() -> void:
 	shell.party_scoreboard.visible = not rules.is_practice()
 	if shell.party_scoreboard.visible:
 		shell.party_scoreboard.render(rules.round_history, lobby.players, rules.total_kos,
-				rules.total_deaths, rules.mode, rules.team_wins)
+				rules.total_deaths, rules.mode, rules.team_wins, rules.total_damage, local_slot, rules.round_number)
 
 
 func _set_result() -> String:

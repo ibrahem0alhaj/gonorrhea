@@ -1,0 +1,264 @@
+extends Control
+## One draw pass for the local player's instruments. Nothing here can issue a
+## gameplay action. Timers and ammo are taken from the replicated pawn state.
+
+const UI := preload("res://ui/match_theme.gd")
+const Symbol := preload("res://ui/symbols.gd")
+const Info := preload("res://ui/roster.gd")
+const Rules := preload("res://modes/round_rules.gd")
+const Pawn := preload("res://combat/pawn.gd")
+const Combat := preload("res://combat/combat_rules.gd")
+const DARK := Color("#110d26eb")
+const RESERVED := Color("#e1deee9c")
+const HINT_SECONDS := 4.5
+const CENTER := HORIZONTAL_ALIGNMENT_CENTER
+const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
+const ZONES := ["OPEN", "BLUE HOLDS", "ORANGE HOLDS", "CONTESTED"]
+
+var _view: Dictionary
+var _local: PawnState
+var _flash := 0.
+var _lost_hp := 0.
+var _last_round := -1
+var _last_damage := 0
+var _last_hp := 0.
+var _reduced := false
+var _bars := UI.surface(DARK, Color("#ffffff33"), 10)
+var _strip := UI.surface(Color("#130e28da"), Color("#ffffff22"), 6)
+var _hint_left := 0.
+var _shade := GradientTexture2D.new()
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	# Feather the edges over bright paving without boxing in every readout.
+	_shade.fill = GradientTexture2D.FILL_RADIAL
+	_shade.fill_from = Vector2(.5, .5)
+	_shade.fill_to = Vector2(1., .5)
+	_shade.width = 512
+	_shade.height = 128
+	_shade.gradient = Gradient.new()
+	_shade.gradient.offsets = PackedFloat32Array([0., .49, .68, 1.])
+	_shade.gradient.colors = PackedColorArray([Color("101124cf"), Color("101124bf"),
+			Color("10112491"), Color("10112400")])
+	get_parent().resized.connect(_layout)
+	_layout()
+	visibility_changed.connect(func():
+		if not visible:
+			_last_round = -1)
+
+
+func _layout() -> void:
+	var bounds: Vector2 = get_parent().size
+	var factor := maxf(.01, minf(bounds.x / 1280., bounds.y / 720.))
+	scale = Vector2.ONE * factor
+	size = bounds / factor
+
+
+func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
+	_view = view
+	_local = state
+	_reduced = reduced
+	var damage: int = view.damage[state.slot]
+	if _last_round < 0:
+		_hint_left = HINT_SECONDS
+	if _last_round == view.round:
+		if damage > _last_damage:
+			_flash = .18
+		if state.hp < _last_hp:
+			_lost_hp = maxf(_lost_hp, _last_hp)
+	else:
+		_flash = 0.
+		_lost_hp = 0.
+		_last_round = view.round
+	_last_damage = damage
+	_last_hp = state.hp
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if visible and (_flash > 0. or _lost_hp > 0. or _hint_left > 0.):
+		_hint_left = maxf(0., _hint_left - delta)
+		_flash = maxf(0., _flash - delta)
+		_lost_hp = move_toward(_lost_hp, _last_hp, delta * 41.)
+		if _lost_hp <= _last_hp:
+			_lost_hp = 0.
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not _local:
+		return
+	_match_strip()
+	var center := Vector2(size.x * .5, size.y - 42.)
+	draw_texture_rect(_shade, Rect2(center - Vector2(376, 70), Vector2(752, 196)), false)
+	_health(center + Vector2(-218, 2))
+	_weapon(center + Vector2(145, 2))
+	for side: int in [-1, 1]:
+		var x := center.x + 125 * side
+		draw_line(Vector2(x+2, center.y-12), Vector2(x-2, center.y+18), Color("#ffffff51"), 1., true)
+	# The unbound slots are visual reservations only. No input or fake charge.
+	_reserved(center + Vector2(-94, 0), &"item", "ITEM")
+	_meter(center + Vector2(-47, 0), &"dash", "SHIFT", &"dash", Pawn.DASH_COOLDOWN)
+	_meter(center, &"skill", "E", &"skill", Info.cooldown(_local.kit))
+	_meter(center + Vector2(47, 0), &"shove", "F", &"melee", Combat.MELEE_COOLDOWN)
+	_reserved(center + Vector2(94, 0), &"ultimate", "ULT")
+	if _local.hp <= 0.:
+		var left := ceili(_view.respawn[_local.slot])
+		_banner("RESPAWNING IN %d" % left, UI.PAPER)
+	elif _view.phase == Rules.Phase.COUNTDOWN:
+		_banner("STARTING IN %d" % ceili(_view.seconds), UI.GOLD)
+	else:
+		_reticle()
+
+
+func _health(p: Vector2) -> void:
+	var hp := _local.hp
+	var ink := UI.RED if hp <= Combat.MAX_HP * .3 else UI.AQUA
+	Symbol.paint(self, &"cross", p + Vector2(9, 0), 17, ink)
+	UI.text(self, str(ceili(hp)), p.x + 22, p.y - 1, 28, UI.PAPER, true)
+	var line := p + Vector2(1, 14)
+	draw_rect(Rect2(line, Vector2(65, 2.5)), Color("#ffffff44"))
+	if not _reduced and _lost_hp > hp:
+		draw_rect(Rect2(line, Vector2(65 * _lost_hp / Combat.MAX_HP, 2.5)), UI.RED)
+	draw_rect(Rect2(line, Vector2(65 * clampf(hp / Combat.MAX_HP, 0., 1.), 2.5)), ink)
+	var shield := _local.shield
+	var y := p.y - 31
+	if shield > 0.:
+		Symbol.paint(self, &"shield", p + Vector2(10,-22), 14, UI.BLUE)
+		UI.text(self, "+%d" % ceili(shield), p.x + 23, p.y - 22, 16, UI.BLUE, true)
+		y -= 15
+	for timer in [&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
+		var left: float = _local.cooldowns.get(timer, 0.)
+		if left <= 0.:
+			continue
+		var text := ""
+		var tint := UI.AQUA
+		match timer:
+			&"credit_limit":
+				if shield <= 0.: continue
+				text = "Shield   %.1fs" % left
+				tint = UI.BLUE
+			&"sole_mate": text = "Speed boost   %.1fs" % left
+			&"ayran_slow":
+				text = "Slowed   ·   Dash to escape"
+				tint = UI.GOLD
+			&"charge_windup": text = "Winding up"
+			&"charge_active": text = "Charging"
+		draw_style_box(_strip, Rect2(p.x, y-14, UI.BODY.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+30, 28))
+		UI.text(self, text, p.x+14, y, 17, tint)
+		y -= 32
+
+
+func _weapon(p: Vector2) -> void:
+	var ammo := _local.ammo
+	var remaining: float = _local.cooldowns.get(&"reload", 0.)
+	var ink := UI.AQUA if remaining > 0. else UI.RED if ammo <= 4 else UI.PAPER
+	Symbol.paint(self, &"gun", p + Vector2(10, 1), 21, UI.PAPER)
+	UI.text(self, str(ammo), p.x + 53, p.y - 1, 27, ink, true, RIGHT)
+	UI.text(self, "/ %d" % Combat.MAGAZINE, p.x + 57, p.y + 3, 15, Color("#e6e4ef"))
+	if remaining > 0. or ammo <= 4:
+		var hint := "Reload  %.1fs" % remaining if remaining > 0. else "R   RELOAD"
+		UI.text(self, hint, p.x + 40, p.y + 20, 13, UI.AQUA if remaining > 0. else UI.GOLD, false, CENTER)
+
+
+func _reserved(at: Vector2, icon: StringName, label: String) -> void:
+	Symbol.paint(self, icon, at, 18., RESERVED)
+	UI.text(self, label, at.x, at.y + 23, 11, RESERVED, false, CENTER)
+
+
+func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, duration: float) -> void:
+	var seconds: float = _local.cooldowns.get(timer, 0.)
+	var signature := icon == &"skill"
+	var ink := UI.GOLD if signature else UI.AQUA
+	if seconds <= 0.:
+		Symbol.paint(self, icon, at, 22. if signature else 19., ink if signature else UI.PAPER)
+		draw_arc(at, 14., PI * .27, PI * .73, 18, ink, 1.8, true)
+	else:
+		var progress := clampf(1. - seconds / maxf(.001, duration), 0., 1.)
+		draw_arc(at, 15., 0., TAU, 48, Color("#ffffff44"), 1.5, true)
+		if progress > .001:
+			draw_arc(at, 15., -PI*.5, TAU*progress - PI*.5, 48, ink, 2., true)
+		var value := "%.1f" % (ceilf(seconds * 10.) / 10.)
+		UI.text(self, value, at.x, at.y, 13 if seconds >= 10. else 15, UI.PAPER, false, CENTER)
+	UI.text(self, key, at.x, at.y + 23, 12, UI.PAPER, false, CENTER)
+
+
+func _match_strip() -> void:
+	var mid := size.x * .5
+	if not _view.practice and _view.lobby.players.size() > 1:
+		_scores(mid)
+	if _hint_left > 0.:
+		var alpha := minf(1., _hint_left / .45)
+		_tab(size.x - 90, 12, 157, 27, alpha)
+		UI.text(self, "TAB   Stats      ESC   Menu", size.x - 90, 25, 14, Color(UI.PAPER, alpha), false, CENTER)
+
+
+func _tab(x: float, y: float, width: float, height: float, alpha := 1.) -> void:
+	var half := width * .5
+	draw_colored_polygon(PackedVector2Array([Vector2(x-half, y), Vector2(x+half, y),
+			Vector2(x+half-7, y+height), Vector2(x-half+7, y+height)]), Color(DARK, .78 * alpha))
+
+
+func _scores(mid: float) -> void:
+	var scores: Array = _view.scores
+	var seconds := maxi(0, ceili(_view.seconds))
+	var live: bool = _view.phase == Rules.Phase.LIVE
+	var clock := "%d:%02d" % [floori(seconds / 60.), seconds % 60] if live else "–:––"
+	var ffa: bool = _view.mode == &"left_on_read"
+	var best := 0
+	if ffa:
+		for slot in _view.lobby.players:
+			if slot != _local.slot:
+				best = maxi(best, scores[slot])
+	_tab(mid, 7, 218, 27)
+	for i in 2:
+		var side := -1 if i == 0 else 1
+		var accent := UI.team_color(i) if not ffa else UI.AQUA if i == 0 else UI.GOLD
+		var label := "BLUE" if i == 0 else "ORANGE"
+		var points: int = scores[i]
+		if ffa:
+			label = "YOU" if i == 0 else "RIVAL"
+			points = scores[_local.slot] if i == 0 else best
+		UI.text(self, label, mid + 79 * side, 20, 11, accent, false, CENTER)
+		UI.text(self, str(points), mid + 42 * side, 19, 19, UI.PAPER, true, CENTER)
+		var own: bool = i == (0 if ffa else _local.team)
+		draw_line(Vector2(mid+31*side, 33), Vector2(mid+101*side, 33), accent, 2. if own else 1.)
+		if own:
+			draw_colored_polygon(PackedVector2Array([Vector2(mid+73*side, 33), Vector2(mid+85*side, 33),
+					Vector2(mid+79*side, 37)]), accent)
+	UI.text(self, clock, mid, 19, 18, UI.RED if live and seconds <= 10 else UI.PAPER, true, CENTER)
+	if _view.sudden_death:
+		_tab(mid, 35, 113, 19)
+		UI.text(self, "SUDDEN DEATH", mid, 44, 12, UI.GOLD, true, CENTER)
+	if _view.mode == &"hotspot":
+		var zone: Vector2 = _view.objective
+		var state := int(zone.x)
+		var status: String = ZONES[state]
+		if state == 3:
+			status += "   %.1fs" % zone.y
+		var ink: Color = [UI.PAPER, UI.BLUE, UI.ORANGE, UI.GOLD][state]
+		var y := 55 if _view.sudden_death else 35
+		_tab(mid, y, 127, 20)
+		Symbol.paint(self, &"hotspot", Vector2(mid-45, y+10), 13, ink)
+		UI.text(self, status, mid+8, y+10, 12, ink, true, CENTER)
+
+
+func _banner(message: String, ink: Color) -> void:
+	var p := Vector2(size.x * .5, size.y * .32)
+	draw_style_box(_bars, Rect2(p - Vector2(152,27),Vector2(304,54)))
+	UI.text(self, message, p.x,p.y,30,ink,true,CENTER)
+
+
+func _reticle() -> void:
+	var at := size * .5
+	draw_circle(at, 2.6, UI.INK)
+	draw_circle(at, 1.55, UI.PAPER)
+	for i in 4:
+		var dir := Vector2.RIGHT.rotated(i * PI * .5)
+		draw_line(at + dir * 5., at + dir * 11., Color("#130f28cc"), 3.7, true)
+		draw_line(at + dir * 5., at + dir * 11., UI.PAPER, 1.8, true)
+		if _flash > 0.:
+			var diagonal := dir.rotated(PI*.25)
+			draw_line(at + diagonal * 9., at + diagonal * 17., UI.INK, 4., true)
+			draw_line(at + diagonal * 9., at + diagonal * 17., UI.GOLD, 2.5, true)
