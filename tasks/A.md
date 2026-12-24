@@ -4,7 +4,8 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 
 - [x] **A0** (3-6 h) · Sol Medium — Create the Godot 4.8 Standard Forward+ project under game/. Set the input map, a runnable empty main scene with a test floor and light, and the small shared API from docs/06_INTERFACES.md. No gameplay or other owners’ files. Headless import once, launch and verify a clean F5 with the empty shell.
 
-- [ ] **A1** (10-18 h) · Sol Medium — Wire B0, C0 and D0 from core. Implement ENet listen host, join by IP, two owned pawns, sequence validation and authoritative state updates. Provide a debug connection flow independent of final UI. Prove two local instances, then coordinate one two-home test after B1, C1 and D1 merge.
+- [x] **A1** (10-18 h) · Sol Medium — Wire B0, C0 and D0 from core. Implement ENet listen host, join by IP, two owned pawns, sequence validation and authoritative state updates. Provide a debug connection flow and integrate B1/C1/D1. Prove the integrated duel with two local instances.
+  - Deferred by Ibrahim — two-home duel and rematch remain unverified. Run the internet playtest when a second network is available and fix any issues it reveals.
 
 - [ ] **A2** (8-16 h) · Sol Medium — Support 1–10 slots, solo practice, even and odd team splits, host admission, protocol/build rejection, ready and unique character selection. Route D’s round events and B’s first two skills. Verify two local clients cannot own the same slot and simulate capacity without ten live friends.
 

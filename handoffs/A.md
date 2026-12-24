@@ -1,10 +1,9 @@
 # A · Online play & integration
-- Current task — A0, foundation complete; awaiting review.
-- Branch — codex/a0-foundation.
-- Changes — Godot 4.8 Forward+ project, 14 input actions, collidable test floor, camera and light.
-- Shared API — GameContract, InputFrame, PawnState and GameEvent in game/shared/.
-- Checks — headless `--editor --import` and `--script res://tests/a/foundation_smoke.gd` passed.
-- F5 — lit floor displayed on Windows (RTX 4080, Vulkan Forward+), zero warnings/errors; F8 stopped cleanly.
-- Evidence — Godot 4.8.stable.official.6b1d9928d; base 8f67677.
-- Blockers — none for A0. Networking, gameplay, export and performance are unverified future work.
-- Next — Ibrahim reviews/merges A0, then B0/C0/D0 proceed; A1 integrates their previews.
+- Task — A1 implementation complete and verified locally; Ibrahim deferred the two-home check.
+- Branch — codex/a1-peers, existing PR #5; merged main through d78a7de (B1/C1/D1).
+- Changes — host-only combat and D1 round rules, replicated C1 cues/animations, HUD, HP/ammo, scores, respawns and rematch.
+- Checks — two Forward+ Godot 4.8 instances ran `duel_smoke.gd` as host/client; both passed shots, shove, reload, cue, KO/respawn, score and rematch checks.
+- Regression — two-process `peer_smoke.gd` passed with matching positions; integrated foundation smoke passed.
+- Trial — use the same PR head on two Windows PCs; open game/project.godot, F5, Host on UDP 7000 and Join the host's public IPv4.
+- Deferred check — WAN connection, duel and rematch remain unverified. Existing local evidence is unchanged.
+- Next — review PR #5. Run the internet trial when a second network is available, record both views, and fix any issues it reveals.
