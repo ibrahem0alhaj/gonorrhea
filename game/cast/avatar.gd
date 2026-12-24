@@ -32,6 +32,7 @@ var _muted := false
 var _locomotion: StringName = &"idle"
 var _run_rate := 1.0
 var _action := false
+var _grounded := true
 
 func _ready() -> void:
     for mesh: MeshInstance3D in _meshes:
@@ -85,13 +86,46 @@ func _apply_look() -> void:
     add_child(_looks)
     _looks.build(_kit, self)
 
-func set_motion(speed: float, grounded: bool, aim_pitch: float) -> void:
+func set_motion(speed: float, grounded: bool, aim_pitch: float,
+        gait := PawnState.Gait.RUN, local_velocity := Vector3.ZERO,
+        floor_up := Vector3.UP) -> void:
     _aim.pitch = clampf(aim_pitch, -0.6, 0.6)
-    var run_threshold := 0.25 if _locomotion == &"run" else 0.4
-    _locomotion = &"jump" if not grounded else (&"run" if speed >= run_threshold else &"idle")
-    _run_rate = clampf(speed / 5.5, 0.65, 1.65)
+    _aim.sliding = gait == PawnState.Gait.SLIDE
+    _aim.floor_up = floor_up if floor_up.y > .7 else Vector3.UP
+    if grounded and not _grounded and not _aim.sliding:
+        _aim.land()
+    _grounded = grounded
+    var moving := speed > .35
+    var backwards := moving and local_velocity.z > speed * .5
+    _aim.turn = 0.
+    if moving:
+        var forward := local_velocity if not backwards else -local_velocity
+        _aim.turn = clampf(atan2(-forward.x, -forward.z), -1.32, 1.32)
+    _run_rate = 1.
+    if _aim.sliding:
+        _locomotion = &"idle"  # The low pose is layered over actions by the rig.
+    elif not grounded:
+        _locomotion = &"jump"
+    elif not moving:
+        _locomotion = &"idle"
+    elif gait == PawnState.Gait.WALK:
+        _locomotion = &"walk"
+        _run_rate = clampf(speed / 2.86, .65, 1.4)
+    elif gait == PawnState.Gait.SPRINT:
+        _locomotion = &"sprint"
+        _run_rate = clampf(speed / 8.9, .82, 1.4)
+    else:
+        _locomotion = &"run"
+        _run_rate = clampf(speed / 5.5, .65, 1.65)
+    if backwards and _locomotion in [&"walk", &"run", &"sprint"]:
+        _run_rate *= -1.
     if not _action:
         _play_locomotion()
+
+
+func _process(delta: float) -> void:
+    _aim.advance_pose(delta, _action)
+
 
 func play_event(event: GameEvent) -> void:
     match event.kind:
@@ -120,8 +154,13 @@ func _apply_team() -> void:
 
 func _play_locomotion() -> void:
     if _player.current_animation != _locomotion:
-        _player.play(_locomotion, LOCOMOTION_BLEND)
-    _player.speed_scale = _run_rate if _locomotion == &"run" else 1.0
+        var steps := [&"walk", &"run", &"sprint"]
+        var keep_phase := _player.current_animation in steps and _locomotion in steps
+        var phase := _player.current_animation_position / _player.current_animation_length if keep_phase else 0.
+        _player.play(_locomotion, .075 if _locomotion == &"jump" else LOCOMOTION_BLEND)
+        if keep_phase:
+            _player.seek(phase * _player.current_animation_length)
+    _player.speed_scale = _run_rate
 
 func _play_action(key: StringName) -> void:
     _action = true

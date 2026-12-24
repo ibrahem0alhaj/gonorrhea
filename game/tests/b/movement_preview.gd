@@ -34,6 +34,9 @@ func _physics_process(delta: float) -> void:
 		frame.move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		if Input.is_action_pressed(&"aim"):
 			frame.held |= InputFrame.Action.AIM
+		frame.held |= InputFrame.read_pace()
+		if Input.is_action_just_pressed(&"slide"):
+			frame.pressed |= InputFrame.Action.SLIDE
 		if Input.is_action_just_pressed(&"jump"):
 			frame.pressed |= InputFrame.Action.JUMP
 		if Input.is_action_just_pressed(&"dash"):

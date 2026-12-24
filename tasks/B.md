@@ -18,4 +18,6 @@ Own game/combat/, game/tests/b/ plus handoffs/B.md and this checklist. Use only 
 
 Stage 7 is consolidated under [A7](A.md).
 
+- [x] **B11** · Build shared walking, running, sprinting, jumping and sliding for Port Said. Check the standard, light and heavy profiles, low cover, both ramp directions, guest prediction and a signed Windows build. Keep all ten kits on standard for now.
+
 For a later task use a fresh branch such as `codex/b1-combat`. If the prior PR is still open, respond to feedback there before starting dependent work.

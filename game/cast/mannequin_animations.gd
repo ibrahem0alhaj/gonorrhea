@@ -14,10 +14,20 @@ static func build(rig_path: NodePath, hip_rest: Vector3) -> AnimationLibrary:
     _add(library, &"idle", rig_path, hip_rest, true, [
         [0.0, idle, 0.0], [0.95, breath, 0.013], [1.9, idle, 0.0],
     ])
+    _add(library, &"walk", rig_path, hip_rest, true, [
+        [0.0, _walk(1, false), -0.038], [0.23, _walk(1, true), 0.0],
+        [0.46, _walk(-1, false), -0.038], [0.69, _walk(-1, true), 0.0],
+        [0.92, _walk(1, false), -0.038],
+    ])
     _add(library, &"run", rig_path, hip_rest, true, [
         [0.0, _stride(1, false), -0.015], [0.15, _stride(1, true), 0.035],
         [0.30, _stride(-1, false), -0.015], [0.45, _stride(-1, true), 0.035],
         [0.60, _stride(1, false), -0.015],
+    ])
+    _add(library, &"sprint", rig_path, hip_rest, true, [
+        [0.0, _sprint(1, false), -0.058], [0.115, _sprint(1, true), 0.022],
+        [0.23, _sprint(-1, false), -0.058], [0.345, _sprint(-1, true), 0.022],
+        [0.46, _sprint(1, false), -0.058],
     ])
     var tuck := {
         "Spine": Vector3(-13, 0, 0), "UpperArmR": Vector3(33, 0, 12),
@@ -26,7 +36,23 @@ static func build(rig_path: NodePath, hip_rest: Vector3) -> AnimationLibrary:
         "ThighL": Vector3(25, 0, 0), "ShinR": Vector3(-64, 0, 0),
         "ShinL": Vector3(-48, 0, 0),
     }
-    _add(library, &"jump", rig_path, hip_rest, true, [[0.0, tuck, 0.0], [0.3, tuck, 0.0]])
+    var lift := {
+        "Spine": Vector3(-9, 0, 0), "UpperArmL": Vector3(62, 0, -9),
+        "ForearmL": Vector3(51, 0, 0), "UpperArmR": Vector3(-31, 0, 10),
+        "ForearmR": Vector3(45, 0, 0), "ThighR": Vector3(56, 0, 0),
+        "ShinR": Vector3(-82, 0, 0), "ThighL": Vector3(-16, 0, 0),
+        "ShinL": Vector3(-23, 0, 0),
+    }
+    var drop := {
+        "Spine": Vector3(-6, 0, 0), "UpperArmR": Vector3(5, 0, 36),
+        "UpperArmL": Vector3(9, 0, -34), "ForearmR": Vector3(22, 0, 0),
+        "ForearmL": Vector3(20, 0, 0), "ThighR": Vector3(9, 0, 0),
+        "ShinR": Vector3(-12, 0, 0), "ThighL": Vector3(21, 0, 0),
+        "ShinL": Vector3(-30, 0, 0),
+    }
+    _add(library, &"jump", rig_path, hip_rest, true, [
+        [0.0, lift, 0.0], [.23, tuck, 0.018], [.49, drop, 0.0], [3., drop, 0.0],
+    ])
 
     var aim := {
         "Chest": Vector3(-5, 12, 0), "UpperArmR": Vector3(57, 0, -22),
@@ -73,6 +99,41 @@ static func build(rig_path: NodePath, hip_rest: Vector3) -> AnimationLibrary:
         [0.32, idle, 0.0],
     ])
     return library
+
+static func _walk(side: int, passing: bool) -> Dictionary:
+    var lead := "R" if side == 1 else "L"
+    var trail := "L" if side == 1 else "R"
+    return {
+        "Chest": Vector3(-3, side * 6, side * -1),
+        "Head": Vector3(3, side * -4, 0),
+        "UpperArm" + lead: Vector3(-4 if passing else -17, 0, 0),
+        "UpperArm" + trail: Vector3(2 if passing else 15, 0, 0),
+        "Forearm" + lead: Vector3(13, 0, 0), "Forearm" + trail: Vector3(24, 0, 0),
+        "Thigh" + lead: Vector3(3 if passing else 23, 0, 0),
+        "Thigh" + trail: Vector3(14 if passing else -14, 0, 0),
+        "Shin" + lead: Vector3(-7 if passing else -9, 0, 0),
+        "Shin" + trail: Vector3(-44 if passing else -18, 0, 0),
+        "Foot" + lead: Vector3(4 if passing else -6, 0, 0),
+        "Foot" + trail: Vector3(12 if passing else 19, 0, 0),
+    }
+
+
+static func _sprint(side: int, passing: bool) -> Dictionary:
+    var lead := "R" if side == 1 else "L"
+    var trail := "L" if side == 1 else "R"
+    return {
+        "Spine": Vector3(-17, 0, 0), "Chest": Vector3(-9, side * 14, -side * 6),
+        "Head": Vector3(19, -side * 10, side * 3),
+        "UpperArm" + lead: Vector3(-4 if passing else -31, 0, -side * 6),
+        "UpperArm" + trail: Vector3(30 if passing else 65, 0, side * 9),
+        "Forearm" + lead: Vector3(59, 0, 0), "Forearm" + trail: Vector3(86, 0, 0),
+        "Thigh" + lead: Vector3(3 if passing else 57, 0, 0),
+        "Thigh" + trail: Vector3(-4 if passing else -39, 0, 0),
+        "Shin" + lead: Vector3(-13 if passing else -42, 0, 0),
+        "Shin" + trail: Vector3(-114 if passing else -32, 0, 0),
+        "Foot" + lead: Vector3(-8, 0, 0), "Foot" + trail: Vector3(27, 0, 0),
+    }
+
 
 static func _stride(side: int, passing: bool) -> Dictionary:
     var right := side == 1

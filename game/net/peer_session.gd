@@ -18,13 +18,15 @@ const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
-const WIRE_VERSION := 9
+const WIRE_VERSION := 10
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-port-said-1"
+const BUILD_ID := "10-unread-port-said-2"
 const HANDSHAKE_TICKS := 300
-const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
+const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
+const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
+const HELD_FLAGS := InputFrame.Action.AIM | PACE_FLAGS
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
-const VIEW_FLAGS := InputFrame.Action.AIM | InputFrame.Action.SHOULDER
+const VIEW_FLAGS := HELD_FLAGS | InputFrame.Action.SHOULDER
 const PITCH_LIMIT := deg_to_rad(75.0)
 const INPUT_TIMEOUT_TICKS := 15
 const MAX_PREDICTION_FRAMES := 30
@@ -512,11 +514,12 @@ func _remove_pawn(id: int) -> void:
 
 
 ## Sample local controls; send movement and numbered actions through separate channels.
-func set_local_input(move: Vector2, yaw: float, pitch: float, pressed: int = 0, aiming: bool = false) -> void:
+func set_local_input(move: Vector2, yaw: float, pitch: float, pressed: int = 0,
+		aiming: bool = false, pace: int = 0) -> void:
 	_local_input.move = move.limit_length()
 	_local_input.yaw = wrapf(yaw, -PI, PI)
 	_local_input.pitch = clampf(pitch, -PITCH_LIMIT, PITCH_LIMIT)
-	_local_input.held = InputFrame.Action.AIM if aiming else 0
+	_local_input.held = (InputFrame.Action.AIM if aiming else 0) | (pace & PACE_FLAGS)
 	if match_view.get("phase") != Phase.LOBBY:
 		_pending_local_actions |= pressed & ACTIONS
 	if local_pawn and pressed & InputFrame.Action.SHOULDER:
@@ -667,8 +670,13 @@ func _simulate(delta: float) -> void:
 			for id in _inputs:
 				var motion := _inputs[id].frame.seq
 				var action: int = _applied_remote_actions.get(id, 0)
+				# Only the owner replays inputs. Avoid duplicating every player's
+				# button buffers and slide timers in the shared ten-player rows.
+				var prediction := PackedFloat32Array()
+				for timer in PawnController.MOTION_TIMERS:
+					prediction.append(pawns[id]._state.cooldowns.get(timer, 0.))
 				receive_snapshot.rpc_id(id, session_id, _tick, _round, _rules.phase,
-					_rules.seconds_left, respawns, states, motion, action, _objective_state())
+					_rules.seconds_left, respawns, states, motion, action, _objective_state(), prediction)
 	if state_commit or not _events.is_empty() or _tick % 3 == 0:
 		view_changed.emit()
 
@@ -708,7 +716,7 @@ func _step_remote(id: int, live: bool, delta: float) -> void:
 	if actions:
 		frame.yaw = remote.action_look.x
 		frame.pitch = remote.action_look.y
-	frame.held = view & InputFrame.Action.AIM
+	frame.held = view & HELD_FLAGS
 	var pawn := pawns[id]
 	pawn.shoulder_sign = -1.0 if view & InputFrame.Action.SHOULDER else 1.0
 	_step_pawn(pawn, frame, actions, remote.action_seq, live, delta)
@@ -894,9 +902,10 @@ func _motion_snapshot() -> Dictionary:
 		var state := pawn.read_state()
 		var pos := state.position
 		var vel := state.velocity
+		var pose := (int(state.gait) << 1) | int(pawn.is_on_floor())
 		var row := PackedFloat32Array([
 			pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, state.yaw, pawn.aim_pitch,
-			1.0 if pawn.is_on_floor() else 0.0, state.hp, state.shield, state.ammo,
+			pose, state.hp, state.shield, state.ammo,
 		])
 		for timer in MOTION_TIMERS:
 			row.append(state.cooldowns.get(timer, 0.0))
@@ -909,7 +918,8 @@ func _motion_snapshot() -> Dictionary:
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: float,
-		respawns: PackedFloat32Array, states: Dictionary, motion_ack: int, action_ack: int, objective: Vector2) -> void:
+		respawns: PackedFloat32Array, states: Dictionary, motion_ack: int, action_ack: int,
+		objective: Vector2, prediction: PackedFloat32Array) -> void:
 	if id != session_id or session_id == 0 or tick <= _last_snapshot \
 			or round_id != _round or phase != match_view.get("phase"):
 		return
@@ -933,7 +943,12 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		for index in MOTION_TIMERS.size():
 			state.cooldowns[MOTION_TIMERS[index]] = data[12 + index]
 		match_view.damage[state.slot] = int(data[13 + MOTION_TIMERS.size()])
-		_accept_motion(peer_id, state, tick, data[8] > 0.0, data[7], motion_ack, action_ack,
+		var pose := int(data[8])
+		state.gait = (pose >> 1) as PawnState.Gait
+		if pawn == local_pawn:
+			for i in PawnController.MOTION_TIMERS.size():
+				state.cooldowns[PawnController.MOTION_TIMERS[i]] = prediction[i]
+		_accept_motion(peer_id, state, tick, bool(pose & 1), data[7], motion_ack, action_ack,
 			_accept_blink_epoch(peer_id, int(data[12 + MOTION_TIMERS.size()])))
 	view_changed.emit()
 
@@ -1320,7 +1335,7 @@ func _snapshot() -> Dictionary:
 		var state: PawnState = pawn.read_state()
 		states[id] = {
 			"slot": state.slot, "kit": state.kit, "team": state.team,
-			"position": state.position, "velocity": state.velocity, "yaw": state.yaw,
+			"position": state.position, "velocity": state.velocity, "yaw": state.yaw, "gait": state.gait,
 			"hp": state.hp, "shield": state.shield, "ammo": state.ammo,
 			"cooldowns": state.cooldowns, "pitch": pawn.aim_pitch, "grounded": pawn.is_on_floor(),
 			"blink": _blink_epochs.get(id, 0),
@@ -1335,6 +1350,7 @@ func _decode_state(data: Dictionary) -> PawnState:
 	state.team = data.team
 	state.position = data.position
 	state.velocity = data.velocity
+	state.gait = data.gait
 	state.yaw = data.yaw
 	state.hp = data.hp
 	state.shield = data.shield
@@ -1346,4 +1362,19 @@ func _decode_state(data: Dictionary) -> PawnState:
 func _update_avatar(pawn: PawnController, grounded: bool, pitch: float) -> void:
 	var avatar := pawn.get_node("VisualRoot/Avatar")
 	if avatar.has_method("set_motion"):
-		avatar.call("set_motion", Vector2(pawn.velocity.x, pawn.velocity.z).length(), grounded, pitch)
+		var local_speed := pawn.basis.inverse() * pawn.velocity
+		var floor_up := Vector3.UP
+		if pawn._state.gait == PawnState.Gait.SLIDE and grounded:
+			if _hosting or pawn == local_pawn:
+				floor_up = pawn.get_floor_normal()
+			else:
+				# Interpolated guests never call move_and_slide here. Recover the
+				# surface locally without adding a normal to every network packet.
+				var at := pawn.global_position
+				var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * .3,
+						at + Vector3.DOWN * .3, GameContract.WORLD_LAYER)
+				var floor_hit := pawn.get_world_3d().direct_space_state.intersect_ray(query)
+				if not floor_hit.is_empty():
+					floor_up = floor_hit.normal
+		avatar.call("set_motion", Vector2(local_speed.x, local_speed.z).length(),
+				grounded, pitch, pawn._state.gait, local_speed, pawn.basis.inverse() * floor_up)

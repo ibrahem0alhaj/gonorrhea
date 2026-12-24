@@ -71,6 +71,7 @@ func cast(host, pawn: Pawn) -> bool:
 			if state.cooldowns.get(&"shove_active", 0.0) > 0.0:
 				return false
 			state.cooldowns[&"dash_active"] = 0.0
+			pawn._cancel_movement()
 			state.cooldowns[&"charge_windup"] = tuning.windup
 			_charge_direction = -pawn.global_basis.z
 			_charge_direction.y = 0.0

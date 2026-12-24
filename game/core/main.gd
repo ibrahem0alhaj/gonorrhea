@@ -6,6 +6,7 @@ const TEAM_NAMES := ["Blue", "Orange"]
 const ACTION_BINDINGS := {
 	&"jump": InputFrame.Action.JUMP,
 	&"dash": InputFrame.Action.DASH,
+	&"slide": InputFrame.Action.SLIDE,
 	&"shoulder": InputFrame.Action.SHOULDER,
 	&"fire": InputFrame.Action.FIRE,
 	&"reload": InputFrame.Action.RELOAD,
@@ -258,14 +259,16 @@ func _physics_process(_delta: float) -> void:
 		return
 	var move := Vector2.ZERO
 	var pressed := 0
+	var pace := 0
 	var aiming := false
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		aiming = Input.is_action_pressed(&"aim")
+		pace = InputFrame.read_pace()
 		for action: StringName in ACTION_BINDINGS:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
-	session.set_local_input(move, _yaw, _pitch, pressed, aiming)
+	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace)
 
 func _process(delta: float) -> void:
 	var aiming := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")

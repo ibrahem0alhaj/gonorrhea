@@ -1,11 +1,10 @@
-# B · Movement, combat & balance
-- B5 automated scope complete on codex/b5-balance from 8afb913. Added game/tests/b/Measure-BalanceSample.ps1 and a clearly synthetic fixture.
-- Synthetic evidence at 130731c passed build/mode/kit/pilot grouping, KO/death totals, mean fun, rotation coverage, original header and duplicate-row rejection.
-- Deferred human validation — when playtesting resumes, collect baseline Receipts, Left on Read and Hotspot rows and round outcomes per docs/07_PLAYTEST.md. Rotate across at least three pilots and two nights. Tune one demonstrated outlier and replay it before and after. Gameplay stats are unchanged.
-- B4 from ea42e26 passed final_skills_smoke, B0 movement and shove recovery.
-- Public event kind skill uses value.kit, phase, position and host_tick. Show a visible placeholder for each cast cue, even with audio muted.
-- Bajunaid windup (0.25 s) → burst → end. Adham cast (4 s, radius 3.6) → end. Show rattle tell and a white patch outline.
-- Osama land (flash; clear interpolation/prediction even on short blinks) and cast (2 s, yaw, departure position) → end. Double is visual only.
-- Abdulaziz windup (1.4 s, radius 3.8) → pulse → end. Show a countdown ring and pulse at the fixed position.
-- Start/end placeholders by source + kit. End reason is expired/interrupted. Clear all on round/phase or session teardown and clear source visuals on roster removal; unregister_pawn cancels effects on disconnect/reset and KO cancels immediately.
-- A4 prediction uses ayran_slow; transport can reuse the skill value payload. Live timing and play feel remain unverified.
+# B · Shared movement
+- B11 on `codex/b11-movement` follows build 6 at `53304ee` in #29. Windows build 7, v1.4.0.
+- WASD runs, Alt walks, Shift sprints, Ctrl slides, Space jumps and C dashes. F1 lists bindings.
+- All ten kits use Standard. Light and Heavy are tested profiles in movement_profile.gd, with no assignments yet.
+- Slides steer and brake, respond to slope and shrink the body and muzzle height. Jump has ledge grace and input buffering.
+- Wire 10 carries action flags and pose. Owners also receive replay timers. Hosts and guests must both update.
+- Godot 4.8 passed input, movement, map routes, low cover, shove, skill interactions and rig checks. Verified controls and slide poses in Forward+.
+- Packed 60 Hz drills measured a 1.20 m jump and 6.29 m standard flat slide. Delayed ENet guest and host converged after a slide-jump.
+- Pinned RSA signature and EXE digest verified. Desktop build reached the main menu. No code blocker. Human tuning, WAN and ten-player movement are unverified.
+- Next try turns and a slide-jump down each citadel ramp. Compare the profiles before assigning individual character movement.

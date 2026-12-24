@@ -1,6 +1,13 @@
 extends CharacterBody3D
 
-const MOVE_SPEED := 7.0
+const Profile := preload("res://combat/movement_profile.gd")
+const Gait := PawnState.Gait
+const SLIDE_HEIGHT := 1.1
+const JUMP_BUFFER := .13
+const LEDGE_GRACE := .095
+const SLIDE_BUFFER := .15
+const SLIDE_RECOVERY := .48
+const MOTION_TIMERS := [&"jump_buffer", &"ledge_grace", &"slide_buffer", &"slide_active", &"slide_recovery"]
 const GRAVITY := 24.0
 const JUMP_SPEED := 7.4
 const DASH_SPEED := 20.0
@@ -17,9 +24,11 @@ const SHOVE_DISTANCE := 3.0
 const MAX_SHOVE_DISTANCE := 5.0
 const SHOVE_IMMUNITY := 0.65
 
+@onready var collider: CollisionShape3D = $CollisionShape3D
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
 
+var profile: Profile = Profile.for_kit(&"")
 var aim_pitch := 0.0
 var aiming := false
 var shoulder_sign := 1.0
@@ -47,7 +56,8 @@ func set_local_camera(enabled: bool) -> void:
 			camera.clear_current(false)
 
 
-# Called once per physics tick by the local preview or a future simulation driver.
+# Host simulation and prediction both consume this exact path. Movement
+# timers live on PawnState so replay starts from the acknowledged action.
 func step(input_frame: InputFrame, delta: float) -> void:
 	rotation.y = wrapf(input_frame.yaw, -PI, PI)
 	aim_pitch = clampf(input_frame.pitch, -PITCH_LIMIT, PITCH_LIMIT)
@@ -62,29 +72,41 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		pressed &= InputFrame.Action.SHOULDER
 		direction = Vector3.ZERO
 
-	var cooldown := maxf(0.0, _state.cooldowns.get(&"dash", 0.0) - delta)
-	var active := float(_state.cooldowns.get(&"dash_active", 0.0))
-	var shove := float(_state.cooldowns.get(&"shove_active", 0.0))
-	# Normalize snapshots that still contain an expired timer residue.
+	var timers := _state.cooldowns
+	var cooldown := maxf(0.0, timers.get(&"dash", 0.0) - delta)
+	var active := float(timers.get(&"dash_active", 0.0))
+	var shove := float(timers.get(&"shove_active", 0.0))
 	if shove <= SHOVE_TIME_EPSILON:
 		shove = 0.0
 	var shove_velocity := Vector3.ZERO
 	var was_shoved := shove > 0.0
-	if pressed & InputFrame.Action.DASH and cooldown <= 0.0 and shove <= 0.0:
+	var locked := _state.hp <= 0.0 or charging or was_shoved
+	var low := _state.gait == Gait.SLIDE
+	var blocked := low and not _room_to_stand()
+	var grounded := is_on_floor() and velocity.y <= .01
+	var current := Vector3(velocity.x, 0., velocity.z)
+	if not locked and not blocked and pressed & InputFrame.Action.DASH and cooldown <= 0.0:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
 		active = DASH_DURATION
 		cooldown = DASH_COOLDOWN
-
-	if is_on_floor() and pressed & InputFrame.Action.JUMP:
+	if locked:
+		active = 0.
+	var dashing := active > SHOVE_TIME_EPSILON
+	var slow: bool = timers.get(&"ayran_slow", 0.0) > 0.0
+	var speed_scale := 1.45 if timers.get(&"sole_mate", 0.0) > 0.0 else 1.0
+	var gait := _pace(input_frame.held, direction)
+	var goal := direction * _pace_speed(gait) * speed_scale
+	var jump := _wants_jump(pressed, grounded, locked, blocked, delta)
+	var slide := _wants_slide(pressed, grounded, locked or dashing or jump or slow,
+			gait, current, delta)
+	if jump:
 		velocity.y = JUMP_SPEED
-	elif not is_on_floor():
-		velocity.y -= GRAVITY * delta
+		if low:
+			current = current.limit_length(profile.sprint * 1.12 * speed_scale)
+	elif not grounded:
+		velocity.y -= GRAVITY * (1.25 if velocity.y < 0.0 else 1.0) * delta
 
-	var speed_scale := 1.45 if _state.cooldowns.get(&"sole_mate", 0.0) > 0.0 else 1.0
-	var horizontal := direction * MOVE_SPEED * speed_scale
-	if _state.cooldowns.get(&"ayran_slow", 0.0) > 0.0:
-		var prior := Vector3(velocity.x, 0.0, velocity.z).limit_length(MOVE_SPEED * speed_scale * 0.7)
-		horizontal = (horizontal * 0.7).lerp(prior, exp(-16.0 * delta))
+	var horizontal := Vector3.ZERO
 	if was_shoved:
 		# Integrate the falling speed over this tick, then retain its end value
 		# in velocity so a snapshot preserves the remaining impulse.
@@ -96,16 +118,37 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		shove_velocity = start_velocity * (remaining / shove)
 		horizontal = (start_velocity + shove_velocity) * (0.5 * elapsed / delta)
 		shove = remaining
-	elif active > 0.00001 and _state.hp > 0.0 and not charging:
+	elif dashing:
 		dashed_this_step = true
 		horizontal = _dash_direction * DASH_SPEED
 		active = maxf(0.0, active - delta)
+	elif locked:
+		gait = Gait.IDLE
+	elif slide:
+		horizontal = _glide(current, direction, speed_scale, delta)
+	elif blocked:
+		# Under a low overhang keep a slow exit, never force the capsule through it.
+		horizontal = direction * profile.walk
+	elif slow:
+		var cap := profile.run * speed_scale * .7
+		horizontal = (goal * .7).limit_length(cap).lerp(current.limit_length(cap), exp(-16.0 * delta))
+	else:
+		horizontal = _accelerate(current, goal, grounded and not jump, delta)
+	_set_gait(Gait.SLIDE if slide or blocked else gait)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	move_and_slide()
 	if is_on_wall():
 		active = 0.0
 		shove = 0.0
+		if slide and get_wall_normal().dot(horizontal.normalized()) < -.36:
+			_end_slide()
+			if _room_to_stand():
+				_set_gait(Gait.IDLE)
+	elif dashing and active <= SHOVE_TIME_EPSILON:
+		# Keep the established four-metre dash, without coasting at dash speed.
+		velocity.x = goal.x
+		velocity.z = goal.z
 	if was_shoved and not is_on_wall():
 		velocity.x = shove_velocity.x
 		velocity.z = shove_velocity.z
@@ -121,6 +164,141 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		_update_camera(delta)
 
 
+func _pace(held: int, direction: Vector3) -> PawnState.Gait:
+	if direction.is_zero_approx():
+		return Gait.IDLE
+	if aiming or held & InputFrame.Action.WALK:
+		return Gait.WALK
+	return Gait.SPRINT if held & InputFrame.Action.SPRINT else Gait.RUN
+
+
+func _pace_speed(gait: PawnState.Gait) -> float:
+	match gait:
+		Gait.WALK: return profile.walk
+		Gait.SPRINT: return profile.sprint
+		_: return profile.run
+
+
+func _accelerate(current: Vector3, goal: Vector3, grounded: bool, delta: float) -> Vector3:
+	if not grounded:
+		# Keep take-off momentum. Steering costs speed, releasing input coasts.
+		if goal.is_zero_approx():
+			return current.move_toward(Vector3.ZERO, 3.2 * delta)
+		var carry := maxf(0., current.dot(goal.normalized()) - goal.length())
+		var target := goal + goal.normalized() * maxf(0., carry - 2. * delta)
+		return current.move_toward(target, profile.air_control * delta)
+	var braking := goal.length_squared() < current.length_squared() or current.dot(goal) < 0.
+	return current.move_toward(goal, (profile.braking if braking else profile.acceleration) * delta)
+
+
+func _wants_jump(pressed: int, grounded: bool, locked: bool, blocked: bool, delta: float) -> bool:
+	var timers := _state.cooldowns
+	var grace := _age(&"ledge_grace", delta)
+	var buffer := _age(&"jump_buffer", delta)
+	if locked:
+		timers.erase(&"ledge_grace")
+		timers.erase(&"jump_buffer")
+		return false
+	if grounded:
+		grace = LEDGE_GRACE
+		timers[&"ledge_grace"] = grace
+	if pressed & InputFrame.Action.JUMP:
+		buffer = JUMP_BUFFER
+		timers[&"jump_buffer"] = buffer
+	if grace > 0. and buffer > 0. and not blocked:
+		timers.erase(&"jump_buffer")
+		timers.erase(&"ledge_grace")
+		return true
+	return false
+
+
+func _wants_slide(pressed: int, grounded: bool, cancel: bool, gait: PawnState.Gait,
+		current: Vector3, delta: float) -> bool:
+	var timers := _state.cooldowns
+	var recovery := _age(&"slide_recovery", delta)
+	var buffer := _age(&"slide_buffer", delta)
+	var moving := float(timers.get(&"slide_active", 0.)) > 0.
+	if cancel or (moving and not grounded):
+		_end_slide()
+		return false
+	if moving:
+		var downhill := current.normalized().dot(get_floor_normal())
+		var left := _age(&"slide_active", delta * clampf(1. - downhill * .60, .66, 1.4))
+		if left > 0. and current.length() > profile.walk:
+			return true
+		timers[&"slide_recovery"] = SLIDE_RECOVERY
+		timers.erase(&"slide_active")
+		return false
+	if recovery > 0.:
+		return false
+	if pressed & InputFrame.Action.SLIDE:
+		buffer = SLIDE_BUFFER
+		timers[&"slide_buffer"] = buffer
+	if buffer <= 0. or not grounded or gait == Gait.WALK or current.length() < profile.run * .8:
+		return false
+	timers.erase(&"slide_buffer")
+	timers[&"slide_active"] = profile.slide_time
+	return true
+
+
+func _glide(current: Vector3, intent: Vector3, speed_scale: float, delta: float) -> Vector3:
+	var dir := current.normalized()
+	var speed := current.length()
+	if _state.gait != Gait.SLIDE:
+		speed = maxf(speed, profile.slide_speed * speed_scale)
+	var braking := dir.dot(intent) < -.55
+	if not intent.is_zero_approx() and not braking:
+		var steer := profile.turn_rate * delta
+		dir = dir.rotated(Vector3.UP, clampf(dir.signed_angle_to(intent, Vector3.UP), -steer, steer))
+	# Gravity acts along the grade. A flat slide tapers into running pace.
+	var friction := profile.run * 1.19 * speed_scale + (profile.braking * .9 if braking else 0.)
+	var downhill := dir.dot(get_floor_normal())
+	speed = clampf(speed + (downhill * 29. - friction) * delta, 0., profile.slide_speed * speed_scale * 1.14)
+	return dir * speed
+
+
+func _age(key: StringName, elapsed: float) -> float:
+	var timers := _state.cooldowns
+	var left: float = timers.get(key, 0.)
+	if left <= 0.:
+		return 0.
+	left -= elapsed
+	if left <= .00001:
+		timers.erase(key)
+		return 0.
+	timers[key] = left
+	return left
+
+
+func _end_slide() -> void:
+	if _state.cooldowns.get(&"slide_active", 0.) > 0.:
+		_state.cooldowns[&"slide_recovery"] = SLIDE_RECOVERY
+	_state.cooldowns.erase(&"slide_active")
+	_state.cooldowns.erase(&"slide_buffer")
+
+
+func _cancel_movement() -> void:
+	_end_slide()
+	_state.cooldowns.erase(&"jump_buffer")
+	_state.cooldowns.erase(&"ledge_grace")
+	if _state.gait == Gait.SLIDE and _room_to_stand():
+		_set_gait(Gait.IDLE)
+
+
+func _room_to_stand() -> bool:
+	return not test_move(global_transform, Vector3.UP * (GameContract.CAPSULE_HEIGHT - SLIDE_HEIGHT))
+
+
+func _set_gait(next: PawnState.Gait) -> void:
+	var low := next == Gait.SLIDE
+	if low != (_state.gait == Gait.SLIDE):
+		var shape := collider.shape as CapsuleShape3D
+		shape.height = SLIDE_HEIGHT if low else GameContract.CAPSULE_HEIGHT
+		collider.position.y = shape.height * .5
+		camera_pivot.position.y = .88 if low else 1.5
+	_state.gait = next
+
+
 func apply_shove(direction: Vector3, distance: float = SHOVE_DISTANCE) -> void:
 	if _state.cooldowns.get(&"shove_immunity", 0.0) > 0.0:
 		return
@@ -131,6 +309,7 @@ func apply_shove(direction: Vector3, distance: float = SHOVE_DISTANCE) -> void:
 	_state.cooldowns[&"shove_active"] = SHOVE_DURATION
 	_state.cooldowns[&"shove_immunity"] = SHOVE_IMMUNITY
 	_state.cooldowns[&"dash_active"] = 0.0
+	_cancel_movement()
 
 
 func sweep_charge(direction: Vector3, distance: float) -> KinematicCollision3D:
@@ -154,6 +333,7 @@ func blink(direction: Vector3, distance: float) -> void:
 	sweep_charge(direction, distance)
 	velocity = Vector3.ZERO
 	_state.cooldowns.erase(&"dash_active")
+	_cancel_movement()
 	reset_physics_interpolation()
 
 
@@ -173,6 +353,9 @@ func _update_camera(delta: float) -> void:
 
 
 func apply_state(state: PawnState) -> void:
+	if _state.kit != state.kit:
+		profile = Profile.for_kit(state.kit)
+	_set_gait(state.gait)
 	global_position = state.position
 	velocity = state.velocity
 	rotation.y = state.yaw
@@ -193,6 +376,7 @@ func read_state() -> PawnState:
 	state.team = _state.team
 	state.position = global_position
 	state.velocity = velocity
+	state.gait = _state.gait
 	state.yaw = rotation.y
 	state.hp = _state.hp
 	state.shield = _state.shield

@@ -158,7 +158,9 @@ func _fire(pawn: Pawn) -> void:
 	var camera_hit := _trace(pawn, aim_origin, aim_point)
 	if not camera_hit.is_empty():
 		aim_point = camera_hit.position
-	var muzzle := pawn.to_global(MUZZLE_OFFSET)
+	# The barrel follows the lower body during a slide. A high camera cannot
+	# shoot over cover that still blocks the muzzle.
+	var muzzle := pawn.to_global(MUZZLE_OFFSET + Vector3.UP * (pawn.camera_pivot.position.y - 1.5))
 	var to_target := aim_point - muzzle
 	if to_target.dot(forward) <= 0.0:
 		_record(&"fire", pawn, muzzle)

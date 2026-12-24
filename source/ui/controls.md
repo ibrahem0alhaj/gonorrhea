@@ -2,18 +2,25 @@
 
 | Input | Action |
 |---|---|
-| W / A / S / D | Move |
+| W / A / S / D | Run |
+| Hold Alt | Walk for precise positioning |
+| Hold Shift | Sprint |
+| Tap Ctrl while running or sprinting | Slide |
 | Mouse | Aim and look |
 | Right mouse button | Aim |
 | Left mouse button | Fire |
 | R | Reload |
 | F | Melee shove |
 | E | Character skill |
-| Shift | Dash |
+| C | Dash |
 | Space | Jump |
 | Q | Swap shoulder camera |
 | Tab | Hold for scores, or tap to pin and tap again to close |
 | Esc | Match menu, close Settings or unpin the scoreboard |
+
+**Try a slide-jump.** Hold W and Shift, tap Ctrl once you’re moving, then press Space during the slide. You can steer gently or pull back to brake. Slopes change how far you slide. Try the downhill roads beside the citadel.
+
+Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. The dash is on **C** and has its own five-second cooldown.
 
 The host starts a room, shares the connection address and chooses Receipts, Left on Read or Hotspot. Port Said (بور صعيد) in daylight is the current map. **Your name** is optional and lasts for this room only. Choose **Save** after editing it.
 

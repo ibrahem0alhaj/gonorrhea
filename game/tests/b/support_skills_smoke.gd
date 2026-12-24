@@ -41,8 +41,10 @@ func _scan_check() -> void:
 
 
 func _charge_check() -> void:
-	await _set_lane(&"weezly", Vector3(0, 0, -10), Vector3(-5, 0, 0), Vector3(5, 0, 0))
+	await _set_lane(&"weezly", Vector3(0, 0, -8), Vector3(-5, 0, 0), Vector3(5, 0, 0))
 	await _ticks(1, SKILL)
+	# Measure the boost at cruising speed after acceleration.
+	await _ticks(11, 0, 0.0, Vector2.UP)
 	var start := caster.global_position
 	var stable := true
 	for frame in range(6):

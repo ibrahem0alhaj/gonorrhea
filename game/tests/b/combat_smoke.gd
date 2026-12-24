@@ -77,6 +77,26 @@ func _run() -> void:
 			and absf(events[0].position.z + 2.5) < 0.01,
 			"Muzzle trace stops a shoulder-camera shot through cover")
 
+	# The camera clears this low barrier. A standing barrel clears it too,
+	# while a sliding player's lowered muzzle must strike its front face.
+	var barrier: StaticBody3D = arena.get_node("Cover")
+	var saved := barrier.position
+	barrier.position = Vector3(0., .036, -3.)
+	await setup(Vector3.ZERO, Vector3(.72, 0., -6.))
+	await ticks(1, FIRE)
+	check(target.read_state().hp == 80., "Standing shot clears low cover")
+	await setup(Vector3.ZERO, Vector3(.72, 0., -6.))
+	source.velocity = Vector3.FORWARD * 7.
+	var slide := InputFrame.new()
+	slide.pressed = InputFrame.Action.SLIDE
+	slide.move = Vector2.UP
+	source.step(slide, DELTA)
+	await ticks(1, FIRE)
+	check(source.read_state().gait == PawnState.Gait.SLIDE and source.read_state().ammo == 17
+			and target.read_state().hp == 100. and absf(events[0].position.z + 2.5) < .01,
+			"Sliding muzzle is stopped by low cover")
+	barrier.position = saved
+
 	await setup(Vector3.ZERO, Vector3(0, 0, -1.5))
 	var shove_start: Vector3 = target.global_position
 	await ticks(8, MELEE | FIRE)

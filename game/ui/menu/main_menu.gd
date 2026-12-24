@@ -117,7 +117,8 @@ func _open_settings() -> void:
 
 func _setup_guide() -> void:
 	var bindings := {
-		"Move": "W A S D", "Jump": "Space", "Dash": "Shift",
+		"Run": "W A S D", "Walk / Sprint": "Alt / Shift", "Slide": "Ctrl while running",
+		"Jump / Dash": "Space / C",
 		"Fire / Aim": "Left / Right click", "Reload": "R", "Shove": "F",
 		"Character skill": "E", "Swap shoulder": "Q", "Scoreboard": "Tap or hold Tab", "Match menu": "Esc",
 	}
