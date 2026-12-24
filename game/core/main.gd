@@ -77,7 +77,7 @@ func _render() -> void:
 		if phase in [Phase.LOBBY, Phase.ROUND_END, Phase.SET_END]:
 			_capture_mouse(false)
 		elif _shown_phase != Phase.COUNTDOWN:
-			session.local_pawn.camera.make_current()
+			session.activate_play_camera(session.local_pawn.rotation.y, 0.0)
 			_yaw = session.local_pawn.rotation.y
 			_pitch = 0.0
 			_capture_mouse(true)
@@ -211,8 +211,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			and session.match_view.get("phase") in [PeerSession.Phase.COUNTDOWN, PeerSession.Phase.LIVE]:
 		_capture_mouse(true)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_yaw = wrapf(_yaw - event.relative.x * 0.0025, -PI, PI)
-		_pitch = clampf(_pitch - event.relative.y * 0.0025, -PeerSession.PITCH_LIMIT, PeerSession.PITCH_LIMIT)
+		_yaw = wrapf(_yaw - event.screen_relative.x * 0.0025, -PI, PI)
+		_pitch = clampf(_pitch - event.screen_relative.y * 0.0025, -PeerSession.PITCH_LIMIT, PeerSession.PITCH_LIMIT)
 
 
 func _physics_process(_delta: float) -> void:
@@ -228,3 +228,7 @@ func _physics_process(_delta: float) -> void:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
 	session.set_local_input(move, _yaw, _pitch, pressed, aiming)
+
+func _process(delta: float) -> void:
+	var aiming := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")
+	session.present_local_camera(_yaw, _pitch, aiming, delta)

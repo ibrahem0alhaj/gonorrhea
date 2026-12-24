@@ -1,9 +1,9 @@
 # A · Online play & integration
-- Task — A2 complete; final production integration on codex/a2-lobby, merged main through a2b9fea.
-- Changes — D2 lobby, team/rotation controls, Receipts/Left on Read scoring, repicks, spawn banks, scoreboard and rematch.
-- Skills — B2 numbered host actions, caster-only Ibrahim markers, Meshari windup on all views and one contact; C2 props and Blue/Orange tints match D2.
-- Check — Godot 4.8 integrated lobby_smoke on UDP 17123 passed with host plus two ENet clients, both modes, ready/pick ownership, cooldown retention/reset and three-round FFA/rematch.
-- Evidence — scripted positioning and shortened clocks; ten slots simulated. Two-process peer/duel regressions and foundation smoke passed.
-- C follow-up — C2 visual work is merged and verified in A2, but tasks/C.md still shows C2 unchecked. Ibrahim moved bilingual voices to C5; let C reconcile its checklist.
-- Deferred — A1 two-home test and human play feel remain unverified. Bilingual voices are expected silent pending C5.
-- Next — review PR #12. For a human check, host with two joiners, pick Ibrahim/Meshari, ready and confirm uneven teams; check scan, charge, score/respawn and rematch in both modes.
+- Task — A3 prediction/presentation implemented on codex/a3-prediction from d34ab5e; stage integration pending.
+- Cause — A2 presented the 60 Hz pawn and camera transforms directly in solo and host play.
+- Changes — interpolated render camera with current mouse aim, client input replay, buffered remote visuals, compact reliable cues. Host keeps movement, damage and skills authoritative.
+- Evidence — Godot 4.8 prediction_smoke on UDP 17331/17332 passed at 65–75 ms one-way relay delay. Solo camera advanced between physics ticks at 144 Hz; movement/dash/shove/charge converged with one charge hit.
+- Regression — A2 three-peer integrated party smoke passed. Charge test starts from a fresh spawn, after separately verifying one shove displacement.
+- B follow-up — B pawn leaves shove_active at ~4.86e-17 after a 3 m shove; Meshari's cast sees >0 and rejects it indefinitely. Repro: shove right on open floor, wait until stationary, then press E. B owns the epsilon fix.
+- Pending — B3/C3/D3 integration, four-person Hotspot/human feel, WAN and loss testing. A3 unchecked. Shot rewind was not added.
+- Next — review this draft, then finish Stage 3 after the role merges and repeat the focused playtest.

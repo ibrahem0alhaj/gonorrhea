@@ -15,15 +15,22 @@ const Combat := preload("res://combat/combat_rules.gd")
 const Rules := preload("res://modes/round_rules.gd")
 const Lobby := preload("res://net/lobby_state.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
-const WIRE_VERSION := 4
+const WireTrack := preload("res://net/motion_track.gd")
+const PlayCamera := preload("res://core/play_camera.gd")
+const WIRE_VERSION := 5
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-a2.2"
+const BUILD_ID := "10-unread-a3.1"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
 const VIEW_FLAGS := InputFrame.Action.AIM | InputFrame.Action.SHOULDER
 const PITCH_LIMIT := deg_to_rad(75.0)
 const INPUT_TIMEOUT_TICKS := 15
+const MAX_PREDICTION_FRAMES := 30
+const SNAP_DISTANCE := 2.0
+const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
+const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
+	&"shove_immunity", &"charge_windup", &"charge_active"]
 const Phase = Rules.Phase
 
 @onready var arena: Node3D = $"../FoodCourt"
@@ -32,7 +39,13 @@ var session_id := 0
 var local_pawn: PawnController
 var last_action_ack := 0
 var match_view: Dictionary = {}
+var play_camera: PlayCamera
 var _scan: PersonalScan
+var _tracks: Dictionary[int, WireTrack] = {}
+var _prediction: Array[Dictionary] = []
+var _authority: Dictionary = {}
+var _applied_remote_actions: Dictionary[int, int] = {}
+var _replay_edges := 0
 var _rules: Rules
 var _combat: Combat
 var _events: Array[GameEvent] = []
@@ -70,6 +83,9 @@ var _inputs: Dictionary[int, RemoteInput] = {}
 
 
 func _ready() -> void:
+	play_camera = PlayCamera.new()
+	play_camera.near = 0.05
+	add_child(play_camera)
 	_scan = PersonalScan.new()
 	_scan.name = "PersonalScan"
 	add_child(_scan)
@@ -115,6 +131,9 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 
 
 func leave() -> void:
+	_clear_prediction()
+	_tracks.clear()
+	_applied_remote_actions.clear()
 	_clear_scan()
 	for id in pawns.keys():
 		_remove_pawn(id)
@@ -180,6 +199,7 @@ func _peer_disconnected(id: int) -> void:
 		return
 	_remove_pawn(id)
 	_inputs.erase(id)
+	_applied_remote_actions.erase(id)
 	_lobby.drop(id)
 	_return_to_lobby()
 	status_changed.emit("Player left | lobby open")
@@ -235,7 +255,7 @@ func receive_roster(id: int, tick: int, states: Dictionary, view: Dictionary) ->
 	for peer_id: int in states:
 		if not pawns.has(peer_id):
 			_spawn_pawn(peer_id, _decode_state(states[peer_id]))
-	_apply_view(states, view)
+	_apply_view(states, view, tick)
 	if first:
 		status_changed.emit("Connected to lobby")
 
@@ -388,8 +408,12 @@ func _spawn_pawn(id: int, state: PawnState) -> void:
 	if id == multiplayer.get_unique_id():
 		local_pawn = pawn
 		_local_input.yaw = state.yaw
-		pawn.set_local_camera(true)
 		local_pawn_changed.emit(pawn)
+	elif not _hosting:
+		var visual := pawn.get_node("VisualRoot") as Node3D
+		visual.top_level = true
+		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		visual.global_transform = pawn.global_transform
 
 
 func _remove_pawn(id: int) -> void:
@@ -397,7 +421,9 @@ func _remove_pawn(id: int) -> void:
 	if _combat:
 		_combat.unregister_pawn(pawn.read_state().slot)
 	pawns.erase(id)
+	_tracks.erase(id)
 	if pawn == local_pawn:
+		_clear_prediction()
 		local_pawn = null
 		local_pawn_changed.emit(null)
 	remove_child(pawn)
@@ -431,14 +457,74 @@ func _physics_process(delta: float) -> void:
 				multiplayer.multiplayer_peer.disconnect_peer(id)
 		if _rules.phase != Phase.LOBBY:
 			_simulate(delta)
-	elif match_view.get("phase") != Phase.LOBBY:
-		_send_input()
-		# B0 exposes camera enablement and a camera-only update, but step()
-		# also moves the body. Refresh the local rig without simulating here.
-		local_pawn.aim_pitch = _local_input.pitch
-		local_pawn.aiming = (_local_input.held & InputFrame.Action.AIM) != 0
-		local_pawn.camera_pivot.rotation.y = wrapf(_local_input.yaw - local_pawn.rotation.y, -PI, PI)
-		local_pawn._update_camera(delta)
+	else:
+		_reconcile(delta)
+		if match_view.get("phase") != Phase.LOBBY:
+			_predict_and_send(delta)
+
+
+func _process(delta: float) -> void:
+	for id in _tracks:
+		var visual := pawns[id].get_node("VisualRoot") as Node3D
+		visual.global_transform = _tracks[id].advance(delta)
+
+
+func present_local_camera(yaw: float, pitch: float, aiming: bool, delta: float) -> void:
+	if local_pawn and play_camera.current:
+		play_camera.update_view(local_pawn, yaw, pitch, aiming, delta)
+
+
+func activate_play_camera(yaw: float, pitch: float) -> void:
+	if local_pawn:
+		play_camera.update_view(local_pawn, yaw, pitch, false, 0.0)
+		play_camera.make_current()
+
+
+func _clear_prediction() -> void:
+	_prediction.clear()
+	_authority.clear()
+	_replay_edges = 0
+	if play_camera:
+		play_camera.correction = Vector3.ZERO
+
+
+func _reconcile(delta: float) -> void:
+	if _authority.is_empty():
+		return
+	var previous := local_pawn.global_position
+	var baseline: PawnState = _authority.state
+	var action_ack: int = _authority.action
+	var motion_ack: int = _authority.motion
+	_apply_pawn_state(local_pawn, baseline)
+	# Motion and actions use separate channels. A covered movement sample
+	# can still carry an action the host has not simulated yet.
+	var retained: Array[Dictionary] = []
+	var pending_edges := 0
+	for entry: Dictionary in _prediction:
+		var frame: InputFrame = entry.frame
+		var pending_action: bool = entry.action > action_ack and frame.pressed != 0
+		if frame.seq <= motion_ack:
+			if pending_action:
+				retained.append(entry)
+				pending_edges |= frame.pressed
+			continue
+		retained.append(entry)
+		var pressed := frame.pressed
+		frame.pressed = (pressed if pending_action else 0) | pending_edges
+		pending_edges = 0
+		local_pawn.step(frame, delta)
+		frame.pressed = pressed
+	_prediction = retained
+	_replay_edges = pending_edges
+	_authority.clear()
+	_update_alive(local_pawn)
+	var error := previous - local_pawn.global_position
+	if error.length() >= SNAP_DISTANCE:
+		play_camera.correction = Vector3.ZERO
+		local_pawn.reset_physics_interpolation()
+	elif error.length() > 0.015:
+		play_camera.correction = (play_camera.correction + error).limit_length(0.6)
+	view_changed.emit()
 
 
 func _simulate(delta: float) -> void:
@@ -464,14 +550,19 @@ func _simulate(delta: float) -> void:
 	for pawn: PawnController in pawns.values():
 		_update_alive(pawn)
 		_update_avatar(pawn, pawn.is_on_floor(), pawn.aim_pitch)
-	if not _events.is_empty() or _needs_commit:
+	var state_commit := _needs_commit or _events.any(func(event: GameEvent): return event.kind in [&"hit", &"ko"])
+	if state_commit or not _events.is_empty():
+		if state_commit and not _inputs.is_empty():
+			var states := _snapshot()
+			for id in _inputs:
+				receive_commit.rpc_id(id, session_id, _tick, states, match_view,
+					_inputs[id].frame.seq, _applied_remote_actions.get(id, 0))
 		for event in _events:
 			_present_event(event)
-		if not _inputs.is_empty():
-			var states := _snapshot()
-			var batch := _encode_events()
+		if not _events.is_empty() and not _inputs.is_empty():
+			var effects := _encode_effects()
 			for id in _inputs:
-				receive_commit.rpc_id(id, session_id, _tick, states, match_view, batch)
+				receive_effects.rpc_id(id, session_id, _round, effects)
 		_needs_commit = false
 		view_changed.emit()
 	elif _tick % 3 == 0:
@@ -479,7 +570,10 @@ func _simulate(delta: float) -> void:
 			var states := _motion_snapshot()
 			var respawns := PackedFloat32Array(_rules.respawn_left)
 			for id in _inputs:
-				receive_snapshot.rpc_id(id, session_id, _tick, _round, _rules.phase, _rules.seconds_left, respawns, states)
+				var motion := _inputs[id].frame.seq
+				var action: int = _applied_remote_actions.get(id, 0)
+				receive_snapshot.rpc_id(id, session_id, _tick, _round, _rules.phase,
+					_rules.seconds_left, respawns, states, motion, action)
 		view_changed.emit()
 
 
@@ -501,6 +595,8 @@ func _step_remote(id: int, live: bool, delta: float) -> void:
 	var pawn := pawns[id]
 	pawn.shoulder_sign = -1.0 if view & InputFrame.Action.SHOULDER else 1.0
 	_step_pawn(pawn, frame, actions, remote.action_seq, live, delta)
+	if actions:
+		_applied_remote_actions[id] = remote.action_seq
 	frame.yaw = look.x
 	frame.pitch = look.y
 
@@ -524,18 +620,41 @@ func _step_pawn(pawn: PawnController, input: InputFrame, actions: int, sequence:
 		_events.append(event)
 
 
-func _send_input() -> void:
+func _predict_and_send(delta: float) -> void:
 	var look := Vector2(_local_input.yaw, _local_input.pitch)
 	var view := _local_input.held
 	if local_pawn.shoulder_sign < 0.0:
 		view |= InputFrame.Action.SHOULDER
+	_local_input.seq += 1
 	if _tick % 2 == 0:
-		_local_input.seq += 1
 		submit_motion.rpc_id(SERVER, session_id, _local_input.seq, _local_input.move, look, view)
-	if _pending_local_actions != 0:
+
+	var actions := _pending_local_actions
+	_pending_local_actions = 0
+	if match_view.get("phase") != Phase.LIVE:
+		return
+	var action_id := 0
+	if actions:
 		_action_seq += 1
-		submit_action.rpc_id(SERVER, session_id, _action_seq, _pending_local_actions, look, view, _round)
-		_pending_local_actions = 0
+		action_id = _action_seq
+		submit_action.rpc_id(SERVER, session_id, action_id, actions, look, view, _round)
+	var frame := InputFrame.new()
+	frame.seq = _local_input.seq
+	frame.move = _local_input.move
+	frame.yaw = look.x
+	frame.pitch = look.y
+	frame.held = _local_input.held
+	frame.pressed = actions & MOVEMENT_ACTIONS
+	if _prediction.size() == MAX_PREDICTION_FRAMES:
+		_prediction.pop_front()
+	_prediction.append({"frame": frame, "action": action_id})
+	var pressed := frame.pressed
+	frame.pressed |= _replay_edges
+	_replay_edges = 0
+	local_pawn.step(frame, delta)
+	frame.pressed = pressed
+	local_pawn._update_camera(delta)
+	_update_avatar(local_pawn, local_pawn.is_on_floor(), look.y)
 
 
 func _collect_event(event: GameEvent) -> void:
@@ -640,18 +759,19 @@ func _motion_snapshot() -> Dictionary:
 		var state := pawn.read_state()
 		var pos := state.position
 		var vel := state.velocity
-		states[id] = PackedFloat32Array([
+		var row := PackedFloat32Array([
 			pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, state.yaw, pawn.aim_pitch,
 			1.0 if pawn.is_on_floor() else 0.0, state.hp, state.shield, state.ammo,
-			state.cooldowns.get(&"dash", 0.0), state.cooldowns.get(&"reload", 0.0),
-			state.cooldowns.get(&"skill", 0.0),
 		])
+		for timer in MOTION_TIMERS:
+			row.append(state.cooldowns.get(timer, 0.0))
+		states[id] = row
 	return states
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: float,
-		respawns: PackedFloat32Array, states: Dictionary) -> void:
+		respawns: PackedFloat32Array, states: Dictionary, motion_ack: int, action_ack: int) -> void:
 	if id != session_id or session_id == 0 or tick <= _last_snapshot \
 			or round_id != _round or phase != match_view.get("phase"):
 		return
@@ -670,47 +790,70 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		state.hp = data[9]
 		state.shield = data[10]
 		state.ammo = int(data[11])
-		state.cooldowns[&"dash"] = data[12]
-		state.cooldowns[&"reload"] = data[13]
-		state.cooldowns[&"skill"] = data[14]
-		pawn.apply_state(state)
-		_update_alive(pawn)
-		_update_avatar(pawn, data[8] > 0.0, data[7])
+		for index in MOTION_TIMERS.size():
+			state.cooldowns[MOTION_TIMERS[index]] = data[12 + index]
+		_accept_motion(peer_id, state, tick, data[8] > 0.0, data[7], motion_ack, action_ack)
 	view_changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable", 0)
-func receive_commit(id: int, tick: int, states: Dictionary, view: Dictionary, events: Array) -> void:
+func receive_commit(id: int, tick: int, states: Dictionary, view: Dictionary,
+		motion_ack: int, action_ack: int) -> void:
 	if id != session_id or session_id == 0 or tick <= _commit_tick:
 		return
 	_commit_tick = tick
 	if tick > _last_snapshot:
 		_last_snapshot = tick
-		_apply_view(states, view)
+		_apply_view(states, view, tick, motion_ack, action_ack)
 	else:
-		# A newer motion frame can overtake the reliable score/event commit.
 		view.seconds = match_view.seconds
 		view.respawn = match_view.respawn
 		match_view = view
 		view_changed.emit()
-	for data: Array in events:
-		_present_event(_decode_event(data))
 
 
-func _apply_view(states: Dictionary, view: Dictionary) -> void:
-	if view.get("round") != _round or view.get("phase") != Phase.LIVE:
+func _apply_view(states: Dictionary, view: Dictionary, tick: int, motion_ack := 0, action_ack := 0) -> void:
+	var reset: bool = view.get("round") != _round or view.get("phase") == Phase.LOBBY
+	if reset or view.get("phase") != Phase.LIVE:
 		_clear_scan()
+	if reset:
+		_clear_prediction()
 	match_view = view
 	_round = int(view.get("round", 0))
 	for peer_id: int in states:
 		if not pawns.has(peer_id):
 			continue
-		var pawn := pawns[peer_id]
 		var data: Dictionary = states[peer_id]
-		_apply_pawn_state(pawn, _decode_state(data))
-		_update_alive(pawn)
-		_update_avatar(pawn, data.grounded, data.pitch)
+		_accept_motion(peer_id, _decode_state(data), tick, data.grounded, data.pitch, motion_ack, action_ack, reset)
 	view_changed.emit()
+
+
+func _accept_motion(id: int, state: PawnState, tick: int, grounded: bool, pitch: float,
+		motion_ack: int, action_ack: int, reset := false) -> void:
+	var pawn := pawns[id]
+	var old := pawn.read_state()
+	reset = reset or (old.hp <= 0.0 and state.hp > 0.0) or old.position.distance_to(state.position) > 3.5
+	if pawn == local_pawn and match_view.get("phase") == Phase.LIVE:
+		if reset or old.hp <= 0.0 or state.hp <= 0.0:
+			_clear_prediction()
+			_apply_pawn_state(pawn, state)
+			_update_alive(pawn)
+			if reset:
+				pawn.reset_physics_interpolation()
+			return
+		_authority = {"state": state, "motion": motion_ack, "action": action_ack}
+		return
+	_apply_pawn_state(pawn, state)
+	_update_alive(pawn)
+	_update_avatar(pawn, grounded, pitch)
+	if reset:
+		pawn.reset_physics_interpolation()
+	if pawn != local_pawn:
+		if not _tracks.has(id):
+			_tracks[id] = WireTrack.new()
+		_tracks[id].push(tick, state.position, state.yaw, reset)
+		if reset:
+			pawn.get_node("VisualRoot").global_transform = pawn.global_transform
 
 
 func _apply_pawn_state(pawn: PawnController, state: PawnState) -> void:
@@ -725,11 +868,36 @@ func _cast_team(team: int) -> int:
 	return 1 - team if team >= 0 else team
 
 
-func _encode_events() -> Array:
+func _encode_effects() -> Array:
 	var batch := []
 	for event in _events:
-		batch.append(_encode_event(event))
+		var kind := EFFECT_KINDS.find(event.kind)
+		if kind < 0:
+			continue
+		# Only positional impacts and signature cues carry extra presentation data.
+		var row := [kind, event.source, event.target]
+		if event.kind == &"hit":
+			row.append(event.position)
+		elif event.kind == &"skill":
+			row.append(event.value)
+		batch.append(row)
 	return batch
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func receive_effects(id: int, round_id: int, effects: Array) -> void:
+	if id != session_id or id == 0 or round_id != _round:
+		return
+	for row: Array in effects:
+		var event := GameEvent.new()
+		event.kind = EFFECT_KINDS[row[0]]
+		event.source = row[1]
+		event.target = row[2]
+		if event.kind == &"hit":
+			event.position = row[3]
+		elif event.kind == &"skill":
+			event.value = row[3]
+		_present_event(event)
 
 
 func _encode_event(event: GameEvent) -> Array:
@@ -848,6 +1016,9 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	_apply_pawn_state(pawn, state)
 	_combat.register_pawn(pawn)
 	_update_alive(pawn)
+	pawn.reset_physics_interpolation()
+	if pawn == local_pawn:
+		play_camera.correction = Vector3.ZERO
 
 
 func _refresh_match_view() -> void:

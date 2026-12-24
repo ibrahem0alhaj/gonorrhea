@@ -11,6 +11,7 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
   - Production B2/C2/D2 integrated. Both modes passed with a local host and two joining peers; full capacity was simulated.
 
 - [ ] **A3** (12-24 h) · Sol Medium — Add local prediction and server reconciliation for movement, remote interpolation, and compact effect events. Check lagged shoves and avoid applying impulses twice. Add bounded shot history only if the two-home test shows a hit problem.
+  - Local presentation and delayed two-peer checks passed. B3/C3/D3 integration and the four-person gate are pending.
 
 - [ ] **A4** (5-10 h) · Sol Medium — Finish reconnect-to-lobby behavior, late join queue, cleanup and host-exit message. Confirm the last four kits replicate via existing messages. Test a disconnect during a hazard and a rematch without stale entities.
 
