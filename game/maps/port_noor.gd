@@ -1,9 +1,10 @@
 extends Node3D
-## Port Noor • X is the team axis. Heights are metres relative to the star.
+## Port Said • X is the team axis. Heights are metres relative to the star.
 ## The same dimensions generate both visible solids and authoritative collision.
 
 const Art := preload("res://maps/street_life.gd")
 const Finish := Art.Finish
+const TukTuk := preload("res://maps/tuk_tuk.gd")
 const Marina := preload("res://maps/marina.gd")
 const Rooms := preload("res://maps/interiors.gd")
 const FORT := 5.4
@@ -75,12 +76,14 @@ func _market() -> void:
 		_gate(Vector3(30 * s, 0, 0), s < 0)
 		# Recessed approaches interrupt views along the back of each spawn.
 		_screen(Vector3(51 * s, 0, -11), Vector3(6, 2.9, 2.5), team)
-		_screen(Vector3(46 * s, 0, 13.8), Vector3(6, 2.68, 2.4), team)
+		# Keep all four feet on the plaza. The ground falls away past z = 12.
+		_screen(Vector3(46 * s, 0, 10.48), Vector3(6, 2.68, 2.4), team,
+				"WestDockCover" if s < 0 else "EastDockCover")
 		art.garden(Vector3(50 * s, 0, -9.34))
-		art.scatter(Vector3(49 * s, .015, 12.2), Vector3.RIGHT, 3)
+		art.scatter(Vector3(49 * s, .015, 8.93), Vector3.RIGHT, 3)
 		art.route(Vector3(42 * s, .012, -10), Vector3.FORWARD, Art.TEAL)
 		art.route(Vector3(42 * s, .012, 10), Vector3.BACK, Art.RED)
-		art.signboard($Scenery, Vector3(43.55 * s, 3.8, 0), "WEST  /  01" if s < 0 else "EAST  /  02", team, s * PI * .5)
+		art.signboard($Scenery, Vector3(43.55 * s, 3.8, 0), "باب الغرب" if s < 0 else "باب الشرق", team, s * PI * .5)
 		art.scatter(Vector3(38.2 * s, .014, -4), Vector3.BACK, 4)
 		art.scatter(Vector3(53.5 * s, .014, 3), Vector3.BACK, 12)
 		art.garden(Vector3(37.93 * s, 0, 3.66))
@@ -123,10 +126,8 @@ func _market() -> void:
 	art.scatter(Vector3(23.85, .016, 6.12), Vector3.BACK, 3)
 	_stall(Vector3(9.55, 0, -.75), -1.35, false)
 	_boat(Vector3(31.2, 0, -17.18), .29)
-	var parking := Vector3(35.55, 0, 9.49)
-	art.off_roader(parking, .28)
-	_solid(parking + Vector3.UP * .69, Vector3(5, 1.38, 2.18), "", .28)
-	_solid(parking + Vector3(.52, 1.77, 0).rotated(Vector3.UP, .28), Vector3(3.74, .8, 2.1), "", .28)
+	# The rear cowl screens the two east FFA starts across the quay.
+	TukTuk.new().build(art, $Scenery, Vector3(34.55, 0, 10.57), -.21, _solid)
 	_crate(Vector3(27.42, 0, -5.62), 2, 1.07, .1)
 	_crate(Vector3(5.41, 0, -11.5), 2.56, 2.63, .23)
 	_screen(Vector3(5.97, 0, 7.58), Vector3(2.91, 2.36, 3.09), Art.RED)
@@ -174,7 +175,7 @@ func _fort() -> void:
 	_screen(Vector3(-1.4, FORT, -22.8), Vector3(6.4, 1, 1.6), Art.TEAL)
 	rooms.build($Scenery, Vector3(0, FORT, -35), Vector3(9, 7.4, 6), Art.TEAL, 0, Rooms.Kind.PALACE)
 	art.palace(Vector3(0, FORT, -35))
-	art.signboard($Scenery, Vector3(0, 4.84, -21.88), "CITADEL", Art.TEAL)
+	art.signboard($Scenery, Vector3(0, 4.84, -21.88), "القلعة", Art.TEAL, 0., 3.44)
 	art.arcade()
 	_house(Vector3(-45.95, 0, -21.7), Vector3(7.6, 6.5, 5), Art.ROSE, false, 0, Rooms.Kind.GRILL)
 	_house(Vector3(46.2, 0, -23.5), Vector3(5.7, 4.55, 6.1), Art.PLANK, true, .18)
@@ -185,7 +186,7 @@ func _fort() -> void:
 	art.garden(Vector3(-44.32, 0, -29.22))
 	art.kebab(Vector3(-45.95, 0, -19.17))
 	_solid(Vector3(-45.95, .59, -18.78), Vector3(4.2, 1.18, 1.12))
-	art.signboard($Scenery, Vector3(-45.95, 4.17, -19.04), "ADHAM’S KEBAB", Art.ROSE)
+	art.signboard($Scenery, Vector3(-45.95, 4.17, -19.04), "كباب أدهم", Art.ROSE, 0., 4.12)
 	art.rug(Vector3(-46.3, .018, -16.53), 2.26, 5.36, Art.ROSE, 1.4)
 	_crate(Vector3(9.34, 0, -30.35), 2.8, 2.65, .13)
 	_barrels(Vector3(-11, 0, -29.65))
@@ -266,8 +267,8 @@ func _harbor() -> void:
 	art.rug(Vector3(8.12, .021, 34.22), 3.74, 6.3, Art.RED, 1.33)
 	rooms.build($Scenery, Vector3(0, 0, 35), Vector3(6.5, 9.2, 6), Art.RED, 0, Rooms.Kind.LIGHTHOUSE)
 	art.beacon(Vector3(0, 0, 35))
-	art.signboard($Scenery, Vector3(0, 4.08, 31.86), "MARINA", Art.RED, PI)
-	art.signboard($Scenery, Vector3(0, DOCK + 2.3, 29.92), "DRY DOCK", Art.RED, PI)
+	art.signboard($Scenery, Vector3(0, 4.08, 31.86), "الفنار", Art.TEAL, PI, 3.28)
+	art.signboard($Scenery, Vector3(0, DOCK + 2.3, 29.92), "ورشة المراكب", Art.COBALT, PI, 4.26)
 
 
 func _edges() -> void:
@@ -303,8 +304,8 @@ func _house(base: Vector3, size: Vector3, accent: Color, tower := false, yaw := 
 	art.turn(start, base, yaw)
 
 
-func _screen(base: Vector3, size: Vector3, accent: Color) -> void:
-	_solid(base + Vector3.UP * size.y * .5, size)
+func _screen(base: Vector3, size: Vector3, accent: Color, title := "") -> void:
+	_solid(base + Vector3.UP * size.y * .5, size, title)
 	art.screen(base, size, accent)
 
 
@@ -361,6 +362,9 @@ func _ramp(low: Vector3, high: Vector3, width: float, color: Color) -> void:
 	art.quad(low - edge, low + edge, high + edge, high - edge, color, Finish.PAVING)
 	art.tri(low + edge, bottom + edge, high + edge, Art.STONE, Finish.STONE)
 	art.tri(low - edge, high - edge, bottom - edge, Art.STONE, Finish.STONE)
+	# The full height of the wedge is solid, even where the landing above it
+	# is only a thin deck. Face the gallery at the fort and the bridge below.
+	art.quad(bottom - edge, high - edge, high + edge, bottom + edge, Art.STONE, Finish.STONE)
 	for s: int in SIDES:
 		var offset := (edge - side * .24) * s + Vector3.UP * .014
 		var trim := Art.TEAL if high.y > 0 else Art.CLAY

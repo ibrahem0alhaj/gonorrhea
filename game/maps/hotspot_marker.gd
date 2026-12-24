@@ -1,7 +1,6 @@
 extends Area3D
 
-const STATES := ["Wi-Fi • Empty", "Wi-Fi • Blue holds", "Wi-Fi • Orange holds", "Wi-Fi • Contested"]
-
+const STATES := ["الشبكة متاحة", "الشبكة مع الأزرق", "الشبكة مع البرتقالي", "صراع على الشبكة"]
 
 const COLORS := [Color("ffcd32"), Color("22bdff"), Color("ff5629"), Color("f457ce")]
 var ink := StandardMaterial3D.new()
@@ -29,4 +28,4 @@ func set_objective_state(mask: int, contested_seconds: float) -> void:
 	ink.albedo_color = COLORS[state]
 	label.text = STATES[state]
 	if mask == 3:
-		label.text += " • %.1fs" % contested_seconds
+		label.text += " • " + TextServerManager.get_primary_interface().format_number("%.1f" % contested_seconds, "ar") + " ث"

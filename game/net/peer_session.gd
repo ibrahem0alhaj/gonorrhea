@@ -20,7 +20,7 @@ const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
 const WIRE_VERSION := 9
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-port-noor-3"
+const BUILD_ID := "10-unread-port-said-1"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS

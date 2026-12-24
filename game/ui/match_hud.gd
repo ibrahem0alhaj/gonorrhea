@@ -9,7 +9,8 @@ const Rules := preload("res://modes/round_rules.gd")
 const Pawn := preload("res://combat/pawn.gd")
 const Combat := preload("res://combat/combat_rules.gd")
 const DARK := Color("#110d26eb")
-const MID := Color("#3b3656")
+const RESERVED := Color("#e1deee9c")
+const HINT_SECONDS := 4.5
 const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
 const ZONES := ["OPEN", "BLUE HOLDS", "ORANGE HOLDS", "CONTESTED"]
@@ -24,11 +25,22 @@ var _last_hp := 0.
 var _reduced := false
 var _bars := UI.surface(DARK, Color("#ffffff33"), 10)
 var _strip := UI.surface(Color("#130e28da"), Color("#ffffff22"), 6)
-var _key := UI.surface(Color("#3d3857"), Color("#aca7c5"), 4)
+var _hint_left := 0.
+var _shade := GradientTexture2D.new()
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	# Feather the edges over bright paving without boxing in every readout.
+	_shade.fill = GradientTexture2D.FILL_RADIAL
+	_shade.fill_from = Vector2(.5, .5)
+	_shade.fill_to = Vector2(1., .5)
+	_shade.width = 512
+	_shade.height = 128
+	_shade.gradient = Gradient.new()
+	_shade.gradient.offsets = PackedFloat32Array([0., .49, .68, 1.])
+	_shade.gradient.colors = PackedColorArray([Color("101124cf"), Color("101124bf"),
+			Color("10112491"), Color("10112400")])
 	get_parent().resized.connect(_layout)
 	_layout()
 	visibility_changed.connect(func():
@@ -48,6 +60,8 @@ func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 	_local = state
 	_reduced = reduced
 	var damage: int = view.damage[state.slot]
+	if _last_round < 0:
+		_hint_left = HINT_SECONDS
 	if _last_round == view.round:
 		if damage > _last_damage:
 			_flash = .18
@@ -63,7 +77,8 @@ func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if visible and (_flash > 0. or _lost_hp > 0.):
+	if visible and (_flash > 0. or _lost_hp > 0. or _hint_left > 0.):
+		_hint_left = maxf(0., _hint_left - delta)
 		_flash = maxf(0., _flash - delta)
 		_lost_hp = move_toward(_lost_hp, _last_hp, delta * 41.)
 		if _lost_hp <= _last_hp:
@@ -75,18 +90,19 @@ func _draw() -> void:
 	if not _local:
 		return
 	_match_strip()
-	_health()
-	_weapon()
-	var center := size.x * .5
-	var timers := _local.cooldowns
-	var kit := _local.kit
-	var signature: String = Info.CAST[kit][1] if Info.CAST.has(kit) else "Skill"
-	_meter(Vector2(center - 132, size.y - 66), &"dash", "SHIFT", "DASH",
-			timers.get(&"dash", 0.), Pawn.DASH_COOLDOWN)
-	_meter(Vector2(center, size.y - 77), &"skill", "E", signature.to_upper(),
-			timers.get(&"skill", 0.), Info.cooldown(kit))
-	_meter(Vector2(center + 132, size.y - 66), &"shove", "F  SHOVE", Info.GEAR.get(kit, "SHOVE"),
-			timers.get(&"melee", 0.), Combat.MELEE_COOLDOWN)
+	var center := Vector2(size.x * .5, size.y - 42.)
+	draw_texture_rect(_shade, Rect2(center - Vector2(376, 70), Vector2(752, 196)), false)
+	_health(center + Vector2(-218, 2))
+	_weapon(center + Vector2(145, 2))
+	for side: int in [-1, 1]:
+		var x := center.x + 125 * side
+		draw_line(Vector2(x+2, center.y-12), Vector2(x-2, center.y+18), Color("#ffffff51"), 1., true)
+	# The unbound slots are visual reservations only. No input or fake charge.
+	_reserved(center + Vector2(-94, 0), &"item", "ITEM")
+	_meter(center + Vector2(-47, 0), &"dash", "SHIFT", &"dash", Pawn.DASH_COOLDOWN)
+	_meter(center, &"skill", "E", &"skill", Info.cooldown(_local.kit))
+	_meter(center + Vector2(47, 0), &"shove", "F", &"melee", Combat.MELEE_COOLDOWN)
+	_reserved(center + Vector2(94, 0), &"ultimate", "ULT")
 	if _local.hp <= 0.:
 		var left := ceili(_view.respawn[_local.slot])
 		_banner("RESPAWNING IN %d" % left, UI.PAPER)
@@ -96,30 +112,22 @@ func _draw() -> void:
 		_reticle()
 
 
-func _health() -> void:
-	var p := Vector2(26, size.y - 108)
-	var team := UI.team_color(_local.team)
+func _health(p: Vector2) -> void:
 	var hp := _local.hp
-	var cap := Combat.MAX_HP
-	var ink := UI.RED if hp <= cap * .3 else UI.AQUA
-	draw_style_box(_bars, Rect2(p,Vector2(282,85)))
-	draw_style_box(UI.surface(team, Color.TRANSPARENT, 2),Rect2(p + Vector2(0,11),Vector2(5,63)))
-	Symbol.paint(self, &"cross", p + Vector2(29,27), 22, ink)
-	UI.text(self, str(ceili(hp)), p.x+48, p.y+24, 38, UI.PAPER, true)
-	var who := str(_local.kit).to_upper()
-	UI.text(self, who, p.x+264, p.y+24, 21, UI.PAPER, true, RIGHT)
-	var offset := p + Vector2(18,49)
-	for i in 10:
-		var rect := Rect2(offset + Vector2(25*i,0), Vector2(22,18))
-		draw_rect(rect, MID)
-		if not _reduced and _lost_hp > hp:
-			draw_rect(Rect2(rect.position, Vector2(22 * clampf(_lost_hp / cap * 10. - i,0.,1.),18)), UI.RED)
-		draw_rect(Rect2(rect.position, Vector2(22 * clampf(hp / cap * 10. - i,0.,1.),18)), ink)
+	var ink := UI.RED if hp <= Combat.MAX_HP * .3 else UI.AQUA
+	Symbol.paint(self, &"cross", p + Vector2(9, 0), 17, ink)
+	UI.text(self, str(ceili(hp)), p.x + 22, p.y - 1, 28, UI.PAPER, true)
+	var line := p + Vector2(1, 14)
+	draw_rect(Rect2(line, Vector2(65, 2.5)), Color("#ffffff44"))
+	if not _reduced and _lost_hp > hp:
+		draw_rect(Rect2(line, Vector2(65 * _lost_hp / Combat.MAX_HP, 2.5)), UI.RED)
+	draw_rect(Rect2(line, Vector2(65 * clampf(hp / Combat.MAX_HP, 0., 1.), 2.5)), ink)
 	var shield := _local.shield
+	var y := p.y - 31
 	if shield > 0.:
-		Symbol.paint(self, &"shield", p + Vector2(132,27), 17, UI.BLUE)
-		UI.text(self, "+%d" % ceili(shield), p.x+143, p.y+26, 20, UI.BLUE, true)
-	var y := p.y - 20
+		Symbol.paint(self, &"shield", p + Vector2(10,-22), 14, UI.BLUE)
+		UI.text(self, "+%d" % ceili(shield), p.x + 23, p.y - 22, 16, UI.BLUE, true)
+		y -= 15
 	for timer in [&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
 		var left: float = _local.cooldowns.get(timer, 0.)
 		if left <= 0.:
@@ -142,116 +150,98 @@ func _health() -> void:
 		y -= 32
 
 
-func _weapon() -> void:
-	var p := Vector2(size.x - 278, size.y - 108)
+func _weapon(p: Vector2) -> void:
 	var ammo := _local.ammo
-	var cap := Combat.MAGAZINE
-	var reload_left: float = _local.cooldowns.get(&"reload", 0.)
-	var color := UI.AQUA if reload_left > 0. else UI.RED if ammo <= 4 else UI.GOLD
-	draw_style_box(_bars, Rect2(p,Vector2(252,85)))
-	Symbol.paint(self, &"gun", p + Vector2(32,26), 32, UI.PAPER)
-	UI.text(self, "FOAM BLASTER", p.x+54, p.y+25, 18, UI.PAPER, true)
-	UI.text(self, str(ammo), p.x+201, p.y+23, 38, color, true, RIGHT)
-	UI.text(self, "/ %d" % cap, p.x+206, p.y+29, 16, UI.DIM)
-	for i in cap:
-		var ink := color if i < ammo else MID
-		var x := p.x + 18 + i * (216. / cap)
-		draw_rect(Rect2(x,p.y+49,216. / cap - 3.,18), ink)
-	if reload_left > 0. or ammo <= 4:
-		var bar := Rect2(p.x+33, p.y-40, 219,33)
-		draw_style_box(_strip, bar)
-		if reload_left > 0.:
-			UI.text(self, "RELOADING    %.1fs" % reload_left, bar.get_center().x, bar.position.y+14, 16, UI.AQUA, true, CENTER)
-			draw_rect(Rect2(p.x+39,p.y-13,207 * clampf(1. - reload_left / Combat.RELOAD_TIME, 0., 1.),3), UI.AQUA)
-		else:
-			UI.text(self, "R    RELOAD", bar.get_center().x, bar.position.y+16, 17, UI.GOLD, true, CENTER)
+	var remaining: float = _local.cooldowns.get(&"reload", 0.)
+	var ink := UI.AQUA if remaining > 0. else UI.RED if ammo <= 4 else UI.PAPER
+	Symbol.paint(self, &"gun", p + Vector2(10, 1), 21, UI.PAPER)
+	UI.text(self, str(ammo), p.x + 53, p.y - 1, 27, ink, true, RIGHT)
+	UI.text(self, "/ %d" % Combat.MAGAZINE, p.x + 57, p.y + 3, 15, Color("#e6e4ef"))
+	if remaining > 0. or ammo <= 4:
+		var hint := "Reload  %.1fs" % remaining if remaining > 0. else "R   RELOAD"
+		UI.text(self, hint, p.x + 40, p.y + 20, 13, UI.AQUA if remaining > 0. else UI.GOLD, false, CENTER)
 
 
-func _meter(at: Vector2, icon: StringName, key: String, title: String, seconds: float, duration: float) -> void:
+func _reserved(at: Vector2, icon: StringName, label: String) -> void:
+	Symbol.paint(self, icon, at, 18., RESERVED)
+	UI.text(self, label, at.x, at.y + 23, 11, RESERVED, false, CENTER)
+
+
+func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, duration: float) -> void:
+	var seconds: float = _local.cooldowns.get(timer, 0.)
 	var signature := icon == &"skill"
-	var radius := 37. if signature else 29.
 	var ink := UI.GOLD if signature else UI.AQUA
-	var ready := seconds <= 0.
-	var progress := clampf(1. - seconds / maxf(.001, duration), 0., 1.)
-	var chip := 148 if signature else 100
-	var base := size.y - 26
-	draw_style_box(_bars, Rect2(at.x - chip*.5, base-18, chip,35))
-	draw_circle(at, radius + 5., DARK, true, -1., true)
-	draw_arc(at, radius, 0., TAU, 72, MID, 4., true)
-	if progress > .001:
-		draw_arc(at, radius, -PI*.5, TAU*progress - PI*.5, 72, ink, 4., true)
-	if ready:
-		if signature:
-			draw_circle(at, radius - 5., UI.GOLD, true, -1., true)
-		Symbol.paint(self, icon, at, radius, UI.INK if signature else UI.PAPER)
+	if seconds <= 0.:
+		Symbol.paint(self, icon, at, 22. if signature else 19., ink if signature else UI.PAPER)
+		draw_arc(at, 14., PI * .27, PI * .73, 18, ink, 1.8, true)
 	else:
+		var progress := clampf(1. - seconds / maxf(.001, duration), 0., 1.)
+		draw_arc(at, 15., 0., TAU, 48, Color("#ffffff44"), 1.5, true)
+		if progress > .001:
+			draw_arc(at, 15., -PI*.5, TAU*progress - PI*.5, 48, ink, 2., true)
 		var value := "%.1f" % (ceilf(seconds * 10.) / 10.)
-		UI.text(self, value, at.x, at.y, 26 if signature else 22, UI.PAPER, true, CENTER)
-	var w := 64 if icon == &"shove" else 48 if key == "SHIFT" else 25
-	draw_style_box(_key, Rect2(at.x - w*.5, at.y - radius - 16, w, 21))
-	UI.text(self, key, at.x, at.y-radius-6, 14, UI.PAPER, true, CENTER)
-	UI.text(self, title, at.x, base+2, 16, ink if ready else UI.DIM, true, CENTER)
+		UI.text(self, value, at.x, at.y, 13 if seconds >= 10. else 15, UI.PAPER, false, CENTER)
+	UI.text(self, key, at.x, at.y + 23, 12, UI.PAPER, false, CENTER)
 
 
 func _match_strip() -> void:
 	var mid := size.x * .5
+	if not _view.practice and _view.lobby.players.size() > 1:
+		_scores(mid)
+	if _hint_left > 0.:
+		var alpha := minf(1., _hint_left / .45)
+		_tab(size.x - 90, 12, 157, 27, alpha)
+		UI.text(self, "TAB   Stats      ESC   Menu", size.x - 90, 25, 14, Color(UI.PAPER, alpha), false, CENTER)
+
+
+func _tab(x: float, y: float, width: float, height: float, alpha := 1.) -> void:
+	var half := width * .5
+	draw_colored_polygon(PackedVector2Array([Vector2(x-half, y), Vector2(x+half, y),
+			Vector2(x+half-7, y+height), Vector2(x-half+7, y+height)]), Color(DARK, .78 * alpha))
+
+
+func _scores(mid: float) -> void:
 	var scores: Array = _view.scores
-	var round_num: int = _view.number
-	var seconds := maxi(0,ceili(_view.seconds))
-	var clock := "%d:%02d" % [floori(seconds / 60.),seconds % 60]
-	var mode: String = Info.MODES[_view.mode][0].to_upper()
-	var practice: bool = _view.practice or _view.lobby.players.size() == 1
-	if practice:
-		draw_style_box(_bars, Rect2(mid-93,18,186,38))
-		UI.text(self, "SOLO PRACTICE", mid,36,21,UI.PAPER,true,CENTER)
-	else:
-		var ffa: bool = _view.mode == &"left_on_read"
-		draw_style_box(_bars, Rect2(mid-154,16,308,60))
-		var best := 0
+	var seconds := maxi(0, ceili(_view.seconds))
+	var live: bool = _view.phase == Rules.Phase.LIVE
+	var clock := "%d:%02d" % [floori(seconds / 60.), seconds % 60] if live else "–:––"
+	var ffa: bool = _view.mode == &"left_on_read"
+	var best := 0
+	if ffa:
+		for slot in _view.lobby.players:
+			if slot != _local.slot:
+				best = maxi(best, scores[slot])
+	_tab(mid, 7, 218, 27)
+	for i in 2:
+		var side := -1 if i == 0 else 1
+		var accent := UI.team_color(i) if not ffa else UI.AQUA if i == 0 else UI.GOLD
+		var label := "BLUE" if i == 0 else "ORANGE"
+		var points: int = scores[i]
 		if ffa:
-			for slot in _view.lobby.players:
-				if slot != _local.slot:
-					best = maxi(best, scores[slot])
-		for i in 2:
-			var pos := mid - 97 + i * 194
-			var accent := UI.team_color(i) if not ffa else UI.AQUA if i == 0 else UI.GOLD
-			var label := "BLUE" if i == 0 else "ORANGE"
-			var points: int = scores[i]
-			if ffa:
-				label = "YOU" if i == 0 else "RIVAL"
-				points = scores[_local.slot] if i == 0 else best
-			if not ffa and i == _local.team:
-				var x := pos - 17 if i == 0 else pos + 17
-				UI.text(self, "YOU", x, 30, 11, UI.PAPER, true, CENTER)
-				UI.text(self, label, x, 51, 15, accent, true, CENTER)
-			else:
-				UI.text(self, label, pos - 17 if i == 0 else pos + 17, 46, 15, accent,true,CENTER)
-			UI.text(self, str(points), pos + 24 if i == 0 else pos-24, 44, 31, UI.PAPER,true,CENTER)
-			draw_rect(Rect2(pos-46, 70, 92, 4),accent)
-		draw_style_box(UI.surface(UI.INK,UI.EDGE,6),Rect2(mid-47,10,94,63))
-		var timer_color := UI.RED if seconds <= 10 and _view.phase == Rules.Phase.LIVE else UI.PAPER
-		UI.text(self, clock if _view.phase == Rules.Phase.LIVE else "–:––", mid, 29, 29, timer_color, true,CENTER)
-		UI.text(self, "ROUND %d" % round_num if not _view.sudden_death else "SUDDEN", mid, 57, 14,UI.GOLD,true,CENTER)
-		var detail := "%s    ·    FIRST TO %d" % [mode,_view.limit]
-		if _view.sudden_death:
-			detail = "SUDDEN DEATH"
-		draw_style_box(_strip,Rect2(mid-110,80,220,27))
-		UI.text(self,detail,mid,93,15,UI.PAPER,true,CENTER)
-		if _view.mode == &"hotspot":
-			var zone: Vector2 = _view.objective
-			var state := int(zone.x)
-			var label: String = ZONES[state]
-			if state == 3:
-				label += "    %.1fs" % zone.y
-			var ink: Color = [UI.PAPER,UI.BLUE,UI.ORANGE,UI.GOLD][state]
-			draw_style_box(_strip, Rect2(mid-96,111,192,31))
-			Symbol.paint(self,&"hotspot",Vector2(mid-75,126),19,ink)
-			UI.text(self,label,mid+7,126,17,ink,true,CENTER)
-	draw_style_box(_strip,Rect2(size.x-215,19,189,34))
-	for row in [["TAB", "Stats", size.x-204], ["ESC", "Menu", size.x-116]]:
-		draw_style_box(_key,Rect2(row[2],25,35,22))
-		UI.text(self,row[0],row[2]+17,36,14,UI.PAPER,true,CENTER)
-		UI.text(self,row[1],row[2]+42,36,16,UI.PAPER)
+			label = "YOU" if i == 0 else "RIVAL"
+			points = scores[_local.slot] if i == 0 else best
+		UI.text(self, label, mid + 79 * side, 20, 11, accent, false, CENTER)
+		UI.text(self, str(points), mid + 42 * side, 19, 19, UI.PAPER, true, CENTER)
+		var own: bool = i == (0 if ffa else _local.team)
+		draw_line(Vector2(mid+31*side, 33), Vector2(mid+101*side, 33), accent, 2. if own else 1.)
+		if own:
+			draw_colored_polygon(PackedVector2Array([Vector2(mid+73*side, 33), Vector2(mid+85*side, 33),
+					Vector2(mid+79*side, 37)]), accent)
+	UI.text(self, clock, mid, 19, 18, UI.RED if live and seconds <= 10 else UI.PAPER, true, CENTER)
+	if _view.sudden_death:
+		_tab(mid, 35, 113, 19)
+		UI.text(self, "SUDDEN DEATH", mid, 44, 12, UI.GOLD, true, CENTER)
+	if _view.mode == &"hotspot":
+		var zone: Vector2 = _view.objective
+		var state := int(zone.x)
+		var status: String = ZONES[state]
+		if state == 3:
+			status += "   %.1fs" % zone.y
+		var ink: Color = [UI.PAPER, UI.BLUE, UI.ORANGE, UI.GOLD][state]
+		var y := 55 if _view.sudden_death else 35
+		_tab(mid, y, 127, 20)
+		Symbol.paint(self, &"hotspot", Vector2(mid-45, y+10), 13, ink)
+		UI.text(self, status, mid+8, y+10, 12, ink, true, CENTER)
 
 
 func _banner(message: String, ink: Color) -> void:

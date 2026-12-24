@@ -319,6 +319,12 @@ func arcade() -> void:
 	# Deep-blue dado, recessed bays, lanterns and a carpet runner under the fort.
 	box(Vector3(0, .72, -31.956), Vector3(47.92, 1.44, .1), COBALT, Finish.TILE)
 	box(Vector3(0, 1.52, -31.921), Vector3(48, .14, .13), CREAM)
+	for s: int in [-1, 1]:
+		# Return the tiled dado around the exposed end walls of the gallery.
+		box(Vector3(23.953 * s, .718, -27.94), Vector3(.1, 1.436, 7.95), COBALT, Finish.TILE)
+		box(Vector3(23.926 * s, 1.514, -27.93), Vector3(.13, .14, 7.79), CREAM)
+		for z: float in [-30, -26]:
+			_shutter(Vector3(23.97 * s, 2.68, z), Basis(Vector3.UP, -s * PI * .5), WOOD)
 	for i in range(-3, 4):
 		var bay := Vector3(i * 6.75, 0, -31.87)
 		_door(bay, Basis.IDENTITY, JADE if i % 2 else TEAL)
@@ -340,54 +346,6 @@ func arcade() -> void:
 	box(Vector3(0, 4.51, -21.966), Vector3(47.85, .27, .09), TEAL, Finish.TILE)
 	garden(Vector3(16.82, 0, -21.41))
 	garden(Vector3(-22.43, 0, -21.41))
-
-
-func _wheel(at: Vector3, axis: Vector3) -> void:
-	var start := vertices.size()
-	drum(at - Vector3.UP * .21, .5, .5, .42, Color("20222c"), 16)
-	drum(at + Vector3.UP * .217, .32, .32, .022, Color("b1afa7"))
-	drum(at + Vector3.UP * .24, .215, .215, .015, INK)
-	drum(at + Vector3.UP * .269, .114, .114, .027, PLANK)
-	for i in 6:
-		var dir := Vector3.RIGHT.rotated(Vector3.UP, PI * i / 3)
-		beam(at + dir * .09 + Vector3.UP * .26, at + dir * .24 + Vector3.UP * .26, .045, CREAM)
-	var rot := Basis(Quaternion(Vector3.UP, axis))
-	for i in range(start, vertices.size()):
-		vertices[i] = at + rot * (vertices[i] - at)
-		normals[i] = rot * normals[i]
-
-
-func off_roader(at: Vector3, yaw: float) -> void:
-	var start := vertices.size()
-	var paint := Color("e7a428")
-	var glass := Color("28455a")
-	box(at + Vector3(0, .67, 0), Vector3(4.88, .68, 2.07), INK)
-	box(at + Vector3(0, 1.1, 0), Vector3(4.78, .58, 2.15), paint)
-	box(at + Vector3(.52, 1.65, 0), Vector3(3.62, .89, 2.05), paint)
-	box(at + Vector3(.52, 2.1, 0), Vector3(3.81, .17, 2.21), CREAM)
-	box(at + Vector3(-1.31, 1.72, 0), Vector3(.08, .61, 1.92), glass)
-	box(at + Vector3(2.35, 1.7, 0), Vector3(.08, .59, 1.95), glass)
-	box(at + Vector3(-2.42, 1.08, 0), Vector3(.12, .51, 1.94), INK)
-	for y in 4:
-		box(at + Vector3(-2.49, .92 + y * .097, 0), Vector3(.05, .038, 1.11), CREAM)
-	for s: int in [-1, 1]:
-		var dir := Vector3.BACK * s
-		_wheel(at + Vector3(-1.52, .5, 1.02 * s), dir)
-		_wheel(at + Vector3(1.5, .5, 1.02 * s), dir)
-		box(at + Vector3(2.42 * s, .62, 0), Vector3(.23, .28, 2.29), INK)
-		box(at + Vector3(-2.51, 1.09, .766 * s), Vector3(.084, .31, .31), Color("fff8d0"))
-		box(at + Vector3(2.4, 1.08, .96 * s), Vector3(.075, .4, .207), ROSE)
-		for x: float in [-.55, 1.18]:
-			box(at + Vector3(x, 1.72, 1.038 * s), Vector3(1.32, .58, .05), glass)
-			box(at + Vector3(x, 2.31, 0), Vector3(.067, .08, 1.91), INK)
-		box(at + Vector3(-1.07, 1.53, 1.16 * s), Vector3(.18, .23, .28), INK)
-		box(at + Vector3(.12, 1.22, 1.09 * s), Vector3(.28, .075, .06), INK)
-		box(at + Vector3(.48, 2.25, .83 * s), Vector3(3.34, .17, .085), INK)
-		box(at + Vector3(0, .55, 1.13 * s), Vector3(1.81, .093, .25), Color("626976"))
-		for i in 3:
-			beam(at + Vector3(.37 + i * .21, .89, 1.08 * s), at + Vector3(.6 + i * .21, 1.35, 1.08 * s), .119, [RED, ROSE, INK][i])
-	_wheel(at + Vector3(2.57, 1.21, 0), Vector3.RIGHT)
-	turn(start, at, yaw)
 
 
 func kebab(at: Vector3) -> void:

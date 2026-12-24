@@ -43,6 +43,8 @@ func _run() -> void:
 	await physics_frame
 	_check(shell.instruments.visible and not panel.visible, "Match HUD replaces the roster")
 	_check(shell.instruments._local.kit == &"akeel", "Selected character on HUD")
+	_check(shell.instruments._hint_left > 0., "Entry controls visible on join")
+	shell.instruments._process(4.6)
 	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.SKILL | InputFrame.Action.FIRE)
 	for i in 10:
 		await physics_frame
@@ -52,6 +54,7 @@ func _run() -> void:
 	for i in 15:
 		await physics_frame
 	_check(shell.instruments._local.ammo < 18, "Fire updates ammunition")
+	_check(shell.instruments._hint_left == 0., "Stats and menu hint expired across HUD refreshes")
 	_key(KEY_TAB, true)
 	_key(KEY_TAB, false)
 	_check(shell.party_scoreboard.visible and shell.party_scoreboard.rows[0].name == "Faris", "Tap Tab pins stats")

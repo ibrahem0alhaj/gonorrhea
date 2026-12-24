@@ -18,6 +18,7 @@ const Symbol := preload("res://ui/symbols.gd")
 const Info := preload("res://ui/roster.gd")
 const Pick := preload("res://ui/lobby_pick.gd")
 const MAP := preload("res://ui/port_noor.jpg")
+const MAP_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
 
 var _stage := Control.new()
 var _identity := Control.new()
@@ -182,8 +183,13 @@ func _build_match() -> void:
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	shade.texture = fade
 	UI.place(frame, shade, Rect2(0,0,408,183))
-	UI.label(frame, Rect2(19,92,130,32), "MAP", 17, UI.GOLD, true)
-	UI.label(frame, Rect2(17,113,266,63), "PORT NOOR", 44, UI.PAPER, true)
+	var arabic := UI.label(frame, Rect2(19,83,240,50), "بور صعيد", 31, Color("ffe29a"))
+	arabic.add_theme_font_override("font", MAP_FONT)
+	arabic.language = "ar"
+	arabic.text_direction = Control.TEXT_DIRECTION_RTL
+	arabic.add_theme_constant_override("outline_size", 4)
+	arabic.add_theme_color_override("font_outline_color", Color("17122cb3"))
+	UI.label(frame, Rect2(17,116,253,58), "PORT SAID", 43, UI.PAPER, true)
 	var time := UI.panel(frame, Rect2(276,132,116,34), Color("#18142de3"), Color("#ffffff42"), 6)
 	Symbol.add(time, &"sun", Vector2(20,17), 20, UI.GOLD)
 	UI.label(time, Rect2(37,0,77,34), "Daylight", 17)

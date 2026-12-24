@@ -72,6 +72,15 @@ static func paint(c: CanvasItem, symbol: StringName, at: Vector2, width: float, 
 				c.draw_rect(Rect2(-7 + i * 4.3, -10 + absf(1.3 - i) * 1.6, 3.5, 10.),color)
 			c.draw_colored_polygon(PackedVector2Array([Vector2(-11,-2),Vector2(-8,-4),Vector2(-5,0),
 				Vector2(9,0),Vector2(6,10),Vector2(-5,10)]),color)
+		&"ultimate":
+			c.draw_polyline(PackedVector2Array([Vector2(0,-11),Vector2(3,-3),Vector2(10,0),
+				Vector2(3,3),Vector2(0,11),Vector2(-3,3),Vector2(-10,0),Vector2(-3,-3),
+				Vector2(0,-11)]), color, 1.9, true)
+		&"item":
+			c.draw_polyline(PackedVector2Array([Vector2(0,-10),Vector2(9,-5),Vector2(9,5),
+				Vector2(0,10),Vector2(-9,5),Vector2(-9,-5),Vector2(0,-10)]), color, 1.8, true)
+			c.draw_polyline(PackedVector2Array([Vector2(-9,-5),Vector2.ZERO,Vector2(9,-5)]),color,1.7,true)
+			c.draw_line(Vector2.ZERO,Vector2(0,9),color,1.7,true)
 		&"gun":
 			c.draw_colored_polygon(PackedVector2Array([Vector2(-11,-6),Vector2(11,-6),Vector2(10,0),
 				Vector2(-2,0),Vector2(-5,8),Vector2(-11,8),Vector2(-8,0),Vector2(-12,0)]),color)

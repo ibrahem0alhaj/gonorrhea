@@ -1,5 +1,5 @@
 extends SceneTree
-## Port Noor. Exercise real pawn motion against the same procedural solids as a match.
+## Port Said. Exercise real pawn motion against the same procedural solids as a match.
 
 const MAP := preload("res://maps/port_noor.tscn")
 const PAWN := preload("res://combat/pawn.tscn")
@@ -49,6 +49,7 @@ func _run() -> void:
 			_exits(at)
 
 	_interiors()
+	_dock_and_gallery(arena)
 
 	# Clear firing lanes, a low crossing beneath two decks, and the high road.
 	_check(_ray(Vector3(0, 6.9, -23), Vector3(0, 1.5, 0)).is_empty(), "Deck to plaza fire")
@@ -88,8 +89,47 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(not zone.overlaps_body(pawn), "Leave capture radius")
-	print("Port Noor: 22 starts, 20 team exits, 12 interiors, crossings, ramps and capture. Failures: ", failures)
+	print("Port Said: 22 starts, 20 team exits, 12 interiors, crossings, ramps and capture. Failures: ", failures)
 	quit(1 if failures else 0)
+
+
+func _dock_and_gallery(arena: Node3D) -> void:
+	# The ramp used to stop bullets but expose its interior from the gallery.
+	# Check the actual front-facing triangles as well as the physics wedge.
+	var fort: MeshInstance3D = arena.get_node("Scenery/Citadel")
+	var faces := fort.mesh.get_faces()
+	for s: int in [-1, 1]:
+		for y: float in [1.55, 3.73]:
+			var a := Vector3(23.97 * s, y, -27)
+			var b := Vector3(24.03 * s, y, -27)
+			var faced := false
+			for i in range(0, faces.size(), 3):
+				if not is_equal_approx(faces[i].x, 24. * s):
+					continue
+				var n := (faces[i+2]-faces[i]).cross(faces[i+1]-faces[i])
+				if n.x * s < 0. and Geometry3D.segment_intersects_triangle(
+						a, b, faces[i], faces[i+1], faces[i+2]) != null:
+					faced = true
+					break
+			_check(faced and not _ray(a, b).is_empty(), "Closed ramp end at %s" % a)
+		var cover: StaticBody3D = arena.get_node("Geometry/WestDockCover" if s < 0 else "Geometry/EastDockCover")
+		var half: Vector3 = cover.get_node("Collider").shape.size * .5
+		for dx: int in [-1, 1]:
+			for dz: int in [-1, 1]:
+				var foot := cover.to_global(Vector3(dx * half.x, -half.y, dz * half.z))
+				var query := PhysicsRayQueryParameters3D.create(foot + Vector3.UP * .06,
+						foot - Vector3.UP * .06, GameContract.WORLD_LAYER, [cover.get_rid()])
+				_check(not space.intersect_ray(query).is_empty(), "Unsupported dock cover at %s" % foot)
+
+	var shell: StaticBody3D = arena.get_node("Geometry/TukFloor")
+	var axis := shell.basis.z * 1.3
+	for x: float in [-.51, .36]:
+		var gap := shell.to_global(Vector3(x, 1.01, 0))
+		_check(_ray(gap - axis, gap + axis).is_empty(), "Open cabin at %s" % gap)
+	var hood := shell.to_global(Vector3(-1.24, .47, 0))
+	_check(not _ray(hood - axis, hood + axis).is_empty(), "Tuk-tuk nose is solid")
+	var old_edge := shell.to_global(Vector3(-2.35, .58, 0))
+	_check(_ray(old_edge - axis, old_edge + axis).is_empty(), "Former car footprint cleared")
 
 
 func _interiors() -> void:
