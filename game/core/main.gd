@@ -1,5 +1,8 @@
 extends Node3D
 
+const Phase = PeerSession.Phase
+const TEAM_NAMES := ["Blue", "Orange"]
+
 const ACTION_BINDINGS := {
 	&"jump": InputFrame.Action.JUMP,
 	&"dash": InputFrame.Action.DASH,
@@ -7,6 +10,7 @@ const ACTION_BINDINGS := {
 	&"fire": InputFrame.Action.FIRE,
 	&"reload": InputFrame.Action.RELOAD,
 	&"melee": InputFrame.Action.MELEE,
+	&"skill": InputFrame.Action.SKILL,
 }
 
 @onready var session: PeerSession = $Session
@@ -17,10 +21,29 @@ const ACTION_BINDINGS := {
 
 var _yaw := 0.0
 var _pitch := 0.0
+var _score_signature: Array = []
+var _last_picks: Dictionary = {}
+var _repick := false
+var _return_button: Button
 var _shown_phase := PeerSession.Phase.LOBBY
 
 
 func _ready() -> void:
+	var lobby = shell.party_lobby
+	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
+	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
+	lobby.mode_requested.connect(session.set_lobby_mode)
+	lobby.uneven_requested.connect(session.set_lobby_uneven)
+	lobby.rotation_requested.connect(func(_slot: int, consent: bool): session.set_lobby_rotation(consent))
+	lobby.swap_requested.connect(func(_slot: int, other: int): session.swap_lobby_team(other))
+	lobby.start_requested.connect(session.request_start)
+	lobby.leave_requested.connect(session.leave)
+	_return_button = Button.new()
+	_return_button.text = "Back to lobby"
+	_return_button.position = Vector2(16, 45)
+	$HUD.add_child(_return_button)
+	_return_button.pressed.connect(session.request_lobby)
+	_return_button.hide()
 	session.status_changed.connect(func(message: String): status.text = message)
 	session.local_pawn_changed.connect(_local_pawn_changed)
 	session.view_changed.connect(_render)
@@ -31,34 +54,113 @@ func _ready() -> void:
 
 
 func _render() -> void:
+	_return_button.hide()
 	if not session.local_pawn:
 		shell.show_connect()
-		_shown_phase = PeerSession.Phase.LOBBY
+		_shown_phase = Phase.LOBBY
+		_repick = false
+		_score_signature.clear()
 		return
 	var view := session.match_view
-	var phase: int = view.get("phase", PeerSession.Phase.LOBBY)
-	var scores: Array = view.get("scores", [0, 0])
-	var headline := "Waiting for opponent"
-	match phase:
-		PeerSession.Phase.COUNTDOWN:
-			headline = "Round starts in %d" % ceili(view.seconds)
-		PeerSession.Phase.LIVE:
-			headline = "%ds left | First to %d" % [ceili(view.seconds), view.limit]
-		PeerSession.Phase.ROUND_END, PeerSession.Phase.SET_END:
-			headline = "Draw" if view.winner < 0 else "Player %d wins" % (view.winner + 1)
-	var ended := phase == PeerSession.Phase.SET_END
-	if ended and _shown_phase != phase:
-		_capture_mouse(false)
-	elif _shown_phase == PeerSession.Phase.SET_END and phase == PeerSession.Phase.COUNTDOWN:
-		_capture_mouse(true)
-	_shown_phase = phase
+	var phase: int = view.get("phase", Phase.LOBBY)
 	var local := session.local_pawn.read_state()
-	var players := "%s   |   %s\nYou are Player %d  ·  Ammo %d" % [
-		_player_label(0, view), _player_label(1, view), local.slot + 1, local.ammo,
-	]
-	if local.cooldowns.get(&"reload", 0.0) > 0.0:
-		players += " (reloading)"
-	shell.render_match(headline, "P1 %d  —  %d P2" % [scores[0], scores[1]], players, ended)
+	if phase == Phase.LOBBY:
+		if not shell.party_lobby.visible:
+			_capture_mouse(false)
+		overview.make_current()
+		shell.render_party_lobby(view.lobby, local.slot, session.is_host())
+		_shown_phase = phase
+		_repick = false
+		_score_signature.clear()
+		return
+	if phase != _shown_phase:
+		if phase in [Phase.LOBBY, Phase.ROUND_END, Phase.SET_END]:
+			_capture_mouse(false)
+		elif _shown_phase != Phase.COUNTDOWN:
+			session.local_pawn.camera.make_current()
+			_yaw = session.local_pawn.rotation.y
+			_pitch = 0.0
+			_capture_mouse(true)
+	_shown_phase = phase
+	var ffa: bool = view.mode == &"left_on_read"
+	if view.repick:
+		var title := "%s · Repick · Next round in %ds" % [_winner_label(view.winner, ffa), ceili(view.seconds)]
+		if not _repick or _last_picks != view.lobby.players:
+			shell.render_party_lobby(view.lobby, local.slot, session.is_host(), title)
+			_last_picks = view.lobby.players
+		else:
+			shell.party_lobby.set_title(title)
+		_repick = true
+	else:
+		_repick = false
+		_render_match(view, local, ffa)
+	_render_scoreboard(view, phase)
+
+
+func _render_match(view: Dictionary, local: PawnState, ffa: bool) -> void:
+	var headline := ""
+	match view.phase:
+		Phase.COUNTDOWN:
+			headline = "Round %d starts in %d" % [view.number, ceili(view.seconds)]
+		Phase.LIVE:
+			headline = "Solo practice" if view.practice else "Round %d · %ds left · First to %d" % [
+				view.number, ceili(view.seconds), view.limit,
+			]
+			if view.sudden_death:
+				headline = "Sudden death · %ds left" % ceili(view.seconds)
+		Phase.ROUND_END:
+			headline = _winner_label(view.winner, ffa)
+		Phase.SET_END:
+			headline = _winner_label(view.set_winners[0] if view.set_winners.size() == 1 else -1, ffa)
+	var slots: Array = view.lobby.players.keys()
+	slots.sort()
+	var labels := PackedStringArray()
+	var standings := PackedStringArray()
+	var scores: Array = view.scores
+	for slot: int in slots:
+		labels.append(_player_label(slot, view))
+		if ffa:
+			standings.append("P%d %d" % [slot + 1, scores[slot]])
+	var score_text := ""
+	if not view.practice:
+		score_text = "   ".join(standings) if ffa else "Blue %d  —  %d Orange" % [scores[0], scores[1]]
+	var rows := PackedStringArray()
+	for offset in range(0, labels.size(), 3):
+		rows.append("  |  ".join(labels.slice(offset, offset + 3)))
+	rows.append("You are Player %d · Ammo %d%s" % [local.slot + 1, local.ammo,
+		" (reloading)" if local.cooldowns.get(&"reload", 0.0) > 0.0 else ""])
+	var skill := float(local.cooldowns.get(&"skill", 0.0))
+	if local.kit in [&"ibrahim", &"meshari"]:
+		rows.append("Skill ready" if skill <= 0.0 else "Skill %.1fs" % skill)
+	_return_button.visible = session.is_host() and (view.practice or view.phase == Phase.SET_END) and not reticle.visible
+	shell.render_match(headline, score_text, "\n".join(rows), view.phase == Phase.SET_END)
+
+
+func _winner_label(winner: int, ffa: bool) -> String:
+	if winner < 0:
+		return "Draw"
+	return ("Player %d wins" % (winner + 1)) if ffa else ("%s wins" % TEAM_NAMES[winner])
+
+
+func _render_scoreboard(view: Dictionary, phase: int) -> void:
+	var scoreboard: Control = shell.party_scoreboard
+	scoreboard.visible = not view.practice and (phase in [Phase.ROUND_END, Phase.SET_END]
+		or Input.is_action_pressed(&"scoreboard"))
+	if not scoreboard.visible:
+		return
+	var signature := [view.round, view.kos, view.deaths, view.history.size(), view.team_wins]
+	if signature == _score_signature:
+		return
+	_score_signature = signature
+	var history: Array[Dictionary] = []
+	var kos: Array[int] = []
+	var deaths: Array[int] = []
+	var wins: Array[int] = []
+	history.assign(view.history)
+	kos.assign(view.kos)
+	deaths.assign(view.deaths)
+	wins.assign(view.team_wins)
+	scoreboard.render(history, view.lobby.players, kos, deaths, view.mode, wins)
 
 
 func _player_label(slot: int, view: Dictionary) -> String:
@@ -80,7 +182,6 @@ func _local_pawn_changed(pawn: CharacterBody3D) -> void:
 		return
 	_yaw = pawn.rotation.y
 	_pitch = 0.0
-	_capture_mouse(true)
 
 
 func _capture_mouse(enabled: bool) -> void:
@@ -91,6 +192,7 @@ func _capture_mouse(enabled: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if enabled else Input.MOUSE_MODE_VISIBLE
 	reticle.visible = enabled
+	_return_button.visible = session.match_view.get("practice", false) and not enabled
 
 
 func _input(event: InputEvent) -> void:
@@ -106,7 +208,7 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if session.local_pawn and event is InputEventMouseButton and event.pressed \
-			and session.match_view.get("phase") != PeerSession.Phase.SET_END:
+			and session.match_view.get("phase") in [PeerSession.Phase.COUNTDOWN, PeerSession.Phase.LIVE]:
 		_capture_mouse(true)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw = wrapf(_yaw - event.relative.x * 0.0025, -PI, PI)

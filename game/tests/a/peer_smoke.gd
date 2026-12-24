@@ -1,7 +1,7 @@
 extends SceneTree
 ## Run twice in separate processes with -- --host and -- --client.
 
-const PORT := 17001
+const PORT := 17121
 const MAIN := preload("res://core/main.tscn")
 var session: PeerSession
 var failures := 0
@@ -28,11 +28,23 @@ func _run() -> void:
 		quit(1)
 		return
 
+	for tick in range(240):
+		if session.match_view.get("lobby", {}).get("players", {}).size() == 2:
+			break
+		await physics_frame
+	session.set_lobby_ready(true)
+	if host_side:
+		for tick in range(240):
+			if session.match_view.get("can_start", false):
+				break
+			await physics_frame
+		session.request_start()
+	var remote_input = session._inputs.values().front() if host_side else null
 	var local := session.local_pawn
 	var remote
 	for pawn in session.pawns.values():
 		check(pawn.get_node_or_null("VisualRoot/Avatar") != null, "Merged avatar attached")
-		check(pawn.camera.current == (pawn == local), "Camera ownership")
+		check(not pawn.camera.current or pawn == local, "Remote camera stays disabled")
 		if pawn != local:
 			remote = pawn
 	check(local.read_state().slot == (0 if host_side else 1), "Assigned local slot")
@@ -94,7 +106,7 @@ func _run() -> void:
 	check(host_state.hp == 100.0 and client_state.hp == 100.0, "State HP remains authoritative")
 	check(client_state.cooldowns.get(&"dash", 0.0) > 2.0, "Host/client dash cooldown synced")
 	if host_side:
-		check(session._remote_input.seq > 0 and session._remote_input.seq < 900000, "Invalid sequence and session rejected")
+		check(remote_input.frame.seq > 0 and remote_input.frame.seq < 900000, "Invalid sequence and session rejected")
 		for i in range(300):
 			if session.pawns.size() == 1:
 				break

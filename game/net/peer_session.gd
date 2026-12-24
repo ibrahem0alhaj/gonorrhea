@@ -1,6 +1,6 @@
 class_name PeerSession
 extends Node3D
-## A1 listen host. Only the host calls Pawn.step or creates authoritative states.
+## A2 listen host. Only the host calls Pawn.step or creates authoritative states.
 
 signal status_changed(message: String)
 signal local_pawn_changed(pawn: CharacterBody3D)
@@ -13,7 +13,12 @@ const PawnController := preload("res://combat/pawn.gd")
 const AVATAR := preload("res://cast/avatar.tscn")
 const Combat := preload("res://combat/combat_rules.gd")
 const Rules := preload("res://modes/round_rules.gd")
-const WIRE_VERSION := 2
+const Lobby := preload("res://net/lobby_state.gd")
+const PersonalScan := preload("res://fx/personal_scan.gd")
+const WIRE_VERSION := 4
+# Bump for incompatible gameplay builds, independently of the wire schema.
+const BUILD_ID := "10-unread-a2.2"
+const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
 const VIEW_FLAGS := InputFrame.Action.AIM | InputFrame.Action.SHOULDER
@@ -27,6 +32,7 @@ var session_id := 0
 var local_pawn: PawnController
 var last_action_ack := 0
 var match_view: Dictionary = {}
+var _scan: PersonalScan
 var _rules: Rules
 var _combat: Combat
 var _events: Array[GameEvent] = []
@@ -34,36 +40,50 @@ var _round := 0
 var _commit_tick := -1
 var _needs_commit := false
 var _rematch_pending := false
-var _remote_view := 0
-var _action_view := 0
-var _action_look := Vector2.ZERO
-
 var _hosting := false
-var _remote_id := 0
 var _tick := 0
 var _last_snapshot := -1
 var _local_input := InputFrame.new()
-var _remote_input := InputFrame.new()
-var _last_remote_tick := 0
-var _motion_tokens := 4.0
-var _action_tokens := 4.0
 var _action_seq := 0
-var _remote_action_seq := 0
-var _pending_remote_actions := 0
 var _pending_local_actions := 0
+var _lobby := Lobby.new()
+var _pending_peers: Dictionary[int, int] = {}
+var _rejected_peers: Dictionary[int, int] = {}
+var _client_build := BUILD_ID
+var _client_wire := WIRE_VERSION
+
+
+class RemoteInput:
+	var frame := InputFrame.new()
+	var last_tick := 0
+	var motion_tokens := 4.0
+	var action_tokens := 4.0
+	var action_seq := 0
+	var pending := 0
+	var view := 0
+	var action_view := 0
+	var action_look := Vector2.ZERO
+	var next_lobby_tick := 0
+
+
+var _inputs: Dictionary[int, RemoteInput] = {}
 
 
 func _ready() -> void:
+	_scan = PersonalScan.new()
+	_scan.name = "PersonalScan"
+	add_child(_scan)
 	multiplayer.connected_to_server.connect(_connected)
 	multiplayer.connection_failed.connect(_connection_failed)
 	multiplayer.server_disconnected.connect(_server_disconnected)
+	multiplayer.peer_connected.connect(_peer_connected)
 	multiplayer.peer_disconnected.connect(_peer_disconnected)
 
 
 func host(port: int = DEFAULT_PORT) -> Error:
 	leave()
 	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_server(port, 1, 3)
+	var error := peer.create_server(port, GameContract.MAX_PLAYERS, 3)
 	if error != OK:
 		status_changed.emit("Host failed: %s" % error_string(error))
 		return error
@@ -72,10 +92,13 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	multiplayer.multiplayer_peer = peer
 	_combat = Combat.new()
 	add_child(_combat)
-	_combat.action_event.connect(func(event: GameEvent): _events.append(event))
+	_combat.action_event.connect(_collect_event)
+	_combat.private_action_event.connect(_route_private_event)
+	_lobby.admit(SERVER)
 	_reset_rules()
-	_spawn_pawn(SERVER, _spawn_state(0))
-	status_changed.emit("Hosting on UDP %d | waiting for peer" % port)
+	_spawn_pawn(SERVER, _spawn_state(SERVER))
+	status_changed.emit("Hosting on UDP %d" % port)
+	_publish_lobby()
 	return OK
 
 
@@ -92,6 +115,7 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 
 
 func leave() -> void:
+	_clear_scan()
 	for id in pawns.keys():
 		_remove_pawn(id)
 	if _combat:
@@ -108,12 +132,14 @@ func leave() -> void:
 	_needs_commit = false
 	_rematch_pending = false
 	_hosting = false
-	_remote_id = 0
+	_inputs.clear()
+	_pending_peers.clear()
+	_rejected_peers.clear()
+	_lobby = Lobby.new()
 	session_id = 0
 	_tick = 0
 	_last_snapshot = -1
 	_local_input = InputFrame.new()
-	_reset_remote_input()
 	_action_seq = 0
 	last_action_ack = 0
 	_pending_local_actions = 0
@@ -124,21 +150,17 @@ func leave() -> void:
 func _reset_rules() -> void:
 	_rules = Rules.new()
 	_rules.respawned.connect(_respawn)
+	_rules.round_started.connect(_reset_round)
 	_refresh_match_view()
 
 
-func _reset_remote_input() -> void:
-	_remote_input = InputFrame.new()
-	_last_remote_tick = _tick
-	_motion_tokens = 4.0
-	_action_tokens = 4.0
-	_remote_action_seq = 0
-	_pending_remote_actions = 0
-	_remote_view = 0
+func _peer_connected(id: int) -> void:
+	if _hosting:
+		_pending_peers[id] = _tick + HANDSHAKE_TICKS
 
 
 func _connected() -> void:
-	request_join.rpc_id(SERVER, GameContract.COMPATIBILITY_VERSION, WIRE_VERSION)
+	request_join.rpc_id(SERVER, GameContract.COMPATIBILITY_VERSION, _client_wire, _client_build)
 
 
 func _connection_failed() -> void:
@@ -152,58 +174,199 @@ func _server_disconnected() -> void:
 
 
 func _peer_disconnected(id: int) -> void:
-	if _hosting and id == _remote_id:
-		_remove_pawn(id)
-		_remote_id = 0
-		_reset_remote_input()
-		_reset_rules()
-		_respawn(0)
-		_needs_commit = false
-		_rematch_pending = false
-		status_changed.emit("Peer left | waiting for peer")
-		view_changed.emit()
+	_pending_peers.erase(id)
+	_rejected_peers.erase(id)
+	if not _hosting or not _lobby.slots.has(id):
+		return
+	_remove_pawn(id)
+	_inputs.erase(id)
+	_lobby.drop(id)
+	_return_to_lobby()
+	status_changed.emit("Player left | lobby open")
 
 
 @rpc("any_peer", "call_remote", "reliable", 0)
-func request_join(version: int, wire_version: int) -> void:
+func request_join(version: int, wire_version: int, build: String) -> void:
 	if not _hosting:
 		return
 	var sender := multiplayer.get_remote_sender_id()
-	if sender == _remote_id:
+	if not _pending_peers.erase(sender):
 		return
-	if version != GameContract.COMPATIBILITY_VERSION or wire_version != WIRE_VERSION or _remote_id != 0:
-		multiplayer.multiplayer_peer.disconnect_peer(sender)
-		return
-	_remote_id = sender
-	_reset_remote_input()
-	var state := _spawn_state(1)
-	_remote_input.yaw = state.yaw
-	_spawn_pawn(sender, state)
-	_start_round()
-	receive_roster.rpc_id(sender, session_id, _snapshot(), match_view)
-	status_changed.emit("Two peers connected | host")
-	view_changed.emit()
+	if version != GameContract.COMPATIBILITY_VERSION or wire_version != WIRE_VERSION:
+		_reject(sender, "Incompatible multiplayer protocol.")
+	elif build != BUILD_ID:
+		_reject(sender, "Incompatible game build.")
+	elif _rules.phase != Phase.LOBBY:
+		_reject(sender, "A match is in progress. Join from the next lobby.")
+	elif not _lobby.admit(sender):
+		_reject(sender, "Room full (10 players).")
+	else:
+		var state := _spawn_state(sender)
+		var remote := RemoteInput.new()
+		remote.frame.yaw = state.yaw
+		remote.last_tick = _tick
+		_inputs[sender] = remote
+		_spawn_pawn(sender, state)
+		_publish_lobby()
+
+
+func _reject(id: int, reason: String) -> void:
+	# Give the reliable reason time to arrive; a denied peer owns no slot.
+	_rejected_peers[id] = _tick + 120
+	receive_rejection.rpc_id(id, reason)
 
 
 @rpc("authority", "call_remote", "reliable", 0)
-func receive_roster(id: int, states: Dictionary, view: Dictionary) -> void:
-	if _hosting or session_id != 0:
+func receive_rejection(reason: String) -> void:
+	leave()
+	status_changed.emit(reason)
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func receive_roster(id: int, tick: int, states: Dictionary, view: Dictionary) -> void:
+	if _hosting or (session_id != 0 and id != session_id):
 		return
+	var first := session_id == 0
 	session_id = id
-	match_view = view
-	_round = int(view.get("round", 0))
+	_last_snapshot = maxi(_last_snapshot, tick)
+	for peer_id in pawns.keys():
+		if not states.has(peer_id):
+			_remove_pawn(peer_id)
 	for peer_id: int in states:
-		_spawn_pawn(peer_id, _decode_state(states[peer_id]))
-	status_changed.emit("Two peers connected | client")
+		if not pawns.has(peer_id):
+			_spawn_pawn(peer_id, _decode_state(states[peer_id]))
+	_apply_view(states, view)
+	if first:
+		status_changed.emit("Connected to lobby")
+
+
+func is_host() -> bool:
+	return _hosting
+
+
+func set_lobby_kit(kit: StringName) -> void:
+	_lobby_intent(&"kit", kit)
+
+
+func set_lobby_ready(ready: bool) -> void:
+	_lobby_intent(&"ready", ready)
+
+
+func set_lobby_mode(mode: StringName) -> void:
+	_lobby_intent(&"mode", mode)
+
+
+func set_lobby_uneven(confirmed: bool) -> void:
+	_lobby_intent(&"uneven", confirmed)
+
+
+func set_lobby_rotation(consent: bool) -> void:
+	_lobby_intent(&"rotate", consent)
+
+
+func swap_lobby_team(other_slot: int) -> void:
+	_lobby_intent(&"swap", other_slot)
+
+
+func _lobby_intent(command: StringName, value: Variant) -> void:
+	if session_id == 0 or not _can_edit_lobby(match_view, command):
+		return
+	if _hosting:
+		_apply_lobby_intent(SERVER, command, value)
+	else:
+		submit_lobby.rpc_id(SERVER, session_id, command, value, _round)
+
+
+func _can_edit_lobby(view: Dictionary, command: StringName) -> bool:
+	return view.get("phase") == Phase.LOBBY or (view.get("repick", false) and command == &"kit")
+
+
+@rpc("any_peer", "call_remote", "reliable", 0)
+func submit_lobby(id: int, command: StringName, value: Variant, round_id: int) -> void:
+	if not _valid_sender(id) or round_id != _round or not _can_edit_lobby(match_view, command):
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	var remote := _inputs[peer_id]
+	if _tick < remote.next_lobby_tick:
+		return
+	remote.next_lobby_tick = _tick + 3
+	_apply_lobby_intent(peer_id, command, value)
+
+
+func _apply_lobby_intent(peer_id: int, command: StringName, value: Variant) -> void:
+	var changed := false
+	var slot: int = _lobby.slots[peer_id]
+	match command:
+		&"kit":
+			changed = value is StringName and _lobby.set_kit(peer_id, value)
+		&"ready":
+			changed = value is bool and _lobby.set_ready(peer_id, value)
+		&"mode":
+			changed = value is StringName and _lobby.set_mode(peer_id, value)
+		&"uneven":
+			if peer_id == SERVER and value is bool:
+				_lobby.model.confirm_uneven(value)
+				changed = true
+		&"rotate":
+			changed = value is bool and _lobby.model.set_rotation_consent(slot, value)
+		&"swap":
+			changed = value is int and _lobby.model.swap_teams(slot, value)
+	if changed and _rules.phase == Phase.LOBBY:
+		_publish_lobby()
+	elif changed:
+		_needs_commit = true
+
+
+func request_start() -> void:
+	if _hosting and _rules.phase == Phase.LOBBY and _lobby.can_start():
+		_start_set()
+
+
+func request_lobby() -> void:
+	if _hosting and (_rules.phase == Phase.SET_END or (_rules.is_practice() and _rules.phase == Phase.LIVE)):
+		_return_to_lobby()
+
+
+func _return_to_lobby() -> void:
+	_clear_scan()
+	_rematch_pending = false
+	_pending_local_actions = 0
+	for id in _lobby.slots:
+		_lobby.set_ready(id, false)
+		if _inputs.has(id):
+			_inputs[id].pending = 0
+	_reset_rules()
+	_publish_lobby()
+
+
+func _publish_lobby() -> void:
+	for id in _lobby.slots:
+		_reset_pawn(id)
+	_refresh_match_view()
+	_needs_commit = false
+	var states := _snapshot()
+	for id in _inputs:
+		receive_roster.rpc_id(id, session_id, _tick, states, match_view)
 	view_changed.emit()
 
 
-func _spawn_state(slot: int) -> PawnState:
-	var marker := arena.get_node("Spawns/Team%d/Start1" % slot) as Marker3D
+func _spawn_state(peer_id: int) -> PawnState:
+	var slot: int = _lobby.slots[peer_id]
+	var active := _rules.phase != Phase.LOBBY
+	var row: Dictionary = _lobby.model.players[slot]
+	var team: int = _rules.round_teams.get(slot, row.team) if active else row.team
+	var bank: int = _rules.bank_for_slot(slot) if active else team
+	var index := 0
+	for other: int in _lobby.model.players:
+		var other_bank: int = _rules.bank_for_slot(other) if active else _lobby.model.players[other].team
+		if other < slot and other_bank == bank:
+			index += 1
+	var bank_name := "FFA" if bank < 0 else "Team%d" % bank
+	var marker := arena.get_node("Spawns/" + bank_name).get_child(index) as Marker3D
 	var state := PawnState.new()
 	state.slot = slot
-	state.team = slot
-	state.kit = GameContract.KIT_IDS[slot]
+	state.team = team
+	state.kit = row.kit
 	state.position = marker.global_position
 	state.yaw = marker.global_rotation.y
 	return state
@@ -218,7 +381,7 @@ func _spawn_pawn(id: int, state: PawnState) -> void:
 	avatar.name = "Avatar"
 	pawn.get_node("VisualRoot").add_child(avatar)
 	if avatar.has_method("configure"):
-		avatar.call("configure", state.kit, state.team)
+		avatar.call("configure", state.kit, _cast_team(state.team))
 	pawns[id] = pawn
 	if _hosting:
 		_combat.register_pawn(pawn)
@@ -247,7 +410,8 @@ func set_local_input(move: Vector2, yaw: float, pitch: float, pressed: int = 0, 
 	_local_input.yaw = wrapf(yaw, -PI, PI)
 	_local_input.pitch = clampf(pitch, -PITCH_LIMIT, PITCH_LIMIT)
 	_local_input.held = InputFrame.Action.AIM if aiming else 0
-	_pending_local_actions |= pressed & ACTIONS
+	if match_view.get("phase") != Phase.LOBBY:
+		_pending_local_actions |= pressed & ACTIONS
 	if local_pawn and pressed & InputFrame.Action.SHOULDER:
 		local_pawn.shoulder_sign *= -1.0
 
@@ -257,8 +421,17 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick += 1
 	if _hosting:
-		_simulate(delta)
-	else:
+		for id in _pending_peers.keys():
+			if _tick >= _pending_peers[id]:
+				_pending_peers.erase(id)
+				_reject(id, "Admission timed out.")
+		for id in _rejected_peers.keys():
+			if _tick >= _rejected_peers[id]:
+				_rejected_peers.erase(id)
+				multiplayer.multiplayer_peer.disconnect_peer(id)
+		if _rules.phase != Phase.LOBBY:
+			_simulate(delta)
+	elif match_view.get("phase") != Phase.LOBBY:
 		_send_input()
 		# B0 exposes camera enablement and a camera-only update, but step()
 		# also moves the body. Refresh the local rig without simulating here.
@@ -272,34 +445,20 @@ func _simulate(delta: float) -> void:
 	_events.clear()
 	if _rematch_pending:
 		_rematch_pending = false
-		_start_round()
+		_start_set()
 	var live := _rules.phase == Phase.LIVE
 	_local_input.seq += 1
 	var local_actions := _pending_local_actions
 	_pending_local_actions = 0
 	_step_pawn(local_pawn, _local_input, local_actions, _local_input.seq, live, delta)
-	if _remote_id != 0:
-		_motion_tokens = minf(4.0, _motion_tokens + 30.0 * delta)
-		_action_tokens = minf(4.0, _action_tokens + 10.0 * delta)
-		if _tick - _last_remote_tick > INPUT_TIMEOUT_TICKS:
-			_remote_input.move = Vector2.ZERO
-		var remote_actions := _pending_remote_actions
-		_pending_remote_actions = 0
-		var remote := pawns[_remote_id]
-		var view := _action_view if remote_actions else _remote_view
-		var look := Vector2(_remote_input.yaw, _remote_input.pitch)
-		if remote_actions:
-			_remote_input.yaw = _action_look.x
-			_remote_input.pitch = _action_look.y
-		_remote_input.held = view & InputFrame.Action.AIM
-		remote.shoulder_sign = -1.0 if view & InputFrame.Action.SHOULDER else 1.0
-		_step_pawn(remote, _remote_input, remote_actions, _remote_action_seq, live, delta)
-		_remote_input.yaw = look.x
-		_remote_input.pitch = look.y
+	for id in _inputs:
+		_step_remote(id, live, delta)
 	if live:
 		_combat.step(_tick, delta)
 	var phase_before := _rules.phase
 	_rules.advance(_tick, delta, _events)
+	if _rules.phase != phase_before and _rules.phase != Phase.LIVE:
+		_clear_scan()
 	_needs_commit = _needs_commit or _rules.phase != phase_before
 	_refresh_match_view()
 	for pawn: PawnController in pawns.values():
@@ -308,14 +467,42 @@ func _simulate(delta: float) -> void:
 	if not _events.is_empty() or _needs_commit:
 		for event in _events:
 			_present_event(event)
-		if _remote_id != 0:
-			receive_commit.rpc_id(_remote_id, session_id, _tick, _snapshot(), match_view, _encode_events())
+		if not _inputs.is_empty():
+			var states := _snapshot()
+			var batch := _encode_events()
+			for id in _inputs:
+				receive_commit.rpc_id(id, session_id, _tick, states, match_view, batch)
 		_needs_commit = false
 		view_changed.emit()
 	elif _tick % 3 == 0:
-		if _remote_id != 0:
-			receive_snapshot.rpc_id(_remote_id, session_id, _tick, _snapshot(), match_view)
+		if not _inputs.is_empty():
+			var states := _motion_snapshot()
+			var respawns := PackedFloat32Array(_rules.respawn_left)
+			for id in _inputs:
+				receive_snapshot.rpc_id(id, session_id, _tick, _round, _rules.phase, _rules.seconds_left, respawns, states)
 		view_changed.emit()
+
+
+func _step_remote(id: int, live: bool, delta: float) -> void:
+	var remote := _inputs[id]
+	remote.motion_tokens = minf(4.0, remote.motion_tokens + 30.0 * delta)
+	remote.action_tokens = minf(4.0, remote.action_tokens + 10.0 * delta)
+	if _tick - remote.last_tick > INPUT_TIMEOUT_TICKS:
+		remote.frame.move = Vector2.ZERO
+	var actions := remote.pending
+	remote.pending = 0
+	var frame := remote.frame
+	var look := Vector2(frame.yaw, frame.pitch)
+	var view := remote.action_view if actions else remote.view
+	if actions:
+		frame.yaw = remote.action_look.x
+		frame.pitch = remote.action_look.y
+	frame.held = view & InputFrame.Action.AIM
+	var pawn := pawns[id]
+	pawn.shoulder_sign = -1.0 if view & InputFrame.Action.SHOULDER else 1.0
+	_step_pawn(pawn, frame, actions, remote.action_seq, live, delta)
+	frame.yaw = look.x
+	frame.pitch = look.y
 
 
 func _step_pawn(pawn: PawnController, input: InputFrame, actions: int, sequence: int, live: bool, delta: float) -> void:
@@ -351,40 +538,88 @@ func _send_input() -> void:
 		_pending_local_actions = 0
 
 
+func _collect_event(event: GameEvent) -> void:
+	# B may queue a cancellation as an old combatant is unregistered.
+	if event.host_tick == _tick:
+		_events.append(event)
+
+
+func _route_private_event(recipient_slot: int, event: GameEvent) -> void:
+	if event.host_tick != _tick or event.source != recipient_slot:
+		return
+	for id in _lobby.slots:
+		if _lobby.slots[id] != recipient_slot:
+			continue
+		if id == SERVER:
+			_present_private_event(event)
+		else:
+			receive_private_event.rpc_id(id, session_id, _round, _encode_event(event))
+		return
+
+
+@rpc("authority", "call_remote", "reliable", 0)
+func receive_private_event(id: int, round_id: int, data: Array) -> void:
+	if id == session_id and id != 0 and round_id == _round:
+		_present_private_event(_decode_event(data))
+
+
+func _present_private_event(event: GameEvent) -> void:
+	if not local_pawn or local_pawn.read_state().slot != event.source:
+		return
+	match event.kind:
+		&"scan_marker":
+			if local_pawn.read_state().hp > 0.0:
+				_scan.show_snapshot(event.position)
+		&"scan_clear":
+			_clear_scan()
+
+
+func _clear_scan() -> void:
+	for marker: Node in _scan.get_children():
+		_scan.remove_child(marker)
+		marker.queue_free()
+
+
 func _valid_sender(id: int) -> bool:
-	return _hosting and _remote_id != 0 and id == session_id \
-		and multiplayer.get_remote_sender_id() == _remote_id
+	return _hosting and id == session_id and _inputs.has(multiplayer.get_remote_sender_id())
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
 func submit_motion(id: int, seq: int, move: Vector2, look: Vector2, view: int) -> void:
-	if not _valid_sender(id) or _motion_tokens < 1.0:
+	if not _valid_sender(id) or _rules.phase == Phase.LOBBY:
 		return
-	_motion_tokens -= 1.0
-	if seq <= _remote_input.seq or seq > 2147483647 or not move.is_finite() \
+	var remote := _inputs[multiplayer.get_remote_sender_id()]
+	if remote.motion_tokens < 1.0:
+		return
+	remote.motion_tokens -= 1.0
+	if seq <= remote.frame.seq or seq > 2147483647 or not move.is_finite() \
 			or move.length_squared() > 1.001 or not _valid_view(look, view):
 		return
-	_remote_input.seq = seq
-	_remote_input.move = move
-	_remote_input.yaw = look.x
-	_remote_input.pitch = look.y
-	_remote_view = view
-	_last_remote_tick = _tick
+	remote.frame.seq = seq
+	remote.frame.move = move
+	remote.frame.yaw = look.x
+	remote.frame.pitch = look.y
+	remote.view = view
+	remote.last_tick = _tick
 
 
 @rpc("any_peer", "call_remote", "reliable", 2)
 func submit_action(id: int, seq: int, pressed: int, look: Vector2, view: int, round_id: int) -> void:
-	if not _valid_sender(id) or _action_tokens < 1.0:
+	if not _valid_sender(id) or _rules.phase != Phase.LIVE:
 		return
-	_action_tokens -= 1.0
-	if seq <= _remote_action_seq or seq > 2147483647 or pressed == 0 \
+	var sender := multiplayer.get_remote_sender_id()
+	var remote := _inputs[sender]
+	if remote.action_tokens < 1.0:
+		return
+	remote.action_tokens -= 1.0
+	if seq <= remote.action_seq or seq > 2147483647 or pressed == 0 \
 			or pressed & ~ACTIONS or not _valid_view(look, view) or round_id != _round:
 		return
-	_remote_action_seq = seq
-	_pending_remote_actions |= pressed
-	_action_look = look
-	_action_view = view
-	ack_action.rpc_id(_remote_id, session_id, seq)
+	remote.action_seq = seq
+	remote.pending |= pressed
+	remote.action_look = look
+	remote.action_view = view
+	ack_action.rpc_id(sender, session_id, seq)
 
 
 func _valid_view(look: Vector2, view: int) -> bool:
@@ -398,12 +633,50 @@ func ack_action(id: int, seq: int) -> void:
 		last_action_ack = maxi(last_action_ack, seq)
 
 
+func _motion_snapshot() -> Dictionary:
+	var states := {}
+	for id in pawns:
+		var pawn := pawns[id]
+		var state := pawn.read_state()
+		var pos := state.position
+		var vel := state.velocity
+		states[id] = PackedFloat32Array([
+			pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, state.yaw, pawn.aim_pitch,
+			1.0 if pawn.is_on_floor() else 0.0, state.hp, state.shield, state.ammo,
+			state.cooldowns.get(&"dash", 0.0), state.cooldowns.get(&"reload", 0.0),
+			state.cooldowns.get(&"skill", 0.0),
+		])
+	return states
+
+
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
-func receive_snapshot(id: int, tick: int, states: Dictionary, view: Dictionary) -> void:
-	if id != session_id or session_id == 0 or tick <= _last_snapshot:
+func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: float,
+		respawns: PackedFloat32Array, states: Dictionary) -> void:
+	if id != session_id or session_id == 0 or tick <= _last_snapshot \
+			or round_id != _round or phase != match_view.get("phase"):
 		return
 	_last_snapshot = tick
-	_apply_view(states, view)
+	match_view.seconds = seconds
+	match_view.respawn = respawns
+	for peer_id: int in states:
+		if not pawns.has(peer_id):
+			continue
+		var pawn := pawns[peer_id]
+		var data: PackedFloat32Array = states[peer_id]
+		var state := pawn.read_state()
+		state.position = Vector3(data[0], data[1], data[2])
+		state.velocity = Vector3(data[3], data[4], data[5])
+		state.yaw = data[6]
+		state.hp = data[9]
+		state.shield = data[10]
+		state.ammo = int(data[11])
+		state.cooldowns[&"dash"] = data[12]
+		state.cooldowns[&"reload"] = data[13]
+		state.cooldowns[&"skill"] = data[14]
+		pawn.apply_state(state)
+		_update_alive(pawn)
+		_update_avatar(pawn, data[8] > 0.0, data[7])
+	view_changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable", 0)
@@ -414,19 +687,19 @@ func receive_commit(id: int, tick: int, states: Dictionary, view: Dictionary, ev
 	if tick > _last_snapshot:
 		_last_snapshot = tick
 		_apply_view(states, view)
+	else:
+		# A newer motion frame can overtake the reliable score/event commit.
+		view.seconds = match_view.seconds
+		view.respawn = match_view.respawn
+		match_view = view
+		view_changed.emit()
 	for data: Array in events:
-		var event := GameEvent.new()
-		event.event_id = data[0]
-		event.host_tick = data[1]
-		event.kind = data[2]
-		event.source = data[3]
-		event.target = data[4]
-		event.position = data[5]
-		event.value = data[6]
-		_present_event(event)
+		_present_event(_decode_event(data))
 
 
 func _apply_view(states: Dictionary, view: Dictionary) -> void:
+	if view.get("round") != _round or view.get("phase") != Phase.LIVE:
+		_clear_scan()
 	match_view = view
 	_round = int(view.get("round", 0))
 	for peer_id: int in states:
@@ -434,24 +707,70 @@ func _apply_view(states: Dictionary, view: Dictionary) -> void:
 			continue
 		var pawn := pawns[peer_id]
 		var data: Dictionary = states[peer_id]
-		pawn.apply_state(_decode_state(data))
+		_apply_pawn_state(pawn, _decode_state(data))
 		_update_alive(pawn)
 		_update_avatar(pawn, data.grounded, data.pitch)
 	view_changed.emit()
 
 
+func _apply_pawn_state(pawn: PawnController, state: PawnState) -> void:
+	var old := pawn.read_state()
+	pawn.apply_state(state)
+	if old.kit != state.kit or old.team != state.team:
+		pawn.get_node("VisualRoot/Avatar").configure(state.kit, _cast_team(state.team))
+
+
+func _cast_team(team: int) -> int:
+	# D names its sides Blue, Orange; C2's palette is ordered Orange, Blue.
+	return 1 - team if team >= 0 else team
+
+
 func _encode_events() -> Array:
 	var batch := []
 	for event in _events:
-		batch.append([event.event_id, event.host_tick, event.kind, event.source, event.target, event.position, event.value])
+		batch.append(_encode_event(event))
 	return batch
+
+
+func _encode_event(event: GameEvent) -> Array:
+	return [event.event_id, event.host_tick, event.kind, event.source, event.target, event.position, event.value]
+
+
+func _decode_event(data: Array) -> GameEvent:
+	var event := GameEvent.new()
+	event.event_id = data[0]
+	event.host_tick = data[1]
+	event.kind = data[2]
+	event.source = data[3]
+	event.target = data[4]
+	event.position = data[5]
+	event.value = data[6]
+	return event
 
 
 func _present_event(event: GameEvent) -> void:
 	var slot := event.target if event.kind == &"hit" or event.kind == &"ko" else event.source
 	var pawn := pawn_for_slot(slot)
-	if pawn:
-		pawn.get_node("VisualRoot/Avatar").play_event(event)
+	if not pawn:
+		return
+	var avatar := pawn.get_node("VisualRoot/Avatar")
+	if event.kind != &"skill":
+		avatar.play_event(event)
+	elif event.value.kit == &"meshari":
+		if event.value.phase == &"windup":
+			var tell := GameEvent.new()
+			tell.kind = &"charge_tell"
+			tell.source = event.source
+			tell.position = event.position
+			avatar.play_event(tell)
+			var cue := avatar.get_node_or_null("Cues/charge_tell") as Node3D
+			var direction: Vector3 = event.value.direction
+			if cue and not direction.is_zero_approx():
+				cue.global_basis = Basis.looking_at(direction)
+		elif event.value.phase == &"end":
+			var cue := avatar.get_node_or_null("Cues/charge_tell")
+			if cue:
+				cue.queue_free()
 
 
 func pawn_for_slot(slot: int) -> PawnController:
@@ -464,7 +783,11 @@ func pawn_for_slot(slot: int) -> PawnController:
 func _update_alive(pawn: PawnController) -> void:
 	var alive := pawn.read_state().hp > 0.0
 	pawn.collision_layer = GameContract.PAWN_LAYER if alive else 0
-	pawn.get_node("VisualRoot/Avatar/Mannequin").visible = alive
+	for part: Node in pawn.get_node("VisualRoot/Avatar").get_children():
+		if part is Node3D and part.name != &"Cues":
+			part.visible = alive
+	if not alive and pawn == local_pawn and _scan.get_child_count() > 0:
+		_clear_scan()
 
 
 func request_rematch() -> void:
@@ -482,35 +805,68 @@ func submit_rematch(id: int, round_id: int) -> void:
 		_rematch_pending = true
 
 
-func _start_round() -> void:
-	if _remote_id == 0 or not _rules.start_match():
-		return
-	_round += 1
-	_pending_local_actions = 0
-	_pending_remote_actions = 0
-	_respawn(0)
-	_respawn(1)
+func _start_set() -> void:
+	if _rules.phase == Phase.LOBBY:
+		if not _rules.configure(_lobby.model.mode, _lobby.model.teams(), _lobby.model.rotate_extra()):
+			return
+	_rules.start_match()
 	_refresh_match_view()
+	view_changed.emit()
 
 
-func _respawn(slot: int) -> void:
-	var pawn := pawn_for_slot(slot)
-	if not pawn:
-		return
-	_combat.unregister_pawn(slot)
-	var state := _spawn_state(slot)
-	state.yaw = pawn.rotation.y
-	pawn.apply_state(state)
-	_combat.register_pawn(pawn)
-	_update_alive(pawn)
+func _reset_round() -> void:
+	_round += 1
+	_clear_scan()
+	_pending_local_actions = 0
+	for id in _lobby.slots:
+		if _inputs.has(id):
+			_inputs[id].pending = 0
+		_reset_pawn(id)
 	_needs_commit = true
 
 
+func _respawn(slot: int) -> void:
+	for id in _lobby.slots:
+		if _lobby.slots[id] == slot:
+			_reset_pawn(id, true)
+			_needs_commit = true
+			return
+
+
+func _reset_pawn(id: int, respawning: bool = false) -> void:
+	var pawn := pawns[id]
+	var state := _spawn_state(id)
+	if respawning:
+		state.yaw = pawn.rotation.y
+		state.cooldowns[&"skill"] = pawn.read_state().cooldowns.get(&"skill", 0.0)
+	elif id == SERVER:
+		_local_input.yaw = state.yaw
+	else:
+		_inputs[id].frame.yaw = state.yaw
+		_inputs[id].frame.move = Vector2.ZERO
+	_combat.unregister_pawn(state.slot)
+	_apply_pawn_state(pawn, state)
+	_combat.register_pawn(pawn)
+	_update_alive(pawn)
+
+
 func _refresh_match_view() -> void:
+	var lobby := _lobby.model.view()
+	var repick := _rules.phase == Phase.ROUND_END and _rules.set_winners.is_empty()
+	if repick:
+		var next_teams := _rules.teams_for_round(_rules.round_number + 1)
+		for slot in next_teams:
+			lobby.players[slot].team = next_teams[slot]
 	match_view = {
 		"phase": _rules.phase, "seconds": _rules.seconds_left, "round": _round,
+		"number": _rules.round_number, "repick": repick, "sudden_death": _rules.sudden_death,
 		"scores": _rules.scores.duplicate(), "respawn": _rules.respawn_left.duplicate(),
-		"winner": _rules.winner, "limit": _rules.SCORE_LIMIT,
+		"winner": _rules.winner, "limit": _rules.score_limit(), "mode": _lobby.model.mode,
+		"lobby": lobby, "can_start": _rules.phase == Phase.LOBBY and _lobby.can_start(),
+		"practice": _rules.phase == Phase.LIVE and _rules.is_practice(),
+		"set_winners": _rules.set_winners.duplicate(), "history": _rules.round_history.duplicate(true),
+		"team_wins": _rules.team_wins.duplicate(), "kos": _rules.total_kos.duplicate(),
+		"deaths": _rules.total_deaths.duplicate(),
 	}
 
 

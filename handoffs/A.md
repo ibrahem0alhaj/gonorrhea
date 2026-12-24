@@ -1,9 +1,9 @@
 # A · Online play & integration
-- Task — A1 implementation complete and verified locally; Ibrahim deferred the two-home check.
-- Branch — codex/a1-peers, existing PR #5; merged main through d78a7de (B1/C1/D1).
-- Changes — host-only combat and D1 round rules, replicated C1 cues/animations, HUD, HP/ammo, scores, respawns and rematch.
-- Checks — two Forward+ Godot 4.8 instances ran `duel_smoke.gd` as host/client; both passed shots, shove, reload, cue, KO/respawn, score and rematch checks.
-- Regression — two-process `peer_smoke.gd` passed with matching positions; integrated foundation smoke passed.
-- Trial — use the same PR head on two Windows PCs; open game/project.godot, F5, Host on UDP 7000 and Join the host's public IPv4.
-- Deferred check — WAN connection, duel and rematch remain unverified. Existing local evidence is unchanged.
-- Next — review PR #5. Run the internet trial when a second network is available, record both views, and fix any issues it reveals.
+- Task — A2 complete; final production integration on codex/a2-lobby, merged main through a2b9fea.
+- Changes — D2 lobby, team/rotation controls, Receipts/Left on Read scoring, repicks, spawn banks, scoreboard and rematch.
+- Skills — B2 numbered host actions, caster-only Ibrahim markers, Meshari windup on all views and one contact; C2 props and Blue/Orange tints match D2.
+- Check — Godot 4.8 integrated lobby_smoke on UDP 17123 passed with host plus two ENet clients, both modes, ready/pick ownership, cooldown retention/reset and three-round FFA/rematch.
+- Evidence — scripted positioning and shortened clocks; ten slots simulated. Two-process peer/duel regressions and foundation smoke passed.
+- C follow-up — C2 visual work is merged and verified in A2, but tasks/C.md still shows C2 unchecked. Ibrahim moved bilingual voices to C5; let C reconcile its checklist.
+- Deferred — A1 two-home test and human play feel remain unverified. Bilingual voices are expected silent pending C5.
+- Next — review PR #12. For a human check, host with two joiners, pick Ibrahim/Meshari, ready and confirm uneven teams; check scan, charge, score/respawn and rematch in both modes.

@@ -4,6 +4,10 @@ var failures: int = 0
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	var keys: Dictionary[StringName, Key] = {
 		&"move_left": KEY_A, &"move_right": KEY_D,
 		&"move_forward": KEY_W, &"move_back": KEY_S,
@@ -24,6 +28,7 @@ func _initialize() -> void:
 	check(ProjectSettings.get_setting("rendering/renderer/rendering_method") == "forward_plus", "Forward+ disabled")
 	check(ProjectSettings.get_setting("application/run/main_scene") == "res://core/main.tscn", "Wrong main scene")
 	var shell := preload("res://core/main.tscn").instantiate()
+	root.add_child(shell)
 	var floor_body := shell.get_node("FoodCourt/Geometry/Floor") as StaticBody3D
 	check(floor_body.collision_layer == GameContract.WORLD_LAYER, "Floor collision layer")
 	var shape := floor_body.get_node("Collider") as CollisionShape3D
