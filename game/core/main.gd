@@ -1,6 +1,7 @@
 extends Node3D
 
-const LobbyPanel := preload("res://core/lobby_panel.gd")
+const Phase = PeerSession.Phase
+const TEAM_NAMES := ["Blue", "Orange"]
 
 const ACTION_BINDINGS := {
 	&"jump": InputFrame.Action.JUMP,
@@ -20,22 +21,23 @@ const ACTION_BINDINGS := {
 
 var _yaw := 0.0
 var _pitch := 0.0
-var _lobby_panel: LobbyPanel
+var _score_signature: Array = []
+var _last_picks: Dictionary = {}
+var _repick := false
 var _return_button: Button
 var _shown_phase := PeerSession.Phase.LOBBY
 
 
 func _ready() -> void:
-	_lobby_panel = LobbyPanel.new()
-	_lobby_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_lobby_panel.position = Vector2(16, 45)
-	$HUD.add_child(_lobby_panel)
-	_lobby_panel.hide()
-	_lobby_panel.kit_selected.connect(session.set_lobby_kit)
-	_lobby_panel.ready_selected.connect(session.set_lobby_ready)
-	_lobby_panel.mode_selected.connect(session.set_lobby_mode)
-	_lobby_panel.start_requested.connect(session.request_start)
-	_lobby_panel.leave_requested.connect(session.leave)
+	var lobby = shell.party_lobby
+	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
+	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
+	lobby.mode_requested.connect(session.set_lobby_mode)
+	lobby.uneven_requested.connect(session.set_lobby_uneven)
+	lobby.rotation_requested.connect(func(_slot: int, consent: bool): session.set_lobby_rotation(consent))
+	lobby.swap_requested.connect(func(_slot: int, other: int): session.swap_lobby_team(other))
+	lobby.start_requested.connect(session.request_start)
+	lobby.leave_requested.connect(session.leave)
 	_return_button = Button.new()
 	_return_button.text = "Back to lobby"
 	_return_button.position = Vector2(16, 45)
@@ -54,70 +56,111 @@ func _ready() -> void:
 func _render() -> void:
 	_return_button.hide()
 	if not session.local_pawn:
-		_lobby_panel.hide()
-		shell.show()
 		shell.show_connect()
-		_shown_phase = PeerSession.Phase.LOBBY
+		_shown_phase = Phase.LOBBY
+		_repick = false
+		_score_signature.clear()
 		return
 	var view := session.match_view
-	var phase: int = view.get("phase", PeerSession.Phase.LOBBY)
-	if phase == PeerSession.Phase.LOBBY:
-		if not _lobby_panel.visible:
+	var phase: int = view.get("phase", Phase.LOBBY)
+	var local := session.local_pawn.read_state()
+	if phase == Phase.LOBBY:
+		if not shell.party_lobby.visible:
 			_capture_mouse(false)
 		overview.make_current()
-		shell.hide()
-		_lobby_panel.show()
-		_lobby_panel.render(view, multiplayer.get_unique_id(), session.is_host())
+		shell.render_party_lobby(view.lobby, local.slot, session.is_host())
 		_shown_phase = phase
+		_repick = false
+		_score_signature.clear()
 		return
-
-	_lobby_panel.hide()
-	shell.show()
-	var ffa: bool = view.mode == &"left_on_read"
-	var headline := ""
-	match phase:
-		PeerSession.Phase.COUNTDOWN:
-			headline = "Round starts in %d" % ceili(view.seconds)
-		PeerSession.Phase.LIVE:
-			headline = "Solo practice" if view.practice else "%ds left | First to %d" % [ceili(view.seconds), view.limit]
-		PeerSession.Phase.ROUND_END, PeerSession.Phase.SET_END:
-			var label := "Player" if ffa or view.members.size() == 2 else "Team"
-			headline = "Draw" if view.winner < 0 else "%s %d wins" % [label, view.winner + 1]
-	var ended := phase == PeerSession.Phase.SET_END
-	if ended and _shown_phase != phase:
-		_capture_mouse(false)
-	elif _shown_phase in [PeerSession.Phase.LOBBY, PeerSession.Phase.SET_END]:
-		session.local_pawn.camera.make_current()
-		_yaw = session.local_pawn.rotation.y
-		_pitch = 0.0
-		_capture_mouse(true)
+	if phase != _shown_phase:
+		if phase in [Phase.LOBBY, Phase.ROUND_END, Phase.SET_END]:
+			_capture_mouse(false)
+		elif _shown_phase != Phase.COUNTDOWN:
+			session.local_pawn.camera.make_current()
+			_yaw = session.local_pawn.rotation.y
+			_pitch = 0.0
+			_capture_mouse(true)
 	_shown_phase = phase
+	var ffa: bool = view.mode == &"left_on_read"
+	if view.repick:
+		var title := "%s · Repick · Next round in %ds" % [_winner_label(view.winner, ffa), ceili(view.seconds)]
+		if not _repick or _last_picks != view.lobby.players:
+			shell.render_party_lobby(view.lobby, local.slot, session.is_host(), title)
+			_last_picks = view.lobby.players
+		else:
+			shell.party_lobby.set_title(title)
+		_repick = true
+	else:
+		_repick = false
+		_render_match(view, local, ffa)
+	_render_scoreboard(view, phase)
 
-	var local := session.local_pawn.read_state()
-	var scores: Array = view.scores
+
+func _render_match(view: Dictionary, local: PawnState, ffa: bool) -> void:
+	var headline := ""
+	match view.phase:
+		Phase.COUNTDOWN:
+			headline = "Round %d starts in %d" % [view.number, ceili(view.seconds)]
+		Phase.LIVE:
+			headline = "Solo practice" if view.practice else "Round %d · %ds left · First to %d" % [
+				view.number, ceili(view.seconds), view.limit,
+			]
+			if view.sudden_death:
+				headline = "Sudden death · %ds left" % ceili(view.seconds)
+		Phase.ROUND_END:
+			headline = _winner_label(view.winner, ffa)
+		Phase.SET_END:
+			headline = _winner_label(view.set_winners[0] if view.set_winners.size() == 1 else -1, ffa)
+	var slots: Array = view.lobby.players.keys()
+	slots.sort()
 	var labels := PackedStringArray()
 	var standings := PackedStringArray()
-	var ordered: Array = view.members.values()
-	ordered.sort_custom(func(a: Dictionary, b: Dictionary): return a.slot < b.slot)
-	for member: Dictionary in ordered:
-		labels.append(_player_label(member.slot, view))
+	var scores: Array = view.scores
+	for slot: int in slots:
+		labels.append(_player_label(slot, view))
 		if ffa:
-			standings.append("P%d %d" % [member.slot + 1, scores[member.slot]])
-	var score_text := "P1 %d  —  %d P2" % [scores[0], scores[1]]
-	if ffa:
-		score_text = "   ".join(standings)
-	elif ordered.size() > 2:
-		score_text = "Team 1 %d  —  %d Team 2" % [scores[0], scores[1]]
-	if view.practice:
-		score_text = ""
+			standings.append("P%d %d" % [slot + 1, scores[slot]])
+	var score_text := ""
+	if not view.practice:
+		score_text = "   ".join(standings) if ffa else "Blue %d  —  %d Orange" % [scores[0], scores[1]]
 	var rows := PackedStringArray()
 	for offset in range(0, labels.size(), 3):
 		rows.append("  |  ".join(labels.slice(offset, offset + 3)))
-	rows.append("You are Player %d  ·  Ammo %d%s" % [local.slot + 1, local.ammo,
+	rows.append("You are Player %d · Ammo %d%s" % [local.slot + 1, local.ammo,
 		" (reloading)" if local.cooldowns.get(&"reload", 0.0) > 0.0 else ""])
-	var players := "\n".join(rows)
-	_return_button.visible = view.practice and not reticle.visible
-	shell.render_match(headline, score_text, players, ended)
+	var skill := float(local.cooldowns.get(&"skill", 0.0))
+	if local.kit in [&"ibrahim", &"meshari"]:
+		rows.append("Skill ready" if skill <= 0.0 else "Skill %.1fs" % skill)
+	_return_button.visible = session.is_host() and (view.practice or view.phase == Phase.SET_END) and not reticle.visible
+	shell.render_match(headline, score_text, "\n".join(rows), view.phase == Phase.SET_END)
+
+
+func _winner_label(winner: int, ffa: bool) -> String:
+	if winner < 0:
+		return "Draw"
+	return ("Player %d wins" % (winner + 1)) if ffa else ("%s wins" % TEAM_NAMES[winner])
+
+
+func _render_scoreboard(view: Dictionary, phase: int) -> void:
+	var scoreboard: Control = shell.party_scoreboard
+	scoreboard.visible = not view.practice and (phase in [Phase.ROUND_END, Phase.SET_END]
+		or Input.is_action_pressed(&"scoreboard"))
+	if not scoreboard.visible:
+		return
+	var signature := [view.round, view.kos, view.deaths, view.history.size(), view.team_wins]
+	if signature == _score_signature:
+		return
+	_score_signature = signature
+	var history: Array[Dictionary] = []
+	var kos: Array[int] = []
+	var deaths: Array[int] = []
+	var wins: Array[int] = []
+	history.assign(view.history)
+	kos.assign(view.kos)
+	deaths.assign(view.deaths)
+	wins.assign(view.team_wins)
+	scoreboard.render(history, view.lobby.players, kos, deaths, view.mode, wins)
 
 
 func _player_label(slot: int, view: Dictionary) -> String:

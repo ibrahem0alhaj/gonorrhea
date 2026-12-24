@@ -1,10 +1,9 @@
 # A · Online play & integration
-- Task — A2 lobby and admission implemented; production B2/C2/D2 integration pending.
-- Branch — codex/a2-lobby, based on origin/main fbde704.
-- Changes — host-owned 1–10 slots, unique picks, ready/start, solo practice, Receipts team splits and Left on Read FFA.
-- Network — per-peer input ownership, build/wire admission and compact motion frames; roster and match events stay reliable.
-- Check — Godot 4.8 lobby_smoke on UDP 17120 passed with two joining clients, a simulated full room, rejection, skill/cue fixtures and slot reuse.
-- Regression — foundation smoke and two-process peer/duel smokes on UDP 17121/17122 passed; movement positions matched.
-- Integration — connect B2 to skill_requested/route_skill_event, verify C2 configure/cues, and replace A's temporary lobby and party-rules adapter with D2.
-- Pending — B2/C2/D2 merges and a small party with both scoring modes; A2 unchecked. A1 two-home check is still deferred.
-- Next — update this PR after dependencies merge and repeat the focused party check.
+- Task — A2 complete; final production integration on codex/a2-lobby, merged main through a2b9fea.
+- Changes — D2 lobby, team/rotation controls, Receipts/Left on Read scoring, repicks, spawn banks, scoreboard and rematch.
+- Skills — B2 numbered host actions, caster-only Ibrahim markers, Meshari windup on all views and one contact; C2 props and Blue/Orange tints match D2.
+- Check — Godot 4.8 integrated lobby_smoke on UDP 17123 passed with host plus two ENet clients, both modes, ready/pick ownership, cooldown retention/reset and three-round FFA/rematch.
+- Evidence — scripted positioning and shortened clocks; ten slots simulated. Two-process peer/duel regressions and foundation smoke passed.
+- C follow-up — C2 visual work is merged and verified in A2, but tasks/C.md still shows C2 unchecked. Ibrahim moved bilingual voices to C5; let C reconcile its checklist.
+- Deferred — A1 two-home test and human play feel remain unverified. Bilingual voices are expected silent pending C5.
+- Next — review PR #12. For a human check, host with two joiners, pick Ibrahim/Meshari, ready and confirm uneven teams; check scan, charge, score/respawn and rematch in both modes.

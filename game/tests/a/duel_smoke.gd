@@ -29,7 +29,7 @@ func _run() -> void:
 	var error := session.host(PORT) if host_side else session.join("127.0.0.1", PORT)
 	check(error == OK, "ENet launch")
 	for tick in range(240):
-		if session.match_view.get("members", {}).size() == 2:
+		if session.match_view.get("lobby", {}).get("players", {}).size() == 2:
 			break
 		await physics_frame
 	session.set_lobby_ready(true)
@@ -66,17 +66,20 @@ func host_duel() -> void:
 	await until(func(): return hp(0) == 100.0, "Host respawned eliminated player")
 	await create_timer(0.3).timeout
 	place(0, RANGE_TARGET)
-	await until(func(): return phase() == PHASE.SET_END, "Host finished set", 600)
-	check(score(1) == 2 and session.match_view.winner == 1, "Host recorded result")
-	await until(func(): return session.match_view.get("round") == 2, "Client rematch restarted host round")
-	check(score(0) == 0 and score(1) == 0 and hp(0) == 100.0 and hp(1) == 100.0, "Host reset score and health")
-	await until(func(): return phase() == PHASE.LIVE, "Rematch entered live play")
+	await until(func(): return score(1) == 2, "Host recorded the second KO", 600)
+	session._rules.seconds_left = 0.001
+	await until(func(): return session.match_view.repick, "Host entered D2 repick")
+	await until(func(): return session.match_view.lobby.players[1].kit == &"meshari", "Client repick reaches host")
+	session._rules.seconds_left = 0.001
+	await until(func(): return session.match_view.number == 2, "Host entered the next round")
+	check(score(0) == 0 and score(1) == 0 and hp(0) == 100.0 and hp(1) == 100.0, "Host reset round score and health")
+	await until(func(): return phase() == PHASE.LIVE, "Next round entered live play")
 	place(0, RANGE_START)
 	place(1, RANGE_TARGET)
 	session.set_local_input(Vector2.ZERO, 0, 0)
 	await create_timer(0.35).timeout
 	session.set_local_input(Vector2.ZERO, 0, 0, FIRE)
-	await until(func(): return hp(1) == 80.0, "Host shot resolved in rematch")
+	await until(func(): return hp(1) == 80.0, "Host shot resolved in the next round")
 	await until(func(): return session.pawns.size() == 1, "Host returned to waiting after client left")
 
 
@@ -92,21 +95,20 @@ func client_duel() -> void:
 	await create_timer(0.32).timeout
 	await fire(4)
 	await until(func(): return score(1) == 1 and hp(0) == 0.0, "Client received KO and score")
-	check(shell.get_node("%Score").text == "P1 0  —  1 P2", "D1 HUD displays authoritative score")
+	check(shell.get_node("%Score").text == "Blue 0  —  1 Orange", "D1 HUD displays authoritative score")
 	check("respawns" in shell.get_node("%Players").text, "D1 HUD displays respawn countdown")
 	session.set_local_input(Vector2.ZERO, 0, 0, RELOAD, true)
 	await until(func(): return pawn(1).read_state().ammo == 18, "Client received completed reload")
 	await until(func(): return hp(0) == 100.0, "Client received respawn")
 	await until(func(): return pawn(0).global_position.distance_to(RANGE_TARGET) < 0.1, "Client received second fire fixture")
 	await fire(5)
-	await until(func(): return phase() == PHASE.SET_END, "Client received set result")
-	check(score(1) == 2 and "Player 2 wins" in shell.get_node("%Status").text, "D1 HUD displays winner")
-	check(shell.get_node("%Rematch").visible, "D1 HUD offers rematch")
-	shell.get_node("%Rematch").pressed.emit()
-	await until(func(): return session.match_view.get("round") == 2, "Client received rematch")
+	await until(func(): return session.match_view.repick, "Client received round result")
+	check(score(1) == 2 and shell.party_scoreboard.visible, "D2 scoreboard displays the result")
+	session.set_lobby_kit(&"meshari")
+	await until(func(): return session.match_view.number == 2, "Client received the next round")
 	check(score(1) == 0 and hp(0) == 100.0 and hp(1) == 100.0, "Client received fresh round and score")
-	check(pawn(1).read_state().ammo == 18, "Rematch resets ammo")
-	await until(func(): return hp(1) == 80.0, "Client received host shot in rematch", 360)
+	check(pawn(1).read_state().ammo == 18, "New round resets ammo")
+	await until(func(): return hp(1) == 80.0, "Client received host shot in the next round", 360)
 	# Let the last replicated impact sound finish before tearing down the audio server.
 	await create_timer(0.4).timeout
 

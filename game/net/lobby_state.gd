@@ -1,97 +1,47 @@
 extends RefCounted
-## Host-owned admission and lobby preferences. Keys are ENet peer IDs.
+## Maps transport peers to D2's stable player slots.
 
-const RECEIPTS := &"receipts"
-const FFA := &"left_on_read"
+const Model := preload("res://modes/party_lobby.gd")
+const RECEIPTS := Model.RECEIPTS
+const FFA := Model.LEFT_ON_READ
 const HOST := 1
 
-var members: Dictionary[int, Dictionary] = {}
-var mode: StringName = RECEIPTS
+var slots: Dictionary[int, int] = {}
+var model := Model.new()
 
 
 func admit(peer_id: int) -> bool:
-	if peer_id <= 0 or members.has(peer_id) or members.size() >= GameContract.MAX_PLAYERS:
+	if peer_id <= 0 or slots.has(peer_id) or slots.size() >= GameContract.MAX_PLAYERS:
 		return false
 	var slot := 0
-	while _slot_taken(slot):
+	while model.players.has(slot):
 		slot += 1
-	for kit: StringName in GameContract.KIT_IDS:
-		if kit_available(peer_id, kit):
-			members[peer_id] = {"slot": slot, "kit": kit, "ready": false, "team": 0, "spawn": 1}
-			_reset_ready()
-			_assign_teams()
-			return true
-	return false
+	if not model.add_player(slot, "Player %d" % (slot + 1)):
+		return false
+	slots[peer_id] = slot
+	for kit in GameContract.KIT_IDS:
+		if model.pick(slot, kit):
+			break
+	return true
 
 
 func drop(peer_id: int) -> void:
-	if members.erase(peer_id):
-		_reset_ready()
-		_assign_teams()
+	if slots.has(peer_id):
+		model.remove_player(slots[peer_id])
+		slots.erase(peer_id)
 
 
 func set_kit(peer_id: int, kit: StringName) -> bool:
-	if not members.has(peer_id) or not kit_available(peer_id, kit):
-		return false
-	var member := members[peer_id]
-	if member.kit == kit:
-		return false
-	member.kit = kit
-	member.ready = false
-	return true
+	return model.pick(slots.get(peer_id, -1), kit)
 
 
 func set_ready(peer_id: int, ready: bool) -> bool:
-	if not members.has(peer_id) or members[peer_id].ready == ready:
-		return false
-	members[peer_id].ready = ready
-	return true
+	return model.set_ready(slots.get(peer_id, -1), ready)
 
 
 func set_mode(peer_id: int, value: StringName) -> bool:
-	if peer_id != HOST or not members.has(peer_id) or value == mode or value not in [RECEIPTS, FFA]:
-		return false
-	mode = value
-	_reset_ready()
-	_assign_teams()
-	return true
+	return peer_id == HOST and slots.has(HOST) and model.set_mode(value)
 
 
 func can_start() -> bool:
-	if not members.has(HOST):
-		return false
-	if members.size() == 1:
-		return true
-	for member: Dictionary in members.values():
-		if not member.ready:
-			return false
-	return true
-
-
-func kit_available(peer_id: int, kit: StringName) -> bool:
-	if kit not in GameContract.KIT_IDS:
-		return false
-	for other: int in members:
-		if other != peer_id and members[other].kit == kit:
-			return false
-	return true
-
-
-func _slot_taken(slot: int) -> bool:
-	for member: Dictionary in members.values():
-		if member.slot == slot:
-			return true
-	return false
-
-
-func _reset_ready() -> void:
-	for member: Dictionary in members.values():
-		member.ready = false
-
-
-func _assign_teams() -> void:
-	var ordered := members.values()
-	ordered.sort_custom(func(a: Dictionary, b: Dictionary): return a.slot < b.slot)
-	for i in ordered.size():
-		ordered[i].team = GameContract.TEAM_FFA if mode == FFA else i % 2
-		ordered[i].spawn = i + 1 if mode == FFA else i / 2 + 1
+	return slots.has(HOST) and model.can_start()

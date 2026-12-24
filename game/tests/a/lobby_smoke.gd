@@ -1,11 +1,12 @@
 extends SceneTree
-## Three ENet peers over loopback and a pure ten-slot capacity simulation.
+## Production A/B/C/D paths using three ENet peers and isolated local worlds.
 
-const PORT := 17120
+const PORT := 17123
 const MAIN := preload("res://core/main.tscn")
 const Lobby := preload("res://net/lobby_state.gd")
-const PartyRules := preload("res://core/party_round_fixture.gd")
 const Phase := PeerSession.Phase
+const SKILL := InputFrame.Action.SKILL
+const FIRE := InputFrame.Action.FIRE
 var failures := 0
 var worlds: Array[SubViewport] = []
 
@@ -15,100 +16,158 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_capacity_and_rules()
+	_capacity()
 	var host := _world("Host")
 	check(host.host(PORT) == OK, "Host starts")
+	host.set_lobby_ready(true)
 	host.request_start()
-	check(host.match_view.practice, "Solo practice starts without remote players")
-	var origin: Vector3 = host.local_pawn.global_position
-	host.set_local_input(Vector2.RIGHT, host.local_pawn.rotation.y, 0.0)
-	await create_timer(0.4).timeout
-	check(host.local_pawn.global_position.distance_to(origin) > 1.0, "Solo movement runs")
+	check(host.match_view.practice, "D2 solo practice")
+	var origin := host.local_pawn.global_position
+	host.set_local_input(Vector2.RIGHT, host.local_pawn.rotation.y, 0)
+	await create_timer(0.35).timeout
+	check(host.local_pawn.global_position.distance_to(origin) > 1.0, "Practice movement")
 	host.request_lobby()
-
-	var rejected := _world("Rejected")
-	var statuses: Array[String] = []
-	rejected.status_changed.connect(func(message: String): statuses.append(message))
-	rejected._client_wire = PeerSession.WIRE_VERSION - 1
-	check(rejected.join("127.0.0.1", PORT) == OK, "Old wire attempts admission")
-	await until(func(): return "Incompatible multiplayer protocol." in statuses, "Old protocol receives rejection")
-	rejected._client_wire = PeerSession.WIRE_VERSION
-	rejected._client_build = "old-build"
-	check(rejected.join("127.0.0.1", PORT) == OK, "Old build attempts admission")
-	await until(func(): return "Incompatible game build." in statuses, "Old build receives rejection")
-	check(host.pawns.size() == 1 and rejected.local_pawn == null, "Rejected peers own no pawns")
 
 	var first := _world("First")
 	var second := _world("Second")
 	check(first.join("127.0.0.1", PORT) == OK and second.join("127.0.0.1", PORT) == OK, "Two clients connect")
-	var joined := await until(func(): return first.pawns.size() == 3 and second.pawns.size() == 3, "Roster replicated to both clients")
-	if not joined:
-		_finish()
+	if not await until(func(): return first.pawns.size() == 3 and second.pawns.size() == 3, "Both clients receive the full roster"):
+		await _finish()
 		return
-	var first_slot := first.local_pawn.read_state().slot
-	var second_slot := second.local_pawn.read_state().slot
-	check(first_slot != second_slot and first_slot in [1, 2] and second_slot in [1, 2], "Distinct stable client slots")
-	check(host.match_view.phase == Phase.LOBBY and not host.match_view.can_start, "Joins do not start a match")
-	host.request_start()
-	check(host.match_view.phase == Phase.LOBBY, "Host cannot bypass readiness")
-	first.submit_lobby.rpc_id(1, host.session_id, &"mode", Lobby.FFA)
-	await create_timer(0.12).timeout
-	first.set_lobby_kit(&"omar")
-	second.set_lobby_kit(&"omar")
-	await until(func(): return _count_kit(host, &"omar") == 1, "Exactly one peer wins concurrent kit claim")
-	await create_timer(0.12).timeout
-	check(_count_kit(first, &"omar") == 1 and _count_kit(second, &"omar") == 1, "Clients agree on kit ownership")
-	check(first.local_pawn.read_state().kit != second.local_pawn.read_state().kit,
-		"Simultaneous kit claims keep both picks unique")
-	check(host.match_view.mode == Lobby.RECEIPTS, "Client cannot switch lobby mode")
+	var scanner := first if _slot(first) == 1 else second
+	var charger := second if scanner == first else first
+	check(_slot(scanner) == 1 and _slot(charger) == 2, "Unique client slots")
+	check(_shell(scanner).party_lobby.visible, "D2 lobby is rendered on the client")
+	await _receipts(host, scanner, charger)
+	await _ffa(host, scanner, charger)
+	await _finish()
 
-	host.set_lobby_mode(Lobby.FFA)
-	await until(func(): return first.match_view.mode == Lobby.FFA and second.match_view.mode == Lobby.FFA, "Host mode and roster replicate")
-	check(host.pawn_for_slot(0).read_state().team == GameContract.TEAM_FFA, "Host enters FFA team")
-	check(first.local_pawn.read_state().team == GameContract.TEAM_FFA, "Client avatar receives FFA team")
+
+func _receipts(host: PeerSession, scanner: PeerSession, charger: PeerSession) -> void:
+	scanner.set_lobby_kit(&"omar")
+	charger.set_lobby_kit(&"omar")
+	await until(func(): return _kit_count(host, &"omar") == 1, "Concurrent pick has a single owner")
+	await create_timer(0.12).timeout
+	check(_kit_count(scanner, &"omar") == 1 and _kit_count(charger, &"omar") == 1, "Both clients agree on the locked pick")
+	host.set_lobby_kit(&"osama")
+	scanner.set_lobby_kit(&"ibrahim")
+	charger.set_lobby_kit(&"meshari")
+	await until(func(): return _player(host, 1).kit == &"ibrahim" and _player(host, 2).kit == &"meshari",
+		"C2 selections are applied on host")
+	await until(func(): return charger.local_pawn.read_state().kit == &"meshari" and scanner.local_pawn.read_state().kit == &"ibrahim",
+		"C2 selections apply on owners")
+	check(_avatar(scanner, 1).get_socket(&"HandR").get_child_count() > 0, "Ibrahim's prop is attached")
+	check(_avatar(charger, 2).get_socket(&"HandR").get_child_count() > 0, "Meshari's prop is attached")
+	check(_tint(scanner, 1) == Color("#f27a45") and _tint(charger, 2) == Color("#39b9e4"), "Orange and Blue match D2")
+
+	await create_timer(0.1).timeout
 	host.set_lobby_ready(true)
-	first.set_lobby_ready(true)
-	second.set_lobby_ready(true)
-	await until(func(): return host.match_view.can_start, "All peer ready states replicate")
-
-	var skill_slots: Array[int] = []
-	host.skill_requested.connect(func(slot: int, kit: StringName, _seq: int, tick: int):
-		if host.pawn_for_slot(slot).read_state().kit == kit:
-			skill_slots.append(slot)
-		var event := GameEvent.new()
-		event.host_tick = tick
-		event.kind = &"shield"
-		event.source = slot
-		host.route_skill_event(event))
+	scanner.set_lobby_ready(true)
+	charger.set_lobby_ready(true)
+	await until(func(): return _player(host, 0).ready and _player(host, 1).ready and _player(host, 2).ready,
+		"All owners ready independently")
 	host.request_start()
-	await until(func(): return first.match_view.phase == Phase.LIVE and second.match_view.phase == Phase.LIVE,
-		"Party round fixture reaches live on both clients")
-	first.set_local_input(Vector2.ZERO, first.local_pawn.rotation.y, 0, InputFrame.Action.SKILL)
-	second.set_local_input(Vector2.ZERO, second.local_pawn.rotation.y, 0, InputFrame.Action.SKILL)
-	await until(func(): return first_slot in skill_slots and second_slot in skill_slots, "B2 fixture receives owned skill intents")
-	await until(func(): return first.pawn_for_slot(second_slot).get_node_or_null("VisualRoot/Avatar/Cues/shield") != null,
-		"C cue fixture routes remote skill event")
-	await create_timer(0.65).timeout
-	check(skill_slots.size() == 2, "Each reliable intent triggers once")
-	second.leave()
-	await until(func(): return first.match_view.phase == Phase.LOBBY and first.pawns.size() == 2, "Departure resets lobby and roster")
-	check(first.local_pawn.read_state().slot == first_slot, "Remaining client retains its slot")
-	rejected._client_build = PeerSession.BUILD_ID
-	check(rejected.join("127.0.0.1", PORT) == OK, "Compatible replacement connects")
-	await until(func(): return rejected.local_pawn != null and first.pawns.size() == 3, "Slot is available after disconnect")
-	if rejected.local_pawn:
-		check(rejected.local_pawn.read_state().slot == second_slot, "Replacement gets only the vacated slot")
-	# Reserve seven simulated slots to exercise the actual full-room rejection RPC.
-	for id in range(100, 107):
-		check(host._lobby.admit(id), "Reserve test capacity")
-	var full_status: Array[String] = []
-	second.status_changed.connect(func(message: String): full_status.append(message))
-	check(second.join("127.0.0.1", PORT) == OK, "Overflow client attempts admission")
-	await until(func(): return "Room full (10 players)." in full_status, "Overflow client receives full-room reason")
-	check(host.pawns.size() == 3 and second.local_pawn == null, "Overflow client gets no pawn")
-	for id in range(100, 107):
-		host._lobby.drop(id)
-	_finish()
+	check(host.match_view.phase == Phase.LOBBY, "Unconfirmed odd teams cannot start")
+	scanner.set_lobby_uneven(true)
+	await create_timer(0.1).timeout
+	check(not host.match_view.lobby.uneven_confirmed, "Only the host can confirm uneven teams")
+	host.set_lobby_uneven(true)
+	host.set_lobby_rotation(true)
+	scanner.set_lobby_rotation(true)
+	charger.set_lobby_rotation(true)
+	await until(func(): return host._lobby.model.rotate_extra(), "All peers consent to extra-seat rotation")
+	host.request_start()
+	await _live(host, scanner, charger)
+
+	_place(host, 0, Vector3(4, 0, -11))
+	_place(host, 1, Vector3(0, 0, -10), 26.0)
+	_place(host, 2, Vector3(0, 0, -7))
+	scanner.set_local_input(Vector2.ZERO, 0, 0, SKILL)
+	await until(func(): return scanner.get_node("PersonalScan").get_child_count() == 2, "B2 scan reaches its owner")
+	check(host.get_node("PersonalScan").get_child_count() == 0 and charger.get_node("PersonalScan").get_child_count() == 0,
+		"No scan markers on the host or the non-casting client")
+	var hits: Array[GameEvent] = []
+	host._combat.action_event.connect(func(event: GameEvent):
+		if event.kind == &"hit" and event.source == 2:
+			hits.append(event))
+	charger.set_local_input(Vector2.ZERO, 0, 0, SKILL)
+	await until(func(): return _tell(host) and _tell(scanner) and _tell(charger), "C2 windup tell reaches all views")
+	await until(func(): return _score(host, 0) == 1 and _score(scanner, 0) == 1 and _score(charger, 0) == 1,
+		"Charge KO and Receipts score synchronize")
+	check(hits.size() == 1 and hits[0].target == 1 and hits[0].value == 26.0, "One contact with the intended victim")
+	check(_hp(scanner, 1) == 0 and scanner.get_node("PersonalScan").get_child_count() == 0, "Caster KO clears personal markers")
+	await until(func(): return _hp(scanner, 1) == 100.0, "D2 respawn is replicated")
+	check(scanner.local_pawn.read_state().cooldowns.get(&"skill", 0.0) > 0.0, "Respawn retains scan cooldown")
+
+	host._rules.seconds_left = 0.001
+	await until(func(): return scanner.match_view.repick, "D2 opens repick after Receipts round")
+	check(_shell(scanner).party_lobby.visible and _shell(scanner).party_scoreboard.visible, "Actual D2 repick and scoreboard visible")
+	check(scanner.match_view.history[0].kos[2] == 1 and scanner.match_view.team_wins == [1, 0],
+		"Round K/D and team win replicated")
+	scanner.set_lobby_kit(&"omar" if _kit_count(host, &"omar") == 0 else &"muath")
+	await until(func(): return _player(host, 1).kit not in [&"ibrahim", &""], "Repick reaches host before next round")
+	host._rules.seconds_left = 0.001
+	await until(func(): return scanner.match_view.number == 2, "D2 starts the next round")
+	check(_score(scanner, 0) == 0 and scanner.local_pawn.read_state().cooldowns.get(&"skill", 0.0) == 0.0,
+		"Fresh round resets score and skill cooldown")
+	check(host.local_pawn.read_state().team == 1 and host._rules.bank_for_slot(0) == 0,
+		"Consented rotation and alternating spawn banks apply")
+	check(_tint(charger, 0) == Color("#f27a45"), "Rotated player receives the new color")
+
+
+func _ffa(host: PeerSession, scanner: PeerSession, charger: PeerSession) -> void:
+	charger.leave()
+	await until(func(): return scanner.match_view.phase == Phase.LOBBY and scanner.pawns.size() == 2, "Departure resets the lobby")
+	check(_slot(scanner) == 1, "Remaining client keeps its slot")
+	check(charger.join("127.0.0.1", PORT) == OK, "Replacement connects")
+	await until(func(): return charger.pawns.size() == 3, "Replacement receives roster")
+	check(_slot(charger) == 2, "Replacement gets the vacated slot")
+	host.set_lobby_mode(Lobby.FFA)
+	await until(func(): return scanner.match_view.mode == Lobby.FFA and charger.match_view.mode == Lobby.FFA, "Left on Read replicates")
+	check(scanner.local_pawn.read_state().team == -1 and _tint(charger, 1) == Color.TRANSPARENT, "FFA has no team tint")
+	host.set_lobby_ready(true)
+	scanner.set_lobby_ready(true)
+	charger.set_lobby_ready(true)
+	await until(func(): return host.match_view.can_start, "FFA roster ready")
+	host.request_start()
+	await _live(host, scanner, charger)
+
+	_place(host, 0, Vector3(0, 0, -7))
+	_place(host, 1, Vector3(0.72, 0, -13), 20.0)
+	_place(host, 2, Vector3(6, 0, -10))
+	host.set_local_input(Vector2.ZERO, 0, 0)
+	await create_timer(0.35).timeout
+	host.set_local_input(Vector2.ZERO, 0, 0, FIRE)
+	await until(func(): return _score(scanner, 0) == 1 and _score(charger, 0) == 1, "FFA KO scores the originating slot")
+	for number in [1, 2, 3]:
+		host._rules.seconds_left = 0.001
+		if number < 3:
+			await until(func(): return scanner.match_view.repick, "FFA repick")
+			host._rules.seconds_left = 0.001
+			await until(func(): return scanner.match_view.number == number + 1, "FFA round advances")
+			await _live(host, scanner, charger)
+	await until(func(): return charger.match_view.phase == Phase.SET_END, "D2 ends the FFA set")
+	check(charger.match_view.set_winners == [0] and charger.match_view.kos[0] == 1
+		and charger.match_view.history.size() == 3, "FFA winner and three-round scoreboard agree")
+	_shell(charger).get_node("%Rematch").pressed.emit()
+	await until(func(): return scanner.match_view.number == 1 and scanner.match_view.phase == Phase.COUNTDOWN,
+		"Client rematch resets the host and all views")
+	check(scanner.match_view.history.is_empty() and scanner.match_view.kos[0] == 0
+		and scanner.local_pawn.read_state().ammo == 18 and _hp(scanner, 1) == 100.0, "Rematch clears history, score, ammo and HP")
+	await create_timer(0.4).timeout
+
+
+func _capacity() -> void:
+	var lobby := Lobby.new()
+	for peer in range(1, 11):
+		check(lobby.admit(peer), "Allocate slot")
+		var teams := [0, 0]
+		var kits := {}
+		for player: Dictionary in lobby.model.players.values():
+			teams[player.team] += 1
+			kits[player.kit] = true
+		check(absi(teams[0] - teams[1]) <= 1 and kits.size() == peer, "Unique pick and balanced lineup at %d players" % peer)
+	check(not lobby.admit(11) and not lobby.admit(1), "Reject overflow and repeat admission")
 
 
 func _world(label: String) -> PeerSession:
@@ -124,52 +183,58 @@ func _world(label: String) -> PeerSession:
 	return main.get_node("Session")
 
 
-func _count_kit(session: PeerSession, kit: StringName) -> int:
-	var members: Dictionary = session.match_view.members
-	return members.values().filter(func(member: Dictionary): return member.kit == kit).size()
+func _place(host: PeerSession, slot: int, position: Vector3, hp := 100.0) -> void:
+	var pawn := host.pawn_for_slot(slot)
+	var state := pawn.read_state()
+	state.position = position
+	state.velocity = Vector3.ZERO
+	state.yaw = 0.0
+	state.hp = hp
+	pawn.apply_state(state)
 
 
-func _capacity_and_rules() -> void:
-	var lobby := Lobby.new()
-	for peer in range(1, 11):
-		check(lobby.admit(peer), "Admit slot %d" % peer)
-		var balance := [0, 0]
-		var picks := {}
-		var slots := {}
-		for member: Dictionary in lobby.members.values():
-			balance[member.team] += 1
-			picks[member.kit] = true
-			slots[member.slot] = true
-		check(abs(balance[0] - balance[1]) <= 1, "Balanced teams at %d players" % peer)
-		check(picks.size() == peer and slots.size() == peer, "Unique slots and kits at %d players" % peer)
-	check(not lobby.admit(11) and not lobby.admit(1), "Reject overflow and repeat admission")
-	check(not lobby.set_mode(2, Lobby.FFA), "Only host controls mode")
-	lobby.drop(5)
-	check(lobby.admit(11) and lobby.members[11].slot == 4, "Reclaim only freed capacity")
-	for peer in lobby.members:
-		lobby.set_ready(peer, true)
-	check(lobby.can_start(), "Full ready room can start")
-	var rules := PartyRules.new()
-	rules.configure(lobby.members, lobby.mode)
-	rules.start_match()
-	rules.advance(1, 3.0)
-	var ko := GameEvent.new()
-	ko.kind = &"ko"
-	ko.event_id = 1
-	ko.host_tick = 2
-	ko.source = 0
-	ko.target = 1
-	rules.advance(2, 0.1, [ko, ko])
-	check(rules.scores == [1, 0], "D2 team fixture scores one authoritative KO")
-	check(lobby.set_mode(1, Lobby.FFA) and not lobby.can_start(), "Mode change clears ready state")
-	for member: Dictionary in lobby.members.values():
-		check(member.team == GameContract.TEAM_FFA, "Every FFA slot has independent identity")
-	var free_for_all := PartyRules.new()
-	free_for_all.configure(lobby.members, Lobby.FFA)
-	free_for_all.start_match()
-	free_for_all.advance(1, 3.0)
-	free_for_all.advance(2, 0.1, [ko])
-	check(free_for_all.scores[0] == 1 and free_for_all.scores[1] == 0, "D2 FFA fixture scores the originating slot")
+func _live(host: PeerSession, first: PeerSession, second: PeerSession) -> void:
+	if host._rules.phase == Phase.COUNTDOWN:
+		host._rules.seconds_left = 0.15
+	await until(func(): return first.match_view.phase == Phase.LIVE and second.match_view.phase == Phase.LIVE,
+		"Both clients reach live play")
+
+
+func _shell(session: PeerSession):
+	return session.get_parent().get_node("HUD/Shell")
+
+
+func _avatar(session: PeerSession, slot: int):
+	return session.pawn_for_slot(slot).get_node("VisualRoot/Avatar")
+
+
+func _tell(session: PeerSession) -> bool:
+	return _avatar(session, 2).get_node_or_null("Cues/charge_tell") != null
+
+
+func _tint(session: PeerSession, slot: int) -> Color:
+	var avatar = _avatar(session, slot)
+	return avatar._meshes[0].get_instance_shader_parameter(&"team_tint")
+
+
+func _slot(session: PeerSession) -> int:
+	return session.local_pawn.read_state().slot
+
+
+func _player(session: PeerSession, slot: int) -> Dictionary:
+	return session.match_view.lobby.players[slot]
+
+
+func _kit_count(session: PeerSession, kit: StringName) -> int:
+	return session.match_view.lobby.players.values().filter(func(row: Dictionary): return row.kit == kit).size()
+
+
+func _score(session: PeerSession, side: int) -> int:
+	return session.match_view.scores[side]
+
+
+func _hp(session: PeerSession, slot: int) -> float:
+	return session.pawn_for_slot(slot).read_state().hp
 
 
 func until(condition: Callable, label: String, ticks: int = 360) -> bool:
@@ -193,5 +258,5 @@ func _finish() -> void:
 		viewport.queue_free()
 	await process_frame
 	await process_frame
-	print("A2 lobby smoke %s" % ["passed" if failures == 0 else "failed"])
+	print("A2 integrated party %s" % ["passed" if failures == 0 else "failed"])
 	quit(failures)

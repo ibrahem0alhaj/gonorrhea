@@ -29,7 +29,7 @@ func _run() -> void:
 		return
 
 	for tick in range(240):
-		if session.match_view.get("members", {}).size() == 2:
+		if session.match_view.get("lobby", {}).get("players", {}).size() == 2:
 			break
 		await physics_frame
 	session.set_lobby_ready(true)
