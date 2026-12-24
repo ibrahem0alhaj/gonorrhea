@@ -2,7 +2,7 @@ extends Node3D
 
 const Phase = PeerSession.Phase
 const TEAM_NAMES := ["Blue", "Orange"]
-const SKILL_KITS := [&"ibrahim", &"meshari", &"akeel", &"omar", &"muath", &"weezly"]
+const Skill := preload("res://combat/signature_skill.gd")
 const OBJECTIVE_LABELS := ["Empty", "Blue holds", "Orange holds", "Contested"]
 
 const ACTION_BINDINGS := {
@@ -27,6 +27,7 @@ var _score_signature: Array = []
 var _last_picks: Dictionary = {}
 var _repick := false
 var _return_button: Button
+var _connection_action: Button
 var _shown_phase := PeerSession.Phase.LOBBY
 
 
@@ -48,19 +49,42 @@ func _ready() -> void:
 	$HUD.add_child(_return_button)
 	_return_button.pressed.connect(session.request_lobby)
 	_return_button.hide()
+	_connection_action = Button.new()
+	_connection_action.position = Vector2(16, 50)
+	$HUD.add_child(_connection_action)
+	_connection_action.hide()
+	_connection_action.pressed.connect(_connection_action_pressed)
 	session.status_changed.connect(func(message: String): status.text = message)
 	session.local_pawn_changed.connect(_local_pawn_changed)
 	session.view_changed.connect(_render)
 	shell.host_requested.connect(session.host)
-	shell.join_requested.connect(session.join)
+	shell.join_requested.connect(_join)
 	shell.leave_requested.connect(session.leave)
 	shell.rematch_requested.connect(session.request_rematch)
 
 
+func _join(address: String) -> void:
+	if session.join(address) == OK:
+		_connection_action.hide()
+
+
+func _connection_action_pressed() -> void:
+	if session.waiting_for_round:
+		session.leave()
+	else:
+		session.reconnect()
+		if session.multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+			_connection_action.hide()
+
+
 func _render() -> void:
 	_return_button.hide()
+	_connection_action.hide()
 	if not session.local_pawn:
 		shell.show_connect()
+		shell.connect_panel.visible = not session.waiting_for_round
+		_connection_action.text = "Leave queue" if session.waiting_for_round else "Reconnect"
+		_connection_action.visible = session.waiting_for_round or not session.last_address.is_empty()
 		_shown_phase = Phase.LOBBY
 		_repick = false
 		_score_signature.clear()
@@ -143,8 +167,10 @@ func _render_match(view: Dictionary, local: PawnState, ffa: bool) -> void:
 		rows.append("Shield %d HP" % ceili(local.shield))
 	if local.cooldowns.get(&"sole_mate", 0.0) > 0.0:
 		rows.append("Speed boost %.1fs" % local.cooldowns.sole_mate)
+	if local.cooldowns.get(&"ayran_slow", 0.0) > 0.0:
+		rows.append("Slowed · Dash to escape")
 	var skill := float(local.cooldowns.get(&"skill", 0.0))
-	if local.kit in SKILL_KITS:
+	if Skill.KITS.has(local.kit):
 		rows.append("Skill ready" if skill <= 0.0 else "Skill %.1fs" % skill)
 	_return_button.visible = session.is_host() and (view.practice or view.phase == Phase.SET_END) and not reticle.visible
 	shell.render_match(headline, score_text, "\n".join(rows), view.phase == Phase.SET_END)

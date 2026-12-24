@@ -1,8 +1,8 @@
 # A · Online play & integration
-- Task — A3 complete based on scripted verification on codex/a3-prediction, PR #16. Merged main through 55825d1 including B3, D3 and the reviewed shove fix.
-- Presentation — 60 Hz simulation with render interpolation/current mouse aim, bounded owner replay and buffered remotes. Compact reliable skill cues.
-- Integration — Hotspot samples host zone overlap and replicates hold/contest/score. B3 support states use existing mannequins, team tints and visible cues; D3 sensitivity, reduced shake, captions and Effects routing work locally.
-- Checks — Godot 4.8 hotspot_party_smoke passed with four scripted ENet peers on UDP 17333. Checked scoring, contested clock, round reset, support actions and settings.
-- Delayed check — 130–150 ms simulated RTT passed on UDP 17331/17332, including charge after shove with #17. Solo camera had 22 updates within a physics tick at 144 Hz. A2 party regression passed.
-- Deferred by Ibrahim — four-person human Hotspot play and movement feel remain unverified. WAN testing is still deferred. C3 is paused.
-- Next — review PR #16. When human playtesting resumes, host with three joiners, pick support kits, contest and then clear the zone, use E and verify both HUDs and cues; try mouse sensitivity and reduced shake.
+- Task — A4 complete on codex/a4-sessions, PR #20. Merged main through 472047e with B4 #18 and D4 #19.
+- Changes — four B4 skills use replicated phases, readable temporary rings and existing avatars. Owner prediction receives Ayran slow and resets on Osama's authoritative blink.
+- Sessions — boundary lobby, reconnect, host exit and cleanup verified against Adham's production spill and its visual replicas.
+- Checks — Godot 4.8 session_smoke on UDP 17434 passed cast cues for all four kits, a replicated slow, short blink, disconnect and queue/rejoin, D4 end card and Play again with reset state.
+- Regression — delayed prediction smoke passed on UDP 17435/17436 with 504 relayed packets; solo camera advanced 21 times between physics ticks at 144 Hz. Reused D4 arena preview evidence.
+- Deferred — C remains paused. Human Hotspot, live ten-player crowding, and WAN play remain unverified.
+- Next — review PR #20. Try the four E skills in a hosted match, disconnect Adham during a spill, then play to a result and use Play again.
