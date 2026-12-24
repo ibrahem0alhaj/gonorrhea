@@ -29,6 +29,8 @@ var _camera_fraction := 1.0
 var _camera_shape := SphereShape3D.new()
 var _state := PawnState.new()
 var _dash_direction := Vector3.ZERO
+var skill_move_direction := Vector3.ZERO
+var dashed_this_step := false
 
 
 func _ready() -> void:
@@ -53,6 +55,8 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	var pressed := input_frame.pressed
 	var direction := Vector3(input_frame.move.x, 0.0, input_frame.move.y).limit_length()
 	direction = direction.rotated(Vector3.UP, rotation.y)
+	skill_move_direction = direction.normalized()
+	dashed_this_step = false
 	var charging: bool = _state.cooldowns.get(&"charge_windup", 0.0) > 0.0 or _state.cooldowns.get(&"charge_active", 0.0) > 0.0
 	if _state.hp <= 0.0 or charging:
 		pressed &= InputFrame.Action.SHOULDER
@@ -78,6 +82,9 @@ func step(input_frame: InputFrame, delta: float) -> void:
 
 	var speed_scale := 1.45 if _state.cooldowns.get(&"sole_mate", 0.0) > 0.0 else 1.0
 	var horizontal := direction * MOVE_SPEED * speed_scale
+	if _state.cooldowns.get(&"ayran_slow", 0.0) > 0.0:
+		var prior := Vector3(velocity.x, 0.0, velocity.z).limit_length(MOVE_SPEED * speed_scale * 0.7)
+		horizontal = (horizontal * 0.7).lerp(prior, exp(-16.0 * delta))
 	if was_shoved:
 		# Integrate the falling speed over this tick, then retain its end value
 		# in velocity so a snapshot preserves the remaining impulse.
@@ -90,6 +97,7 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		horizontal = (start_velocity + shove_velocity) * (0.5 * elapsed / delta)
 		shove = remaining
 	elif active > 0.00001 and _state.hp > 0.0 and not charging:
+		dashed_this_step = true
 		horizontal = _dash_direction * DASH_SPEED
 		active = maxf(0.0, active - delta)
 	velocity.x = horizontal.x
@@ -129,6 +137,13 @@ func sweep_charge(direction: Vector3, distance: float) -> KinematicCollision3D:
 	var collision := move_and_collide(direction * distance)
 	_update_camera(0.0)
 	return collision
+
+
+func blink(direction: Vector3, distance: float) -> void:
+	sweep_charge(direction, distance)
+	velocity = Vector3.ZERO
+	_state.cooldowns.erase(&"dash_active")
+	reset_physics_interpolation()
 
 
 func _update_camera(delta: float) -> void:

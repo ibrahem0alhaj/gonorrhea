@@ -104,6 +104,8 @@ func step(host_tick: int, delta: float) -> void:
 			_combatants.erase(slot)
 			continue
 		_advance(combatant, delta)
+	for combatant: Combatant in _combatants.values():
+		_update_spill_slow(combatant.pawn, delta)
 	var events := _events
 	_events = []
 	for routed in events:
@@ -206,6 +208,23 @@ func _is_enemy(source: Pawn, target: Pawn) -> bool:
 	if not _combatants.has(slot) or _combatants[slot].pawn != target:
 		return false
 	return source._state.team == GameContract.TEAM_FFA or source._state.team != target._state.team
+
+
+func _update_spill_slow(pawn: Pawn, delta: float) -> void:
+	var timers := pawn._state.cooldowns
+	timers.erase(&"ayran_slow")
+	var inside := false
+	for combatant: Combatant in _combatants.values():
+		if _is_enemy(combatant.pawn, pawn) and combatant.skill.field.contains(pawn):
+			inside = true
+			break
+	if not inside:
+		timers.erase(&"ayran_dash_escape")
+	elif pawn.dashed_this_step:
+		timers[&"ayran_dash_escape"] = 1.0
+	elif not timers.has(&"ayran_dash_escape"):
+		# Snapshot marker, refreshed every tick while in any hostile spill.
+		timers[&"ayran_slow"] = delta
 
 
 func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3) -> void:
