@@ -10,8 +10,8 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 - [x] **A2** (8-16 h) · Sol Medium — Support 1–10 slots, solo practice, even and odd team splits, host admission, protocol/build rejection, ready and unique character selection. Route D’s round events and B’s first two skills. Verify two local clients cannot own the same slot and simulate capacity without ten live friends.
   - Production B2/C2/D2 integrated. Both modes passed with a local host and two joining peers; full capacity was simulated.
 
-- [ ] **A3** (12-24 h) · Sol Medium — Add local prediction and server reconciliation for movement, remote interpolation, and compact effect events. Check lagged shoves and avoid applying impulses twice. Add bounded shot history only if the two-home test shows a hit problem.
-  - B3/D3 integration, scripted four-peer Hotspot and delayed movement passed. C3 paused; actual four-person playtest pending.
+- [x] **A3** (12-24 h) · Sol Medium — Add local prediction and server reconciliation for movement, remote interpolation, and compact effect events. Check lagged shoves and avoid applying impulses twice. Add bounded shot history only if the two-home test shows a hit problem.
+  - B3/D3 integration, scripted four-peer Hotspot and delayed movement passed. Ibrahim deferred the four-person human playtest. Human play remains unverified.
 
 - [ ] **A4** (5-10 h) · Sol Medium — Finish reconnect-to-lobby behavior, late join queue, cleanup and host-exit message. Confirm the last four kits replicate via existing messages. Test a disconnect during a hazard and a rematch without stale entities.
 
