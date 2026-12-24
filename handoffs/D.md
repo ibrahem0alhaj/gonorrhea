@@ -1,8 +1,6 @@
 # D · Arena, modes & interface
-- D4 complete on `codex/d4-food-court`, base `ea42e26`.
-- Food Court uses reusable cel materials, tiled flooring and signed stalls on its existing collision. The shell shows a set result card and sends the existing rematch intent on Play again.
-- Godot 4.8 Food Court smoke verified 22 starts, 25 blocked cross-team start sightlines, 20 three-metre team routes, 12 FFA routes and 72 camera poses. D2 party regression passed.
-- D4 Forward+ smoke verified 1280×720 arena and result captures and a single-click reset of ten fixture slots. Static RTX 4080 GPU median was 0.082 ms cel vs 0.110 ms lit blocks in the sampled view.
-- Five starts fit per bank with 3 m separation. A 3 m tested corridor cannot fit five 0.76 m capsules abreast. Test simultaneous departures and Hotspot convergence; if queues persist, distribute spawn preferences across exits before widening the map.
-- Live ten-player crowding, exit exposure under fire and representative GPU performance remain unverified. A already wires `render_match(..., can_rematch)` and the existing rematch signal; keep both when changing the match view.
-- Next: review using `res://tests/d/party_preview.tscn`, then collect human evidence in D5.
+- D5 pending on `codex/d5-spawn-flow`, base `8afb913`. No human mode/score/spawn/timing logs found in the worktree. A4 also records deferred human Hotspot and crowding.
+- A allocates marker children in order. The old modeled shortest exit split was 4 north / 1 south per full bank, with the first four slots all routed north.
+- Alternated marker order and moved Start4 1.25 m south in each bank. The modeled split is now 3/2, with every prefix balanced within one. Modeled Hotspot arrival is 4.36–5.61 s at base speed.
+- Godot 4.8 Food Court smoke went from eight prefix failures to zero. All 22 starts, 25 blocked cross-team spawn sightlines, both routes from every team start and 72 camera poses passed.
+- Human next step: use `source/maps/D5_PLAYTEST.md` to record the three modes and a swapped-side 5v5 exit/Hotspot run. Body blocking, sightlines under fire, scoring and observed timings remain pending.
