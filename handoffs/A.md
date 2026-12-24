@@ -1,10 +1,10 @@
 # A · Online play & integration
-- Current task — A0, foundation complete; awaiting review.
-- Branch — codex/a0-foundation.
-- Changes — Godot 4.8 Forward+ project, 14 input actions, collidable test floor, camera and light.
-- Shared API — GameContract, InputFrame, PawnState and GameEvent in game/shared/.
-- Checks — headless `--editor --import` and `--script res://tests/a/foundation_smoke.gd` passed.
-- F5 — lit floor displayed on Windows (RTX 4080, Vulkan Forward+), zero warnings/errors; F8 stopped cleanly.
-- Evidence — Godot 4.8.stable.official.6b1d9928d; base 8f67677.
-- Blockers — none for A0. Networking, gameplay, export and performance are unverified future work.
-- Next — Ibrahim reviews/merges A0, then B0/C0/D0 proceed; A1 integrates their previews.
+- Current task — A1, two local peers implemented and verified; final gate pending.
+- Branch — codex/a1-peers (base 07fe977, B0/C0/D0 merged).
+- Changes — core composes Food Court, B pawn and C avatar; debug Host/Join/Leave on UDP 7000.
+- Network — ENet host simulates at 60 Hz; 30 Hz sequenced input, reliable numbered action/ack, 20 Hz authoritative snapshots.
+- Checks — two independent Godot 4.8 headless processes, `--script res://tests/a/peer_smoke.gd -- --host` and `--client`, passed on 127.0.0.1:17001; final positions matched.
+- Checks — foundation smoke passed; two graphical instances connected via Host/Join and each rendered its own mannequin/camera.
+- Interface — B0 camera-only update bridged locally; C configure/set_motion invoked when available. B1 action events, C1 cues and D1 host round rules/UI need final routing.
+- Blockers — B1, C1, D1 merge and one two-home duel/rematch; A1 remains unchecked. Prediction/interpolation belongs to A3.
+- Next — recheck integration on this PR after dependencies merge, coordinate two-home test, then finish A1.

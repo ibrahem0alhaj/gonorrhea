@@ -24,11 +24,11 @@ func _initialize() -> void:
 	check(ProjectSettings.get_setting("rendering/renderer/rendering_method") == "forward_plus", "Forward+ disabled")
 	check(ProjectSettings.get_setting("application/run/main_scene") == "res://core/main.tscn", "Wrong main scene")
 	var shell := preload("res://core/main.tscn").instantiate()
-	var floor_body := shell.get_node("TestFloor") as StaticBody3D
+	var floor_body := shell.get_node("FoodCourt/Geometry/Floor") as StaticBody3D
 	check(floor_body.collision_layer == GameContract.WORLD_LAYER, "Floor collision layer")
-	var shape := floor_body.get_node("CollisionShape3D") as CollisionShape3D
+	var shape := floor_body.get_node("Collider") as CollisionShape3D
 	check(shape.shape is BoxShape3D and not shape.disabled, "Floor collider missing")
-	check((shell.get_node("Camera3D") as Camera3D).current, "Camera not current")
+	check((shell.get_node("Overview") as Camera3D).current, "Camera not current")
 	check(shell.get_node("DirectionalLight3D") is DirectionalLight3D, "Light missing")
 	shell.free()
 
