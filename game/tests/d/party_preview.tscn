@@ -59,6 +59,10 @@ text = "Play as"
 [node name="Seat" type="OptionButton" parent="Overlay/Fixture/Controls"]
 unique_name_in_owner = true
 
+[node name="CaptionSample" type="Button" parent="Overlay/Fixture/Controls"]
+unique_name_in_owner = true
+text = "Preview bilingual caption"
+
 [node name="Setup" type="VBoxContainer" parent="Overlay/Fixture/Controls"]
 unique_name_in_owner = true
 
@@ -99,6 +103,10 @@ text = "Simulate KO"
 [node name="Trade" type="Button" parent="Overlay/Combat"]
 unique_name_in_owner = true
 text = "Trade KOs"
+
+[node name="Zone" type="OptionButton" parent="Overlay/Combat"]
+unique_name_in_owner = true
+visible = false
 
 [node name="Skip" type="Button" parent="Overlay/Combat"]
 unique_name_in_owner = true
