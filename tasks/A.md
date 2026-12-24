@@ -2,7 +2,7 @@
 
 Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets.cfg, game/tests/a/, tools/ plus handoffs/A.md and this checklist. Use only your own test folder and source files. A owns global settings and integration. Submit one task at a time. Each task ends with a focused check, short handoff and a verified PR. Match the same-numbered gate in [MILESTONES.md](../MILESTONES.md).
 
-- [ ] **A0** (3-6 h) · Sol Medium — Create the Godot 4.8 Standard Forward+ project under game/. Set the input map, a runnable empty main scene with a test floor and light, and the small shared API from docs/06_INTERFACES.md. No gameplay or other owners’ files. Headless import once, launch and verify a clean F5 with the empty shell.
+- [x] **A0** (3-6 h) · Sol Medium — Create the Godot 4.8 Standard Forward+ project under game/. Set the input map, a runnable empty main scene with a test floor and light, and the small shared API from docs/06_INTERFACES.md. No gameplay or other owners’ files. Headless import once, launch and verify a clean F5 with the empty shell.
 
 - [ ] **A1** (10-18 h) · Sol Medium — Wire B0, C0 and D0 from core. Implement ENet listen host, join by IP, two owned pawns, sequence validation and authoritative state updates. Provide a debug connection flow independent of final UI. Prove two local instances, then coordinate one two-home test after B1, C1 and D1 merge.
 
