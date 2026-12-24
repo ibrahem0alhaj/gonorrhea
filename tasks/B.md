@@ -2,7 +2,7 @@
 
 Own game/combat/, game/tests/b/, launcher/ plus handoffs/B.md and this checklist. Use only your own test folder and source files. A owns global settings and integration. Submit one task at a time. Each task ends with a focused check, short handoff and a verified PR. Match the same-numbered gate in [MILESTONES.md](../MILESTONES.md).
 
-- [ ] **B0** (4-8 h) · Sol Medium — Create a standalone capsule test arena using A0 input names. Implement camera-relative movement, jump, dash, mouse look, shoulder swap and camera collision. Test diagonal speed, one wall and a dash into cover. Expose a reusable pawn with no network calls.
+- [x] **B0** (4-8 h) · Sol Medium — Create a standalone capsule test arena using A0 input names. Implement camera-relative movement, jump, dash, mouse look, shoulder swap and camera collision. Test diagonal speed, one wall and a dash into cover. Expose a reusable pawn with no network calls.
 
 - [ ] **B1** (9-16 h) · Sol Medium — Implement the shared foam blaster, magazine, reload, health, melee sweep and capped knockback as host-driven rules. Supply a stationary target fixture. Verify five hits, one shove, a wall and a duplicate input.
 
