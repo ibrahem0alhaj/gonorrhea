@@ -17,9 +17,10 @@ const Lobby := preload("res://net/lobby_state.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
-const WIRE_VERSION := 7
+const FieldCue := preload("res://core/field_cue.gd")
+const WIRE_VERSION := 8
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-a4.1"
+const BUILD_ID := "10-unread-a4.2"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
@@ -30,7 +31,7 @@ const MAX_PREDICTION_FRAMES := 30
 const SNAP_DISTANCE := 2.0
 const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
 const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
-	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate"]
+	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate", &"ayran_slow"]
 const Phase = Rules.Phase
 
 @onready var arena: Node3D = $"../FoodCourt"
@@ -93,6 +94,7 @@ var waiting_for_round := false
 var last_address := ""
 var last_port := DEFAULT_PORT
 var _round_entities: Node3D
+var _blink_epochs: Dictionary[int, int] = {}
 
 
 func _ready() -> void:
@@ -157,6 +159,7 @@ func reconnect() -> void:
 func leave() -> void:
 	_clear_round_entities()
 	_late_joins.clear()
+	_blink_epochs.clear()
 	waiting_for_round = false
 	_clear_prediction()
 	hotspot.set_objective_state(0, 0.0)
@@ -478,6 +481,8 @@ func _remove_pawn(id: int) -> void:
 	var pawn := pawns[id]
 	if _combat:
 		_combat.unregister_pawn(pawn.read_state().slot)
+	_clear_field_cues(pawn.read_state().slot)
+	_blink_epochs.erase(id)
 	pawns.erase(id)
 	_tracks.erase(id)
 	if pawn == local_pawn:
@@ -751,6 +756,8 @@ func _predict_and_send(delta: float) -> void:
 
 func _step_prediction(frame: InputFrame, delta: float) -> void:
 	local_pawn.step(frame, delta)
+	if local_pawn.dashed_this_step:
+		local_pawn._state.cooldowns.erase(&"ayran_slow")
 	# Only age the movement multiplier. B owns skill casts, healing and kick contacts.
 	if local_pawn._state.cooldowns.has(&"sole_mate"):
 		local_pawn._state.cooldowns[&"sole_mate"] = maxf(0.0, local_pawn._state.cooldowns[&"sole_mate"] - delta)
@@ -760,6 +767,15 @@ func _collect_event(event: GameEvent) -> void:
 	# B may queue a cancellation as an old combatant is unregistered.
 	if event.host_tick == _tick:
 		_events.append(event)
+		if event.kind == &"skill" and event.value.kit == &"osama" and event.value.phase == &"land":
+			var pawn := pawn_for_slot(event.source)
+			if pawn:
+				var id: int = pawns.find_key(pawn)
+				_blink_epochs[id] = _tick
+				pawn.reset_physics_interpolation()
+				if pawn == local_pawn:
+					play_camera.correction = Vector3.ZERO
+				_needs_commit = true
 
 
 func _route_private_event(recipient_slot: int, event: GameEvent) -> void:
@@ -864,6 +880,7 @@ func _motion_snapshot() -> Dictionary:
 		])
 		for timer in MOTION_TIMERS:
 			row.append(state.cooldowns.get(timer, 0.0))
+		row.append(_blink_epochs.get(id, 0))
 		states[id] = row
 	return states
 
@@ -893,7 +910,8 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		state.ammo = int(data[11])
 		for index in MOTION_TIMERS.size():
 			state.cooldowns[MOTION_TIMERS[index]] = data[12 + index]
-		_accept_motion(peer_id, state, tick, data[8] > 0.0, data[7], motion_ack, action_ack)
+		_accept_motion(peer_id, state, tick, data[8] > 0.0, data[7], motion_ack, action_ack,
+			_accept_blink_epoch(peer_id, int(data[12 + MOTION_TIMERS.size()])))
 	view_changed.emit()
 
 
@@ -930,8 +948,16 @@ func _apply_view(states: Dictionary, view: Dictionary, tick: int, motion_ack := 
 		if not pawns.has(peer_id):
 			continue
 		var data: Dictionary = states[peer_id]
-		_accept_motion(peer_id, _decode_state(data), tick, data.grounded, data.pitch, motion_ack, action_ack, reset)
+		_accept_motion(peer_id, _decode_state(data), tick, data.grounded, data.pitch, motion_ack, action_ack,
+			_accept_blink_epoch(peer_id, data.blink) or reset)
 	view_changed.emit()
+
+
+func _accept_blink_epoch(id: int, epoch: int) -> bool:
+	if epoch <= _blink_epochs.get(id, 0):
+		return false
+	_blink_epochs[id] = epoch
+	return true
 
 
 func _accept_motion(id: int, state: PawnState, tick: int, grounded: bool, pitch: float,
@@ -1029,7 +1055,11 @@ func _present_event(event: GameEvent) -> void:
 		return
 	var avatar := pawn.get_node("VisualRoot/Avatar")
 	if event.kind != &"skill":
+		if event.kind == &"ko":
+			_clear_field_cues(event.target)
 		avatar.play_event(event)
+	elif FieldCue.LABELS.has(event.value.kit):
+		_present_field_cue(event)
 	elif event.value.kit == &"meshari":
 		if event.value.phase == &"windup":
 			var tell := GameEvent.new()
@@ -1047,6 +1077,39 @@ func _present_event(event: GameEvent) -> void:
 				cue.queue_free()
 	elif event.value.kit in SUPPORT_LABELS:
 		_present_support(event, avatar)
+
+
+func _present_field_cue(event: GameEvent) -> void:
+	var phase: StringName = event.value.phase
+	var kit: StringName = event.value.kit
+	var key := "Field_%d_%s" % [event.source, kit]
+	if phase == &"end":
+		_remove_field_cue(key)
+		return
+	if match_view.get("phase") != Phase.LIVE:
+		return
+	if phase in [&"land", &"pulse", &"burst"]:
+		key += "_" + String(phase)
+	_remove_field_cue(key)
+	var cue := FieldCue.new()
+	cue.name = key
+	if add_round_entity(cue):
+		cue.show_event(event)
+	else:
+		cue.free()
+
+
+func _remove_field_cue(key: String) -> void:
+	var cue := _round_entities.get_node_or_null(NodePath(key))
+	if cue:
+		_round_entities.remove_child(cue)
+		cue.queue_free()
+
+
+func _clear_field_cues(slot: int) -> void:
+	for child in _round_entities.get_children():
+		if String(child.name).begins_with("Field_%d_" % slot):
+			_remove_field_cue(String(child.name))
 
 
 ## B4/D4 can attach a local hazard or its replica to the current round.
@@ -1128,6 +1191,8 @@ func pawn_for_slot(slot: int) -> PawnController:
 func _update_alive(pawn: PawnController) -> void:
 	var alive := pawn.read_state().hp > 0.0
 	pawn.collision_layer = GameContract.PAWN_LAYER if alive else 0
+	if not alive:
+		_clear_field_cues(pawn.read_state().slot)
 	for part: Node in pawn.get_node("VisualRoot/Avatar").get_children():
 		if part is Node3D and part.name != &"Cues":
 			part.visible = alive
@@ -1232,6 +1297,7 @@ func _snapshot() -> Dictionary:
 			"position": state.position, "velocity": state.velocity, "yaw": state.yaw,
 			"hp": state.hp, "shield": state.shield, "ammo": state.ammo,
 			"cooldowns": state.cooldowns, "pitch": pawn.aim_pitch, "grounded": pawn.is_on_floor(),
+			"blink": _blink_epochs.get(id, 0),
 		}
 	return states
 

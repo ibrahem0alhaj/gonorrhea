@@ -2,7 +2,7 @@ extends Node3D
 
 const Phase = PeerSession.Phase
 const TEAM_NAMES := ["Blue", "Orange"]
-const SKILL_KITS := [&"ibrahim", &"meshari", &"akeel", &"omar", &"muath", &"weezly"]
+const Skill := preload("res://combat/signature_skill.gd")
 const OBJECTIVE_LABELS := ["Empty", "Blue holds", "Orange holds", "Contested"]
 
 const ACTION_BINDINGS := {
@@ -167,8 +167,10 @@ func _render_match(view: Dictionary, local: PawnState, ffa: bool) -> void:
 		rows.append("Shield %d HP" % ceili(local.shield))
 	if local.cooldowns.get(&"sole_mate", 0.0) > 0.0:
 		rows.append("Speed boost %.1fs" % local.cooldowns.sole_mate)
+	if local.cooldowns.get(&"ayran_slow", 0.0) > 0.0:
+		rows.append("Slowed · Dash to escape")
 	var skill := float(local.cooldowns.get(&"skill", 0.0))
-	if local.kit in SKILL_KITS:
+	if Skill.KITS.has(local.kit):
 		rows.append("Skill ready" if skill <= 0.0 else "Skill %.1fs" % skill)
 	_return_button.visible = session.is_host() and (view.practice or view.phase == Phase.SET_END) and not reticle.visible
 	shell.render_match(headline, score_text, "\n".join(rows), view.phase == Phase.SET_END)

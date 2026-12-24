@@ -13,8 +13,8 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 - [x] **A3** (12-24 h) · Sol Medium — Add local prediction and server reconciliation for movement, remote interpolation, and compact effect events. Check lagged shoves and avoid applying impulses twice. Add bounded shot history only if the two-home test shows a hit problem.
   - B3/D3 integration, scripted four-peer Hotspot and delayed movement passed. Ibrahim deferred the four-person human playtest. Human play remains unverified.
 
-- [ ] **A4** (5-10 h) · Sol Medium — Finish reconnect-to-lobby behavior, late join queue, cleanup and host-exit message. Confirm the last four kits replicate via existing messages. Test a disconnect during a hazard and a rematch without stale entities.
-  - Session lifecycle and fixture tests passed. Production B4/D4 integration remains pending.
+- [x] **A4** (5-10 h) · Sol Medium — Finish reconnect-to-lobby behavior, late join queue, cleanup and host-exit message. Confirm the last four kits replicate via existing messages. Test a disconnect during a hazard and a rematch without stale entities.
+  - Production B4/D4 integration and focused ENet checks passed. Human Hotspot, ten-player crowding and WAN remain unverified.
 
 - [ ] **A5** (6-12 h) · Sol Medium — Measure host ticks and bytes per peer with ten slots, check loss and latency under a controlled test. Fix the largest observed synchronization issue. Reuse the other owners’ evidence.
 
