@@ -18,13 +18,15 @@ func _run() -> void:
 	shell.party_lobby.start_requested.emit()
 	preview.step_match(3.0)
 
-	var court: Node3D = preview.get_node("FoodCourt")
+	var arena: Node3D = preview.get_node("Arena")
 	var meshes: Array[MeshInstance3D] = []
-	for body in court.get_node("Geometry").get_children():
-		meshes.append(body.get_node("Mesh"))
-	check(meshes.size() == 13, "Existing arena modules use the cel material")
-	var west: Array = court.get_node("Spawns/Team0").get_children()
-	var east: Array = court.get_node("Spawns/Team1").get_children()
+	for piece in arena.get_node("Scenery").get_children():
+		if piece is MeshInstance3D:
+			meshes.append(piece)
+			check(piece.mesh is ArrayMesh and piece.material_override is ShaderMaterial, "Batched port scenery")
+	check(meshes.size() >= 6, "Districts, walls, old town and bay")
+	var west: Array = arena.get_node("Spawns/Team0").get_children()
+	var east: Array = arena.get_node("Spawns/Team1").get_children()
 	for bank in [west, east]:
 		check(bank.size() == 5, "Five team starts per bank")
 		for index in range(1, bank.size()):
@@ -41,14 +43,14 @@ func _run() -> void:
 	preview.step_match(2.0)
 	check(shell.get_node("%MatchComplete").visible and shell.get_node("%Rematch").visible and "share the set" in shell.get_node("%Status").text, "Set result card exposes outcome and Play again")
 	if DisplayServer.get_name() != "headless":
-		await _capture("d4-end-card")
+		await _capture("port-noor-end-card")
 	shell.get_node("%Rematch").pressed.emit()
 	check(preview.rules.round_number == 1 and preview.rules.round_history.is_empty()
 			and preview.rules.scores == [0, 0] and preview.rules.alive.count(true) == 10
 			and preview.rules.respawn_left.count(0.0) == 10, "One click starts a clean ten-seat countdown")
 	check(not shell.get_node("%MatchComplete").visible and not shell.get_node("%Rematch").visible,
 			"Result card clears on countdown")
-	print("D4 art/rematch smoke: %d failures" % failures)
+	print("Port Noor art/rematch smoke: %d failures" % failures)
 	quit(1 if failures else 0)
 
 
@@ -58,17 +60,17 @@ func _measure(preview: Node3D, meshes: Array[MeshInstance3D]) -> void:
 	var camera: Camera3D = preview.get_node("Camera3D")
 	var overhead := camera.transform
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.position = Vector3(0, 2.2, 15)
-	camera.look_at(Vector3(0, 1.6, -7))
-	await _capture("d4-court")
+	camera.position = Vector3(0, 2.2, 8)
+	camera.look_at(Vector3(0, 4, -17))
+	await _capture("port-noor")
 	var baseline := StandardMaterial3D.new()
-	var cel_ms := await _gpu_sample(viewport)
+	var port_ms := await _gpu_sample(viewport)
 	for mesh in meshes:
 		mesh.material_override = baseline
 	var blockout_ms := await _gpu_sample(viewport)
 	for mesh in meshes:
 		mesh.material_override = null
-	print("720p local GPU median, static view (ms): cel %.3f, lit blocks %.3f" % [cel_ms, blockout_ms])
+	print("720p local GPU median, static view (ms): port %.3f, plain material %.3f" % [port_ms, blockout_ms])
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.transform = overhead
 

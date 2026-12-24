@@ -20,7 +20,7 @@ Only A changes the project file, Input Map, shared types, networking and root co
 
 ## D · arena, rules and screens
 
-`res://maps/food_court.tscn` has a Node3D root with Spawns/Team0, Spawns/Team1, Spawns/FFA and Hotspot. Use Marker3D children as spawn candidates. `res://modes/round_rules.gd` accepts host events and advances phases Lobby → Countdown → Live → RoundEnd → SetEnd or next Countdown. No networking in rules. `res://ui/shell.tscn` renders a local view, emits intents and never writes authoritative scores. A routes selection, ready, host, join, leave and rematch.
+`res://maps/port_noor.tscn` has a Node3D root with Spawns/Team0, Spawns/Team1, Spawns/FFA and Hotspot. Use Marker3D children as spawn candidates. `res://modes/round_rules.gd` accepts host events and advances phases Lobby → Countdown → Live → RoundEnd → SetEnd or next Countdown. No networking in rules. `res://ui/shell.tscn` renders a local view, emits intents and never writes authoritative scores. A routes selection, ready, host, join, leave and rematch.
 
 ## A1–A4 · network decisions
 

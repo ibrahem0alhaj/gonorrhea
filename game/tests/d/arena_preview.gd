@@ -14,7 +14,7 @@ var seq := 0
 
 func _ready() -> void:
 	var colors := [Color.CYAN, Color.CORAL, Color.WHITE]
-	for bank in $FoodCourt/Spawns.get_children():
+	for bank in $Arena/Spawns.get_children():
 		for marker in bank.get_children():
 			starts.append(marker as Marker3D)
 			var disc := MeshInstance3D.new()

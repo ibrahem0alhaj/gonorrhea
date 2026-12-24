@@ -136,7 +136,7 @@ func _leave() -> void:
 	rules = null
 	_events.clear()
 	_shown_phase = -1
-	$FoodCourt/Hotspot.set_objective_state(0, 0.0)
+	$Arena/Hotspot.set_objective_state(0, 0.0)
 	for token in _tokens.values():
 		token.hide()
 	_render_lobby()
@@ -171,14 +171,14 @@ func _reset_tokens() -> void:
 	target_hits = 0
 	zone_slots.clear()
 	%Zone.select(0)
-	$FoodCourt/Hotspot.set_objective_state(0, 0.0)
+	$Arena/Hotspot.set_objective_state(0, 0.0)
 	var bank_sizes := {}
 	for slot in rules.round_teams:
 		var bank: int = rules.bank_for_slot(slot)
 		var index: int = bank_sizes.get(bank, 0)
 		bank_sizes[bank] = index + 1
 		var bank_name := "FFA" if bank < 0 else "Team%d" % bank
-		var spawn: Node3D = get_node("FoodCourt/Spawns/" + bank_name).get_child(index)
+		var spawn: Node3D = get_node("Arena/Spawns/" + bank_name).get_child(index)
 		if not _tokens.has(slot):
 			var label := Label3D.new()
 			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -248,7 +248,7 @@ func step_match(delta: float) -> void:
 	_tick += 1
 	var scored := not _events.is_empty()
 	rules.advance(_tick, delta, _events, zone_slots)
-	$FoodCourt/Hotspot.set_objective_state(rules.hotspot_mask, rules.hotspot_contested_seconds)
+	$Arena/Hotspot.set_objective_state(rules.hotspot_mask, rules.hotspot_contested_seconds)
 	_events.clear()
 	for slot in _tokens:
 		_tokens[slot].visible = rules.round_teams.has(slot) and rules.alive[slot]
@@ -294,7 +294,7 @@ func _render_match() -> void:
 		elif rules.phase == Rules.Phase.LIVE:
 			line = "%ds left" % ceili(rules.seconds_left)
 			if rules.mode == Rules.HOTSPOT:
-				line += "   |   " + $FoodCourt/Hotspot/ObjectiveLabel.text
+				line += "   |   " + $Arena/Hotspot/ObjectiveLabel.text
 		elif not rules.set_winners.is_empty():
 			status = _set_result()
 		if rules.mode != Rules.LEFT_ON_READ:

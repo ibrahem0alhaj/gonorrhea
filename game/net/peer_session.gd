@@ -20,7 +20,7 @@ const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
 const WIRE_VERSION := 8
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-a5.1"
+const BUILD_ID := "10-unread-port-noor-2"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
@@ -34,7 +34,7 @@ const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_ac
 	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate", &"ayran_slow"]
 const Phase = Rules.Phase
 
-@onready var arena: Node3D = $"../FoodCourt"
+@onready var arena: Node3D = $"../Arena"
 var pawns: Dictionary[int, PawnController] = {}
 var session_id := 0
 var local_pawn: PawnController

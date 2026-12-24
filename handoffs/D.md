@@ -1,6 +1,10 @@
-# D · Arena, modes & interface
-- D6 pending on `codex/d6-interface`, base `2b2eb51`. Candidate `c7d4fc3` matched READY.txt SHA256 and launched as the packaged EXE in Forward+ on this Windows PC.
-- Corrected A6 pair passed both roles on UDP 17551 using the exported PCK. Two scored rounds, result card and Play again passed, with a fresh countdown and reset score, history, HP and ammo.
-- Rendered production PCK passed the English join, ready/start, Escape, host loss, reconnect, leave and Settings checks on UDP 7000. Arabic shaping was inspected at 720p using a sample sent to the production caption API.
-- Review record is `source/ui/D6_CANDIDATE_REVIEW.md`. Local captures and script are under `local/d6-ui`. The source controls card clarifies Escape and contested scoring.
-- Pending: clean Windows install, full release EXE multiplayer UI, queue exit in the candidate, and a gameplay event wired to the caption API. Human/WAN checks remain deferred.
+# D · Port Noor
+- D9 on `codex/d9-arena` from `ae4a4e5`. Follow-up to `79683cf`, Windows build 4, v1.2.0.
+- Corrected tiled wall ends, separated overlapping trim and added 12 furnished ground floors with through routes, windows and matching cover.
+- Added CC0 materials, moving clouds, sparse dust, wave shading, reflections, foam and six dhows. Water and boats stay outside the play area.
+- The build handshake separates the two layouts. The two-process ENet host and client passed.
+- Arena checks passed for 22 starts, 20 team exits, all interiors, arch and counter sightlines, ramps, crossings, Hotspot and rematch.
+- Local mesh inspection found no remaining conflicting coplanar finishes in the sampled arena. Forward+ rendered the corrected panel, interiors and bay.
+- The Windows EXE acknowledged build 4 and solo practice reached live play from its embedded data.
+- No known release blocker. Human team balance, lower-end GPUs and internet matches remain unverified.
+- Next review the lighthouse crossing and Adham’s counter in a mixed melee and ranged match.

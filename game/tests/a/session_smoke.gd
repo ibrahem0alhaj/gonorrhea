@@ -39,7 +39,7 @@ func _exercise() -> void:
 	await _until(func(): return _cue(client, "Field_0_bajunaid"), "Bajunaid windup reaches client")
 	await _until(func(): return _cue(client, "Field_0_bajunaid_burst"), "Bajunaid burst reaches client")
 	# Put Osama less than 3.5 m from the wall to verify a short-blink reset.
-	_place(host, 1, Vector3(0, 0, -16))
+	_place(host, 1, Vector3(0, 0, -30))
 	await create_timer(0.8).timeout
 	client.set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.SKILL)
 	await _until(func(): return _cue(host, "Field_1_osama") and _cue(client, "Field_1_osama_land"),

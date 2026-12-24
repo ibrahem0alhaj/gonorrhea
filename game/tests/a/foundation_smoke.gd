@@ -29,7 +29,7 @@ func _run() -> void:
 	check(ProjectSettings.get_setting("application/run/main_scene") == "res://core/main.tscn", "Wrong main scene")
 	var shell := preload("res://core/main.tscn").instantiate()
 	root.add_child(shell)
-	var floor_body := shell.get_node("FoodCourt/Geometry/Floor") as StaticBody3D
+	var floor_body := shell.get_node("Arena/Geometry/Floor") as StaticBody3D
 	check(floor_body.collision_layer == GameContract.WORLD_LAYER, "Floor collision layer")
 	var shape := floor_body.get_node("Collider") as CollisionShape3D
 	check(shape.shape is BoxShape3D and not shape.disabled, "Floor collider missing")

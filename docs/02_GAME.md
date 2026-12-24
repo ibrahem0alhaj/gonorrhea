@@ -1,6 +1,6 @@
 # 10 Unread · the game
 
-Ten fictional friends agree to meet for one quiet meal. By closing time someone has parked an SUV in the food court, a bucket has its own health bar and the group admin is still saying “real quick”. The best clip should be a clever play that looks completely ridiculous.
+Ten fictional friends agree to meet for one quiet meal at Adham’s kebab shop in Port Noor. Someone has parked an SUV at the edge of the dry dock, a bucket has its own health bar and the group admin is still saying “real quick”. The best clip should be a clever play that looks completely ridiculous.
 
 ## The first five minutes
 
@@ -53,20 +53,17 @@ Auto-split as evenly as possible with at most five per side. Show both rosters b
 
 Only enemies take damage and knockback. Use a swept, collision-aware impulse. A 5 m launch can feel huge with a dust trail, swinging legs and a fast camera recovery. Keep full aim and restore steering within 0.2 s. For 0.65 s after a shove, further shoves deal normal damage with no extra displacement. No fall damage or instant ring-outs in the first court. Decorative trays, cups and ragdolls simulate locally without game collision.
 
-## D · Food Court after closing
+## D · Port Noor
 
-Start at 48 × 36 m, floor origin at the central router. Two mirrored team spawn banks with five protected starts each and two exits per bank. Give FFA at least twelve distributed candidates. Put a 4 m radius capture zone in the center. Block direct spawn-to-spawn sightlines. The north lane has a takeaway counter and compact corners. The south lane has wider parking bays for charges. Two angled kiosks split mid and protect the side rotations. Keep walkable gaps at least 3 m wide.
+The 108 × 76 m harbor spans three levels. Blue starts in the west by the shade gate. Orange starts in the east by the workshop. Each has five screened starts with two exits. Left on Read uses twelve distributed candidates. The host and every client construct the same streets and set dressing.
 
-```text
-          Chicken counter          Kebab stand
-        ┌────── short flank · close melee ────────┐
- West   │  ▣    ╲ kiosk        kiosk ╱      ▣    │   East
- seats  ├─ two exits ─── ( WI-FI ) ─── two exits ┤   seats
-        │  ▣     cart          cart         ▣    │
-        └────── loading bays · charge lane ──────┘
-```
+- **Citadel** — Climb 5.4 m on either outer road or one of the ramps from the square. The parapet overlooks the objective. The arcade below connects both flanks.
+- **Souk** — The star marks the origin and the 4 m Hotspot radius. Fruit and pottery stalls break the long sightline. The western gate runs north to south and the eastern gate runs east to west.
+- **Marina** — Drop 4.2 m into the dry dock or cross above on the timber jetty and stone causeway. The western loading ramp comes up behind the jetty cover. Cross through the lighthouse or follow the rope fence along the water. The dhows and islands beyond the fence are scenery.
 
-Keep first contact around 3–6 seconds. Use warm amber walls, quiet floor colors and readable cyan/vermillion team patches plus unique shapes. A sky-lit roof, recognizable food signs and fictional packaging sell the location. Check the same route from both shoulders.
+Twelve buildings have open ground floors. Cut through the pottery shops, the palace, the lighthouse or Adham’s restaurant. The serving hatch and shop windows give ranged players a view outside. The stone arches and counters block shots. The upper floors are decorative. See the [surface material credits](PORT_NOOR_MATERIALS.txt).
+
+Use `res://tests/d/arena_preview.tscn` to cycle starts with R or walk with V. Run `--headless --path game --script res://tests/d/arena_smoke.gd` to check the production geometry and pawn. Real group balance still needs player feedback.
 
 ## Scope control
 

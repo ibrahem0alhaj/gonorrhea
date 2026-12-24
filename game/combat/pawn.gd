@@ -134,7 +134,18 @@ func apply_shove(direction: Vector3, distance: float = SHOVE_DISTANCE) -> void:
 
 
 func sweep_charge(direction: Vector3, distance: float) -> KinematicCollision3D:
-	var collision := move_and_collide(direction * distance)
+	# Follow walkable inclines. Use short sweeps so a
+	# blink crossing the crest doesn't continue climbing into empty air.
+	var collision: KinematicCollision3D
+	var steps := maxi(1, ceili(distance / 0.35))
+	for i in steps:
+		collision = move_and_collide(direction * (distance / steps))
+		if collision and collision.get_collider() is StaticBody3D and collision.get_normal().y >= cos(floor_max_angle):
+			var remainder := collision.get_remainder()
+			var tangent := remainder.slide(collision.get_normal()).normalized()
+			collision = move_and_collide(tangent * remainder.length())
+		if collision:
+			break
 	_update_camera(0.0)
 	return collision
 
