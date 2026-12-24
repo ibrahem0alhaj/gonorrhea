@@ -2,6 +2,10 @@ extends Node3D
 ## Visual consumer. The caller routes validated events to their source or target avatar.
 
 const CEL_MATERIAL := preload("res://cast/mannequin_material.tres")
+const Gear := preload("res://cast/ibrahim_gear.gd")
+const HERO := preload("res://cast/ibrahim.glb")
+const HERO_SHADER := preload("res://cast/ink.gdshader")
+const EDGE_SHADER := preload("res://cast/outline.gdshader")
 const CLIPS := preload("res://cast/mannequin_animations.gd")
 const AIM := preload("res://cast/mannequin_aim.gd")
 const CUE := preload("res://fx/avatar_cue.gd")
@@ -27,6 +31,7 @@ static var _library: AnimationLibrary
 var _aim: SkeletonModifier3D
 var _kit: StringName
 var _looks: Node3D
+var _base_mesh: Mesh
 var _team := -1
 var _muted := false
 var _locomotion: StringName = &"idle"
@@ -35,6 +40,7 @@ var _action := false
 var _grounded := true
 
 func _ready() -> void:
+    _base_mesh = _meshes[0].mesh
     for mesh: MeshInstance3D in _meshes:
         mesh.material_override = CEL_MATERIAL
     _apply_team()
@@ -72,6 +78,7 @@ func configure(kit_id: StringName, team: int) -> void:
             _apply_look()
 
 func _apply_look() -> void:
+    _aim.keyboard = false
     if _looks != null:
         # Socket-mounted parts belong to the same look even when parented to the rig.
         for socket_name: String in SOCKETS:
@@ -80,9 +87,27 @@ func _apply_look() -> void:
                     part.queue_free()
         _looks.queue_free()
         _looks = null
+    var body := _meshes[0] as MeshInstance3D
+    if _kit == &"ibrahim":
+        # The identical joint order and bind pose let us reuse the live rig and all clips.
+        var template := HERO.instantiate()
+        body.mesh = template.find_children("*", "MeshInstance3D", true, false)[0].mesh
+        template.free()
+        var ink := ShaderMaterial.new()
+        ink.shader = HERO_SHADER
+        ink.set_shader_parameter(&"portrait",preload("res://cast/ibrahim_face.png"))
+        ink.set_shader_parameter(&"fabric",preload("res://cast/ibrahim_materials.png"))
+        var outline := ShaderMaterial.new()
+        outline.shader = EDGE_SHADER
+        ink.next_pass = outline
+        body.material_override = ink
+    else:
+        body.mesh = _base_mesh
+        body.material_override = CEL_MATERIAL
+    _apply_team()
     if _kit != &"ibrahim" and _kit != &"meshari":
         return
-    _looks = preload("res://cast/duel_looks.gd").new()
+    _looks = Gear.new() if _kit == &"ibrahim" else preload("res://cast/duel_looks.gd").new()
     add_child(_looks)
     _looks.build(_kit, self)
 
@@ -125,9 +150,13 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
 
 func _process(delta: float) -> void:
     _aim.advance_pose(delta, _action)
+    if _looks is Gear:
+        _looks.animate(delta)
 
 
 func play_event(event: GameEvent) -> void:
+    if _looks is Gear:
+        _looks.react(event)
     match event.kind:
         &"fire", &"melee":
             _play_action(event.kind)
@@ -135,7 +164,8 @@ func play_event(event: GameEvent) -> void:
             _play_action(&"hit")
             _play_cue(&"impact", impact_audio, event.position)
         &"dash":
-            _play_cue(&"dash", dash_audio, global_position)
+            if not _looks is Gear:
+                _play_cue(&"dash", dash_audio, global_position)
         &"charge_tell":
             if _kit == &"meshari":
                 _play_cue(&"charge_tell", null, global_position)
@@ -144,8 +174,11 @@ func play_event(event: GameEvent) -> void:
 
 func set_cues_muted(muted: bool) -> void:
     _muted = muted
+    if _looks is Gear:
+        _looks.effects.muted = muted
     for cue in _effects.get_children():
-        cue.set_muted(muted)
+        if cue.has_method("set_muted"):
+            cue.set_muted(muted)
 
 func _apply_team() -> void:
     var tint: Color = TEAM_TINTS[_team] if _team >= 0 and _team < TEAM_TINTS.size() else Color.TRANSPARENT
@@ -185,3 +218,8 @@ func _play_cue(kind: StringName, stream: AudioStream, origin: Vector3) -> void:
     _effects.add_child(cue)
     cue.global_transform = Transform3D(global_basis.orthonormalized(), origin)
     cue.play(kind, stream, _muted)
+
+
+func sync_router(state: PawnState, live: bool) -> void:
+    if _looks is Gear:
+        _looks.sync(state,live)

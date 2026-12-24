@@ -1,10 +1,10 @@
 # Ten friends · ten ways to ruin a normal dinner
 
-These are fictional roles and draft lines for a private game. One skeleton, same base stats, one ability and a different-looking melee prop per character. Props never extend reach. Colors describe accents. Team identification always wins. These values are proposals until playtested.
+These are fictional roles and draft lines for a private game. One shared skeleton and hitbox. Ibrahim has a complete personal kit. The other characters retain their shared weapon and signature skills. Props never extend reach. Colors describe accents. Team identification always wins. These values are proposals until playtested.
 
 | Character | Role | E · signature | Cooldown | F · melee look |
 |---|---|---|---:|---|
-| [Ibrahim](#ibrahim) | Recon | Task Manager | 14 s | Keyboard slap |
+| [Ibrahim](#ibrahim) | Recon | Ping | 12 s | Keyboard slap |
 | [Akeel](#akeel) | Defense | Credit Limit | 14 s | Gold card swipe |
 | [Bajunaid](#bajunaid) | Close burst | Warranty Void | 12 s | Tape roll swing |
 | [Omar](#omar) | Sustain | Family Meal | 13 s | Drumstick bonk |
@@ -17,11 +17,19 @@ These are fictional roles and draft lines for a private game. One skeleton, same
 
 ## Ibrahim
 
-A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. Cyan visor, tiny keyboard and a backpack router with two aerials.
+A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. Swept hair, beard, cyan visor, teal hoodie, keyboard and an eight-antenna router.
 
-**Task Manager · 14 s** — Personal snapshots at cast and one second later. Each marker lasts 1 s and shows an old position. No team reveal, live tracking or damage.
+**Packet Loss** · Hold left mouse to fire a 26 m beam. Each 0.1 s tick costs one cell and deals 9 damage. Press R to reseat the USB plug and reload all 24 cells in 1.5 s. F swings the keyboard for the shared 24 damage and 3 m shove.
 
-**Play** — Scan immediately before a doorway fight. A player who doubles back makes the second ping lie. **Counter** — Break contact or double back after the scan.
+**C · Lag Spike** · Blink up to 5 m, including in midair. Walls and bodies stop the blink. Recharge takes 5 s.
+
+**E · Ping** · Mark the nearest opponent within 20 m for 4 s. Ping gives living teammates three fixed positions at 0, 1.5 and 3 s. In free-for-all only Ibrahim hears the sonar. Three consecutive beam hits against the mark cut 1.5 s off an active Blink cooldown once per Ping. Missing a target costs no cooldown. A successful cast recharges in 12 s.
+
+**V · Network Outage** · After a 0.85 s warning, the backpack emits an 18 m pulse. For 4 s enemy gadgets shut down, guns fire 30% slower and sustained shots spread. The first shot stays accurate. The pulse deals no direct damage. Charge builds in 60 s of live play, plus 20 percentage points per 100 damage dealt. Charge survives a KO and resets with the round. Solo Practice starts charged and fills in 10 s.
+
+**Play** · Ping before rounding a corner. Blink sideways to open a firing lane and keep the beam on target.
+
+**Counter** · Change direction between pings. Leave the router’s radius during the warning, or space out shots and use melee.
 
 **Voice** · Syrian Arabic
 
@@ -29,9 +37,7 @@ A Syrian tech wizard blames every loss on the one friend who installed a free to
 
 *Who clicked ‘accept all’ again?*
 
-English alternate — “No, I will not fix your printer.”
-
-**Test** — Check that nobody else sees the pings and that a flank remains possible.
+**Test** · Check the three directional sounds from an allied position. The opponent should see a warning without private markers. In Solo Practice press T to place a target on open ground. Use E, C, then hold left mouse to trigger Full Bars. Try V beside the target and watch the EMP timer.
 
 ## Akeel
 

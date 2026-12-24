@@ -97,12 +97,15 @@ func _draw() -> void:
 	for side: int in [-1, 1]:
 		var x := center.x + 125 * side
 		draw_line(Vector2(x+2, center.y-12), Vector2(x-2, center.y+18), Color("#ffffff51"), 1., true)
-	# The unbound slots are visual reservations only. No input or fake charge.
-	_reserved(center + Vector2(-94, 0), &"item", "ITEM")
-	_meter(center + Vector2(-47, 0), &"dash", "C", &"dash", Pawn.DASH_COOLDOWN)
-	_meter(center, &"skill", "E", &"skill", Info.cooldown(_local.kit))
-	_meter(center + Vector2(47, 0), &"shove", "F", &"melee", Combat.MELEE_COOLDOWN)
-	_reserved(center + Vector2(94, 0), &"ultimate", "ULT")
+	var personal := _local.kit == &"ibrahim"
+	if personal:
+		_router(center)
+	else:
+		_reserved(center + Vector2(-94, 0), &"item", "ITEM")
+		_reserved(center + Vector2(94, 0), &"ultimate", "ULT")
+	_meter(center + Vector2(-47, 0), &"blink" if personal else &"dash", "C", &"dash", Pawn.DASH_COOLDOWN)
+	_meter(center, &"hotspot" if personal else &"skill", "E", &"skill", Info.cooldown(_local.kit))
+	_meter(center + Vector2(47, 0), &"keyboard" if personal else &"shove", "F", &"melee", Combat.MELEE_COOLDOWN)
 	if _local.hp <= 0.:
 		var left := ceili(_view.respawn[_local.slot])
 		_banner("RESPAWNING IN %d" % left, UI.PAPER)
@@ -128,13 +131,23 @@ func _health(p: Vector2) -> void:
 		Symbol.paint(self, &"shield", p + Vector2(10,-22), 14, UI.BLUE)
 		UI.text(self, "+%d" % ceili(shield), p.x + 23, p.y - 22, 16, UI.BLUE, true)
 		y -= 15
-	for timer in [&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
+	for timer in [&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
 		var left: float = _local.cooldowns.get(timer, 0.)
 		if left <= 0.:
 			continue
 		var text := ""
 		var tint := UI.AQUA
 		match timer:
+			&"outage":
+				text = "EMP   %.1fs   ·   Gadgets offline" % left
+				tint = UI.RED
+			&"pinged":
+				text = "PINGED   %.1fs" % left
+				tint = UI.ORANGE
+			&"emp_boot": text = "EMP   ·   Charging"
+			&"no_signal": text = "No enemy within 20 m"
+			&"target_blocked": text = "Find an open lane"
+			&"full_bars": text = "Full Bars   ·   Blink −1.5s"
 			&"credit_limit":
 				if shield <= 0.: continue
 				text = "Shield   %.1fs" % left
@@ -154,9 +167,9 @@ func _weapon(p: Vector2) -> void:
 	var ammo := _local.ammo
 	var remaining: float = _local.cooldowns.get(&"reload", 0.)
 	var ink := UI.AQUA if remaining > 0. else UI.RED if ammo <= 4 else UI.PAPER
-	Symbol.paint(self, &"gun", p + Vector2(10, 1), 21, UI.PAPER)
+	Symbol.paint(self, &"beam" if _local.kit == &"ibrahim" else &"gun", p + Vector2(10, 1), 21, UI.PAPER)
 	UI.text(self, str(ammo), p.x + 53, p.y - 1, 27, ink, true, RIGHT)
-	UI.text(self, "/ %d" % Combat.MAGAZINE, p.x + 57, p.y + 3, 15, Color("#e6e4ef"))
+	UI.text(self, "/ %d" % Combat.capacity(_local.kit), p.x + 57, p.y + 3, 15, Color("#e6e4ef"))
 	if remaining > 0. or ammo <= 4:
 		var hint := "Reload  %.1fs" % remaining if remaining > 0. else "R   RELOAD"
 		UI.text(self, hint, p.x + 40, p.y + 20, 13, UI.AQUA if remaining > 0. else UI.GOLD, false, CENTER)
@@ -169,8 +182,12 @@ func _reserved(at: Vector2, icon: StringName, label: String) -> void:
 
 func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, duration: float) -> void:
 	var seconds: float = _local.cooldowns.get(timer, 0.)
-	var signature := icon == &"skill"
+	var signature := timer == &"skill"
 	var ink := UI.GOLD if signature else UI.AQUA
+	if _local.cooldowns.get(&"outage", 0.) > 0. and (signature or icon == &"blink"):
+		Symbol.paint(self,&"lock",at,17.,UI.RED)
+		UI.text(self,key,at.x,at.y+23,12,UI.RED,false,CENTER)
+		return
 	if seconds <= 0.:
 		Symbol.paint(self, icon, at, 22. if signature else 19., ink if signature else UI.PAPER)
 		draw_arc(at, 14., PI * .27, PI * .73, 18, ink, 1.8, true)
@@ -190,6 +207,9 @@ func _match_strip() -> void:
 		_scores(mid)
 	if _hint_left > 0.:
 		var alpha := minf(1., _hint_left / .45)
+		if _view.practice:
+			_tab(size.x - 94, 45, 165, 26, alpha)
+			UI.text(self,"T    Place practice target",size.x - 94,58,14,Color(UI.AQUA,alpha),false,CENTER)
 		_tab(size.x - 90, 12, 157, 27, alpha)
 		UI.text(self, "TAB   Stats      ESC   Menu", size.x - 90, 25, 14, Color(UI.PAPER, alpha), false, CENTER)
 
@@ -262,3 +282,25 @@ func _reticle() -> void:
 			var diagonal := dir.rotated(PI*.25)
 			draw_line(at + diagonal * 9., at + diagonal * 17., UI.INK, 4., true)
 			draw_line(at + diagonal * 9., at + diagonal * 17., UI.GOLD, 2.5, true)
+
+
+func _router(center: Vector2) -> void:
+	var at := center + Vector2(94,0)
+	var power: float = _local.cooldowns.get(&"battery",0.)
+	var ready: bool = power >= 100. and _local.cooldowns.get(&"outage",0.) <= 0.
+	var ink := UI.GOLD if ready else UI.AQUA
+	draw_arc(at,16.,0.,TAU,48,Color("#ffffff44"),1.6,true)
+	if power > 0.:
+		draw_arc(at,16.,-PI*.5,power*TAU/100.-PI*.5,48,ink,2.2,true)
+	if ready:
+		Symbol.paint(self,&"outage",at,23.,UI.GOLD)
+	else:
+		UI.text(self,"%d%%" % floori(power),at.x,at.y,13,UI.PAPER,false,CENTER)
+	UI.text(self,"V",at.x,at.y+23,12,UI.GOLD if ready else UI.PAPER,false,CENTER)
+	var refunded: bool = _local.cooldowns.get(&"full_bars",0.) > 0.
+	var contacts: int = int(_local.cooldowns.get(&"link",0.))
+	for i in 3:
+		var h := 6.+5.*i
+		var tint := UI.GOLD if refunded else UI.AQUA if contacts>i else Color("#d3d3dfaa")
+		draw_rect(Rect2(center.x-104+i*7,center.y+8-h,4,h),tint)
+	UI.text(self,"PASSIVE",center.x-94,center.y+23,10,UI.AQUA if refunded else RESERVED,false,CENTER)

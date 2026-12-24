@@ -56,7 +56,7 @@ func _receipts(host: PeerSession, scanner: PeerSession, charger: PeerSession) ->
 		"C2 selections are applied on host")
 	await until(func(): return charger.local_pawn.read_state().kit == &"meshari" and scanner.local_pawn.read_state().kit == &"ibrahim",
 		"C2 selections apply on owners")
-	check(_avatar(scanner, 1).get_socket(&"HandR").get_child_count() > 0, "Ibrahim's prop is attached")
+	check(_avatar(scanner, 1).get_socket(&"Back").has_node("PacketLoss"), "Ibrahim’s keyboard follows his torso")
 	check(_avatar(charger, 2).get_socket(&"HandR").get_child_count() > 0, "Meshari's prop is attached")
 	check(_tint(scanner, 1) == Color("#f27a45") and _tint(charger, 2) == Color("#39b9e4"), "Orange and Blue match D2")
 
@@ -83,7 +83,7 @@ func _receipts(host: PeerSession, scanner: PeerSession, charger: PeerSession) ->
 	_place(host, 1, Vector3(0, 0, -10), 26.0)
 	_place(host, 2, Vector3(0, 0, -7))
 	scanner.set_local_input(Vector2.ZERO, 0, 0, SKILL)
-	await until(func(): return scanner.get_node("PersonalScan").get_child_count() == 2, "B2 scan reaches its owner")
+	await until(func(): return scanner.get_node("PersonalScan").get_child_count() == 1, "Ping reaches its owner with one target")
 	check(host.get_node("PersonalScan").get_child_count() == 0 and charger.get_node("PersonalScan").get_child_count() == 0,
 		"No scan markers on the host or the non-casting client")
 	var hits: Array[GameEvent] = []
@@ -101,7 +101,15 @@ func _receipts(host: PeerSession, scanner: PeerSession, charger: PeerSession) ->
 
 	host._rules.seconds_left = 0.001
 	await until(func(): return scanner.match_view.repick, "D2 opens repick after Receipts round")
-	check(_shell(scanner).party_lobby.visible and _shell(scanner).party_scoreboard.visible, "Actual D2 repick and scoreboard visible")
+	check(_shell(scanner).party_lobby.visible and not _shell(scanner).party_scoreboard.visible,
+		"Character repick opens unobscured")
+	var tab := InputEventAction.new()
+	tab.action = &"scoreboard"
+	tab.pressed = true
+	scanner.get_parent()._input(tab)
+	check(_shell(scanner).party_scoreboard.visible, "Tab still opens stats during repick")
+	scanner.get_parent()._input(tab)
+	check(not _shell(scanner).party_scoreboard.visible, "Back to repick")
 	check(scanner.match_view.history[0].kos[2] == 1 and scanner.match_view.team_wins == [1, 0],
 		"Round K/D and team win replicated")
 	scanner.set_lobby_kit(&"omar" if _kit_count(host, &"omar") == 0 else &"muath")

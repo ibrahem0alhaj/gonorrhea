@@ -16,3 +16,5 @@ var shield: float = 0.0
 var ammo: int = 0
 # Action ID -> seconds remaining.
 var cooldowns: Dictionary[StringName, float] = {}
+var transmitting := false
+var beam_end := Vector3.ZERO

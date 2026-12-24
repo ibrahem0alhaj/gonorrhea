@@ -12,7 +12,9 @@
 | R | Reload |
 | F | Melee shove |
 | E | Character skill |
-| C | Dash |
+| C | Dash or Blink |
+| V | Ibrahim’s ultimate |
+| T | Place a target in Solo Practice |
 | Space | Jump |
 | Q | Swap shoulder camera |
 | Tab | Hold for scores, or tap to pin and tap again to close |
@@ -26,7 +28,20 @@ The host starts a room, shares the connection address and chooses Receipts, Left
 
 Pick an open character and press **Ready up**. Changing a pick clears that player's ready state. Changing the mode or swapping sides clears everyone's ready state. The host confirms uneven teams if needed and presses **Start game**. A solo host can use **Start practice**. Between rounds, keep your character or choose another available one.
 
-The bottom row shows health, dash, character skill, shove and ammunition. While an action recharges, its icon changes to a countdown in seconds. The ring fills until the icon returns. **Item** and **Ult** are reserved for future use. When ammo runs low, press **R** to reload. The Tab and Esc reminder fades after 4.5 seconds. Both keys keep working.
+The bottom row shows health, dash, character skill, shove and ammunition. While an action recharges, its icon changes to a countdown in seconds. The ring fills until the icon returns. Ibrahim has a **Full Bars** passive indicator and an ultimate meter. The other characters still have reserved slots. When ammo runs low, press **R** to reload. The Tab and Esc reminder fades after 4.5 seconds. Both keys keep working.
+
+## Ibrahim
+
+Choose Ibrahim, then **View Kit** to rotate his model. Select **Router** to inspect the backpack and **Full Body** to zoom out. Escape returns to the lobby.
+
+- **Hold left mouse** for Packet Loss. Keep the Wi-Fi beam on the target within 26 m. Each of its 24 cells deals 9 damage. **R** reloads in 1.5 seconds.
+- **E** marks the nearest opponent within 20 m. Three directional pings reveal where they were at each pulse. Only you and living teammates receive the pings. The opponent sees a warning.
+- **C** blinks up to 5 m, even in the air. **Full Bars** cuts 1.5 seconds off an active Blink cooldown for three consecutive beam hits on a marked target, once per Ping.
+- **F** delivers a keyboard slap for 24 damage and a shove.
+- **V** charges up the router for 0.85 seconds, then jams enemy gadgets within 18 m for four seconds. Enemy weapons fire more slowly and sustained fire loses accuracy. If you get caught, space your shots or close in for melee.
+- **T** in Solo Practice places a target ahead of you on open ground. Try E, C and the beam in that order. V starts ready and recharges faster in practice.
+
+## Match and settings
 
 The scoreboard shows the mode and round. It lists kills, deaths, damage and K/D for this set. The round columns show kills/deaths. Damage includes shields and excludes overkill. In Hotspot, kills and zone points are separate.
 

@@ -9,7 +9,7 @@ const MODES := {
 }
 # Role, signature, short instructions, accent. No final portraits required.
 const CAST := {
-	&"ibrahim": ["Recon", "Task Manager", "Scan twice to reveal enemies to you through cover.", Color("#53e5ea")],
+	&"ibrahim": ["Recon", "Ping", "Mark the nearest enemy within 20 m. Your team hears three sonar pings.", Color("#53e5ea")],
 	&"akeel": ["Defense", "Credit Limit", "Gain a 30 HP shield for 3.5 seconds.", Color("#ffce50")],
 	&"bajunaid": ["Close burst", "Warranty Void", "Hit and push enemies in a narrow cone ahead.", Color("#b7e369")],
 	&"omar": ["Sustain", "Family Meal", "Heal up to 40 HP over 4 seconds. Taking a hit interrupts the meal.", Color("#ffa569")],

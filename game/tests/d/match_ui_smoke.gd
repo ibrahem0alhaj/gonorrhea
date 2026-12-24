@@ -27,6 +27,19 @@ func _run() -> void:
 		return
 	_check(panel.visible and panel._start.disabled, "Ready gates Start")
 	_check(panel._picks.size() == 10 and panel._modes.size() == 3, "All current choices available")
+	_check(panel._inspect.visible, "Ibrahim has a kit preview")
+	panel._inspect.pressed.emit()
+	await process_frame
+	_check(panel._preview._actor._looks.arms.size() == 8, "Living character, same router")
+	panel._preview._back.pressed.emit()
+	panel._preview._zoom.pressed.emit()
+	_check(panel._preview._reverse and panel._preview._full, "Full body and router views")
+	_key(KEY_ESCAPE, true)
+	_key(KEY_ESCAPE, false)
+	_check(panel._preview == null and panel._inspect.has_focus(), "Esc restores the lobby")
+	settings.set_captions(false)
+	_check(not session._lines.visible, "Captions follow the local setting")
+	settings.set_captions(true)
 	panel._nickname.text = "Faris"
 	panel._nickname.text_submitted.emit("Faris")
 	_check(session.match_view.lobby.players[0].name == "Faris", "Local room nickname")
@@ -38,6 +51,7 @@ func _run() -> void:
 	panel._modes[&"left_on_read"].pressed.emit()
 	_check(panel._start.disabled and session.match_view.mode == &"left_on_read", "Mode clears ready")
 	panel._picks[&"akeel"].pressed.emit()
+	_check(not panel._inspect.visible, "Switching kit removes the character preview")
 	panel._ready_pick.pressed.emit()
 	panel._start.pressed.emit()
 	await physics_frame

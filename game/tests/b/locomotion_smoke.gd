@@ -28,7 +28,10 @@ func _run() -> void:
 	await physics_frame
 	for kit: StringName in GameContract.KIT_IDS:
 		var baseline: Profile = Profile.for_kit(kit)
-		_check(baseline.run == 7. and baseline.sprint == 9.45, "Common roster pace")
+		if kit == &"ibrahim":
+			_check(baseline.run == 7.65 and baseline.sprint == 10.15, "Ibrahim takes the light profile")
+		else:
+			_check(baseline.run == 7. and baseline.sprint == 9.45, "Common roster pace")
 	for weight in [Profile.Weight.STANDARD, Profile.Weight.HEAVY, Profile.Weight.LIGHT]:
 		_profile_drill(weight)
 	pawn.profile = Profile.new()

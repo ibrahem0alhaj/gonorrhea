@@ -4,6 +4,7 @@ extends Button
 const UI := preload("res://ui/match_theme.gd")
 const Info := preload("res://ui/roster.gd")
 const Symbol := preload("res://ui/symbols.gd")
+const FACE := preload("res://ui/ibrahim.png")
 var code: StringName
 var chosen := false
 var taken_by := ""
@@ -13,6 +14,7 @@ var _hot := false
 
 func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var blank := StyleBoxEmpty.new()
 	for state in ["normal", "disabled", "hover", "focus", "pressed"]:
 		add_theme_stylebox_override(state, blank)
@@ -76,6 +78,13 @@ func _pick() -> void:
 	var accent: Color = data[3]
 	var name_color := UI.INK if chosen else UI.DIM if disabled else UI.PAPER
 	var detail_color := Color("#493714") if chosen else UI.DIM
+	if code == &"ibrahim":
+		draw_texture_rect(FACE, Rect2(6,8,53,53),false,Color("#ffffff99") if disabled else Color.WHITE)
+		UI.text(self,"IBRAHIM",65,size.y*.35,20,name_color,true)
+		UI.text(self,data[0] if not taken_by else UI.short_name(taken_by,57,14),65,size.y*.70,14,detail_color)
+		if chosen or disabled:
+			Symbol.paint(self,&"ready" if chosen else &"lock",Vector2(size.x-17,size.y*.68),15,name_color)
+		return
 	draw_style_box(UI.surface(UI.INK if chosen else accent.darkened(.48) if disabled else accent,
 			Color.TRANSPARENT, 2), Rect2(10, 13, 4, size.y - 27))
 	UI.text(self, str(code).to_upper(), 22, size.y * .34, 22, name_color, true)

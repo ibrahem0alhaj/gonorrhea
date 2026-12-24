@@ -14,6 +14,7 @@ enum Action {
 	WALK = 1 << 8,
 	SPRINT = 1 << 9,
 	SLIDE = 1 << 10,
+	ULTIMATE = 1 << 11,
 }
 
 var seq: int = 0

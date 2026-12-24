@@ -1,9 +1,9 @@
 extends RefCounted
 ## Shared tuning. A kit only needs an entry here when its movement is ready.
-## Jump height and dash distance stay common so every build can take the same routes.
+## Jump height stays common. Kit-specific dashes are handled by the pawn.
 
 enum Weight { LIGHT, STANDARD, HEAVY }
-const KIT_WEIGHTS := {}
+const KIT_WEIGHTS := {&"ibrahim": Weight.LIGHT}
 
 var run := 7.0
 var walk := 3.15

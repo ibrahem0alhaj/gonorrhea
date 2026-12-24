@@ -121,61 +121,62 @@ def oval(center, radii, joint, color, segments=20):
 def profile(rows, joint):
     return [(t, x, z, rigid(joint)) for t, x, z in rows]
 
+if __name__ == "__main__":
+    # Tapered torso, neck and oversized rounded head give a readable human silhouette.
+    tube((0, .97, 0), (0, 1.44, 0), [
+        (0, .145, .09, rigid("Hips")),
+        (.09, .163, .105, rigid("Hips")),
+        (.25, .165, .105, [("Hips", .5), ("Spine", .5)]),
+        (.48, .17, .11, rigid("Spine")),
+        (.72, .225, .135, [("Spine", .25), ("Chest", .75)]),
+        (.86, .235, .124, rigid("Chest")),
+        (.95, .15, .105, rigid("Chest")),
+        (1, .075, .065, rigid("Chest")),
+    ], "shell", 28)
+    tube((0, .79, 0), (0, 1.0, 0), profile([(0, .065, .065), (.18, .16, .09), (.45, .178, .115), (.74, .175, .109), (1, .153, .098)], "Hips"), "trim", 28)
+    oval((0, 1.445, 0), (.067, .09, .064), "Neck", "trim")
+    oval((0, 1.625, -.007), (.155, .163, .14), "Head", "shell", 28)
 
-# Tapered torso, neck and oversized rounded head give a readable human silhouette.
-tube((0, .97, 0), (0, 1.44, 0), [
-    (0, .145, .09, rigid("Hips")),
-    (.09, .163, .105, rigid("Hips")),
-    (.25, .165, .105, [("Hips", .5), ("Spine", .5)]),
-    (.48, .17, .11, rigid("Spine")),
-    (.72, .225, .135, [("Spine", .25), ("Chest", .75)]),
-    (.86, .235, .124, rigid("Chest")),
-    (.95, .15, .105, rigid("Chest")),
-    (1, .075, .065, rigid("Chest")),
-], "shell", 28)
-tube((0, .79, 0), (0, 1.0, 0), profile([(0, .065, .065), (.18, .16, .09), (.45, .178, .115), (.74, .175, .109), (1, .153, .098)], "Hips"), "trim", 28)
-oval((0, 1.445, 0), (.067, .09, .064), "Neck", "trim")
-oval((0, 1.625, -.007), (.155, .163, .14), "Head", "shell", 28)
+    for sign, side in ((1, "R"), (-1, "L")):
+        # Ears and simple face, all bound to the head.
+        oval((sign*.151, 1.62, -.005), (.031, .045, .035), "Head", "shell", 12)
+        oval((sign*.057, 1.65, -.131), (.024, .033, .014), "Head", "ink", 16)
+        oval((sign*.06, 1.698, -.113), (.032, .009, .011), "Head", "trim", 12)
+        shoulder = joint_pos["UpperArm"+side]
+        hand = joint_pos["Hand"+side]
+        upper, lower, palm = "UpperArm"+side, "Forearm"+side, "Hand"+side
+        tube(shoulder, hand, [
+            (0, .071, .074, rigid(upper)),
+            (.10, .089, .084, rigid(upper)),
+            (.30, .077, .072, rigid(upper)),
+            (.49, .065, .063, [(upper, .65), (lower, .35)]),
+            (.58, .066, .062, [(upper, .2), (lower, .8)]),
+            (.76, .063, .058, rigid(lower)),
+            (.94, .041, .043, rigid(lower)),
+            (1, .038, .039, [(lower, .5), (palm, .5)]),
+        ], "shell")
+        oval(shoulder, (.093, .10, .093), upper, "trim")
+        oval((sign*.411, .835, -.027), (.062, .075, .047), palm, "trim")
+        oval((sign*.37, .849, -.061), (.032, .043, .028), palm, "trim")
 
-for sign, side in ((1, "R"), (-1, "L")):
-    # Ears and simple face, all bound to the head.
-    oval((sign*.151, 1.62, -.005), (.031, .045, .035), "Head", "shell", 12)
-    oval((sign*.057, 1.65, -.131), (.024, .033, .014), "Head", "ink", 16)
-    oval((sign*.06, 1.698, -.113), (.032, .009, .011), "Head", "trim", 12)
-    shoulder = joint_pos["UpperArm"+side]
-    hand = joint_pos["Hand"+side]
-    upper, lower, palm = "UpperArm"+side, "Forearm"+side, "Hand"+side
-    tube(shoulder, hand, [
-        (0, .071, .074, rigid(upper)),
-        (.10, .089, .084, rigid(upper)),
-        (.30, .077, .072, rigid(upper)),
-        (.49, .065, .063, [(upper, .65), (lower, .35)]),
-        (.58, .066, .062, [(upper, .2), (lower, .8)]),
-        (.76, .063, .058, rigid(lower)),
-        (.94, .041, .043, rigid(lower)),
-        (1, .038, .039, [(lower, .5), (palm, .5)]),
-    ], "shell")
-    oval(shoulder, (.093, .10, .093), upper, "trim")
-    oval((sign*.411, .835, -.027), (.062, .075, .047), palm, "trim")
-    oval((sign*.37, .849, -.061), (.032, .043, .028), palm, "trim")
+        thigh, shin, foot = "Thigh"+side, "Shin"+side, "Foot"+side
+        tube(joint_pos[thigh], joint_pos[foot], [
+            (0, .08, .087, rigid(thigh)),
+            (.1, .102, .105, rigid(thigh)),
+            (.32, .09, .09, rigid(thigh)),
+            (.48, .068, .074, [(thigh, .7), (shin, .3)]),
+            (.58, .066, .073, [(thigh, .2), (shin, .8)]),
+            (.74, .074, .075, rigid(shin)),
+            (.95, .047, .052, rigid(shin)),
+            (1, .043, .049, [(shin, .5), (foot, .5)]),
+        ], "trim")
+        oval((sign*.12, .09, -.057), (.081, .09, .137), foot, "shell")
+        oval((sign*.12, .025, -.061), (.082, .025, .139), foot, "trim")
 
-    thigh, shin, foot = "Thigh"+side, "Shin"+side, "Foot"+side
-    tube(joint_pos[thigh], joint_pos[foot], [
-        (0, .08, .087, rigid(thigh)),
-        (.1, .102, .105, rigid(thigh)),
-        (.32, .09, .09, rigid(thigh)),
-        (.48, .068, .074, [(thigh, .7), (shin, .3)]),
-        (.58, .066, .073, [(thigh, .2), (shin, .8)]),
-        (.74, .074, .075, rigid(shin)),
-        (.95, .047, .052, rigid(shin)),
-        (1, .043, .049, [(shin, .5), (foot, .5)]),
-    ], "trim")
-    oval((sign*.12, .09, -.057), (.081, .09, .137), foot, "shell")
-    oval((sign*.12, .025, -.061), (.082, .025, .139), foot, "trim")
+    oval((0, 1.602, -.142), (.026, .032, .028), "Head", "shell", 16)
+    oval((0, 1.557, -.129), (.044, .009, .012), "Head", "ink", 16)
+    oval((0, 1.305, -.126), (.042, .042, .012), "Chest", "trim", 16)
 
-oval((0, 1.602, -.142), (.026, .032, .028), "Head", "shell", 16)
-oval((0, 1.557, -.129), (.044, .009, .012), "Head", "ink", 16)
-oval((0, 1.305, -.126), (.042, .042, .012), "Chest", "trim", 16)
 
 # Pack GLB with one skin and a node per joint. The bind matrices undo global
 # joint translation; there are no axis or scale corrections in the game.
@@ -203,45 +204,53 @@ def accessor(values, fmt, gl_type, component, target=None, bounds=False):
     accessors.append(item)
     return len(accessors)-1
 
+def export_glb(destination=OUTPUT, label="Mannequin", uvs=None):
+    attrs = {
+        "POSITION": accessor(positions, "3f", "VEC3", 5126, 34962, True),
+        "NORMAL": accessor(normals, "3f", "VEC3", 5126, 34962),
+        "COLOR_0": accessor(colors, "4f", "VEC4", 5126, 34962),
+        "JOINTS_0": accessor(joints, "4H", "VEC4", 5123, 34962),
+        "WEIGHTS_0": accessor(weights, "4f", "VEC4", 5126, 34962),
+    }
+    if uvs:
+        assert len(uvs) == len(positions)
+        attrs["TEXCOORD_0"] = accessor(uvs, "2f", "VEC2", 5126, 34962)
+    wide = len(positions) > 65535
+    index_accessor = accessor(indices, "I" if wide else "H", "SCALAR", 5125 if wide else 5123, 34963)
+    nodes, matrices = [], []
+    for name, parent, (x, y, z) in bones:
+        node = {"name": name, "translation": sub((x, y, z), joint_pos[parent]) if parent else (x, y, z)}
+        children = [joint_ids[n] for n, p, _ in bones if p == name]
+        if children:
+            node["children"] = children
+        nodes.append(node)
+        matrices.append((1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1))
+    bind = accessor(matrices, "16f", "MAT4", 5126)
+    nodes.append({"name": label+"Mesh", "mesh": 0, "skin": 0})
+    data = {
+        "asset": {"version": "2.0", "generator": "10 Unread C0 procedural mannequin" if label == "Mannequin" else "10 Unread • "+label},
+        "scene": 0, "scenes": [{"nodes": [0, len(bones)]}],
+        "nodes": nodes,
+        "skins": [{"name": label+"Rig", "joints": list(range(len(bones))), "skeleton": 0,
+                   "inverseBindMatrices": bind}],
+        "meshes": [{"name": label, "primitives": [{"attributes": attrs, "indices": index_accessor,
+                                                        "material": 0}]}],
+        "materials": [{"name": label+"Palette", "pbrMetallicRoughness": {
+            "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": .9}}],
+        "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
+    }
+    encoded = json.dumps(data, separators=(",", ":")).encode("utf-8")
+    encoded += b" " * (-len(encoded)%4)
+    blob.extend(b"\0" * (-len(blob)%4))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("wb") as stream:
+        stream.write(struct.pack("<4sII", b"glTF", 2, 12+8+len(encoded)+8+len(blob)))
+        stream.write(struct.pack("<I4s", len(encoded), b"JSON"))
+        stream.write(encoded)
+        stream.write(struct.pack("<I4s", len(blob), b"BIN\0"))
+        stream.write(blob)
+    print(f"{destination.name}: {len(bones)} joints, {len(positions)} vertices, {len(indices)//3} triangles")
 
-attrs = {
-    "POSITION": accessor(positions, "3f", "VEC3", 5126, 34962, True),
-    "NORMAL": accessor(normals, "3f", "VEC3", 5126, 34962),
-    "COLOR_0": accessor(colors, "4f", "VEC4", 5126, 34962),
-    "JOINTS_0": accessor(joints, "4H", "VEC4", 5123, 34962),
-    "WEIGHTS_0": accessor(weights, "4f", "VEC4", 5126, 34962),
-}
-index_accessor = accessor(indices, "H", "SCALAR", 5123, 34963)
-nodes, matrices = [], []
-for name, parent, (x, y, z) in bones:
-    node = {"name": name, "translation": sub((x, y, z), joint_pos[parent]) if parent else (x, y, z)}
-    children = [joint_ids[n] for n, p, _ in bones if p == name]
-    if children:
-        node["children"] = children
-    nodes.append(node)
-    matrices.append((1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1))
-bind = accessor(matrices, "16f", "MAT4", 5126)
-nodes.append({"name": "MannequinMesh", "mesh": 0, "skin": 0})
-data = {
-    "asset": {"version": "2.0", "generator": "10 Unread C0 procedural mannequin"},
-    "scene": 0, "scenes": [{"nodes": [0, len(bones)]}],
-    "nodes": nodes,
-    "skins": [{"name": "MannequinRig", "joints": list(range(len(bones))), "skeleton": 0,
-               "inverseBindMatrices": bind}],
-    "meshes": [{"name": "Mannequin", "primitives": [{"attributes": attrs, "indices": index_accessor,
-                                                    "material": 0}]}],
-    "materials": [{"name": "MannequinPalette", "pbrMetallicRoughness": {
-        "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": .9}}],
-    "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
-}
-encoded = json.dumps(data, separators=(",", ":")).encode("utf-8")
-encoded += b" " * (-len(encoded)%4)
-blob.extend(b"\0" * (-len(blob)%4))
-OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-with OUTPUT.open("wb") as stream:
-    stream.write(struct.pack("<4sII", b"glTF", 2, 12+8+len(encoded)+8+len(blob)))
-    stream.write(struct.pack("<I4s", len(encoded), b"JSON"))
-    stream.write(encoded)
-    stream.write(struct.pack("<I4s", len(blob), b"BIN\0"))
-    stream.write(blob)
-print(f"{OUTPUT.name}: {len(bones)} joints, {len(positions)} vertices, {len(indices)//3} triangles")
+
+if __name__ == "__main__":
+    export_glb()

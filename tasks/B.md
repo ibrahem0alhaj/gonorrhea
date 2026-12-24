@@ -20,4 +20,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **B11** · Build shared walking, running, sprinting, jumping and sliding for Port Said. Check the standard, light and heavy profiles, low cover, both ramp directions, guest prediction and a signed Windows build. Keep all ten kits on standard for now.
 
+- [x] **B12** · Build Ibrahim’s light movement, keyboard beam, Blink, team Ping, Full Bars and router EMP. Add the original hero model, portrait, Syrian Arabic lines, lobby kit viewer and practice target. Check the kit under delay with an ally and an enemy, then verify a signed Windows build.
+
 For a later task use a fresh branch such as `codex/b1-combat`. If the prior PR is still open, respond to feedback there before starting dependent work.

@@ -50,13 +50,14 @@ Auto-split as evenly as possible with at most five per side. Show both rosters b
 | R | Reload an 18-shot magazine in 1.35 s. Unlimited reserve. |
 | F | Melee for 24 damage and a 3 m shove on open floor. Reach 2.2 m, 100° total arc, 0.12 s windup, one target, 1.1 s cooldown. |
 | E | Use the signature skill shown in [the cast](03_CAST.md). |
-| Tab, Esc | Hold scoreboard. Release mouse for settings or leave confirmation. |
+| V, T | Network Outage for Ibrahim. In Solo Practice, T places a target ahead of the camera. |
+| Tab, Esc | Hold or tap for the scoreboard. Release mouse for settings or leave confirmation. |
 
-100 HP. Shared upright capsule 1.8 m tall, 0.38 m radius. No headshot multiplier. Five clean hits take 0.72 s from the first hit. No random accuracy penalty or paid boosts. Check the camera aim point and trace from the muzzle so camera peeking cannot shoot through a wall. A visible melee swing requires line of sight. Give melee and firing a shared 0.25 s recovery after the swing. Prevent simultaneous offensive actions in one tick.
+100 HP. Shared upright capsule 1.8 m tall, 0.38 m radius. No headshot multiplier. Five clean blaster hits take 0.72 s from the first hit. No random accuracy penalty or paid boosts. Check the camera aim point and trace from the muzzle so camera peeking cannot shoot through a wall. A visible melee swing requires line of sight. Give melee and firing a shared 0.25 s recovery after the swing. Prevent simultaneous offensive actions in one tick.
 
 Only enemies take damage and knockback. Use a swept, collision-aware impulse. A 5 m launch can feel huge with a dust trail, swinging legs and a fast camera recovery. Keep full aim and restore steering within 0.2 s. For 0.65 s after a shove, further shoves deal normal damage with no extra displacement. No fall damage or instant ring-outs in the first court. Decorative trays, cups and ragdolls simulate locally without game collision.
 
-All ten characters currently share the standard movement profile. The light and heavy presets in [movement_profile.gd](../game/combat/movement_profile.gd) are for later tuning. Run `res://tests/b/locomotion_smoke.gd` to compare them on both citadel ramps. All three use the same jump height and dash distance.
+[Ibrahim](03_CAST.md#ibrahim) uses the light profile. He walks at 3.5 m/s, runs at 7.65 m/s and sprints at 10.15 m/s. He gets a keyboard beam, Blink, Ping and a router EMP. The other nine use the standard values above. The heavy preset remains available for later tuning in [movement_profile.gd](../game/combat/movement_profile.gd). Run `res://tests/b/locomotion_smoke.gd` to compare them on both citadel ramps. All three share the same jump height. Ibrahim’s C travels up to 5 m.
 
 ## D · Port Said (بور صعيد)
 
