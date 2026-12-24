@@ -1,0 +1,127 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://tests/d/party_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" path="res://maps/food_court.tscn" id="2_map"]
+[ext_resource type="PackedScene" path="res://ui/shell.tscn" id="3_shell"]
+
+[sub_resource type="Environment" id="Environment_party"]
+background_mode = 1
+background_color = Color(0.12, 0.15, 0.18, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.92, 0.94, 1, 1)
+ambient_light_energy = 0.65
+
+[node name="PartyPreview" type="Node3D"]
+script = ExtResource("1_preview")
+
+[node name="FoodCourt" parent="." instance=ExtResource("2_map")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_party")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 55, 0)
+rotation_degrees = Vector3(-90, 0, 0)
+projection = 1
+current = true
+size = 48.0
+
+
+[node name="PracticeTarget" type="Label3D" parent="."]
+unique_name_in_owner = true
+visible = false
+position = Vector3(0, 1.0, 0)
+billboard = 1
+font_size = 96
+text = "Target"
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Shell" parent="Overlay" instance=ExtResource("3_shell")]
+
+[node name="Fixture" type="PanelContainer" parent="Overlay"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 216.0
+
+[node name="Controls" type="VBoxContainer" parent="Overlay/Fixture"]
+
+[node name="Title" type="Label" parent="Overlay/Fixture/Controls"]
+text = "Local party fixture"
+
+[node name="SeatLabel" type="Label" parent="Overlay/Fixture/Controls"]
+text = "Play as"
+
+[node name="Seat" type="OptionButton" parent="Overlay/Fixture/Controls"]
+unique_name_in_owner = true
+
+[node name="Setup" type="VBoxContainer" parent="Overlay/Fixture/Controls"]
+unique_name_in_owner = true
+
+[node name="CountLabel" type="Label" parent="Overlay/Fixture/Controls/Setup"]
+text = "Players"
+
+[node name="Count" type="SpinBox" parent="Overlay/Fixture/Controls/Setup"]
+unique_name_in_owner = true
+min_value = 1.0
+max_value = 10.0
+value = 2.0
+
+[node name="AutoReady" type="Button" parent="Overlay/Fixture/Controls/Setup"]
+unique_name_in_owner = true
+text = "Fill picks and ready all"
+
+[node name="Combat" type="HBoxContainer" parent="Overlay"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -58.0
+offset_right = 280.0
+offset_bottom = -20.0
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Target" type="OptionButton" parent="Overlay/Combat"]
+unique_name_in_owner = true
+
+[node name="KO" type="Button" parent="Overlay/Combat"]
+unique_name_in_owner = true
+text = "Simulate KO"
+
+[node name="Trade" type="Button" parent="Overlay/Combat"]
+unique_name_in_owner = true
+text = "Trade KOs"
+
+[node name="Skip" type="Button" parent="Overlay/Combat"]
+unique_name_in_owner = true
+text = "Advance clock"
+
+[node name="Practice" type="HBoxContainer" parent="Overlay"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -58.0
+offset_right = 220.0
+offset_bottom = -20.0
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="HitTarget" type="Button" parent="Overlay/Practice"]
+unique_name_in_owner = true
+text = "Simulate target hit"
+
+[node name="ResetPractice" type="Button" parent="Overlay/Practice"]
+unique_name_in_owner = true
+text = "Reset practice"
