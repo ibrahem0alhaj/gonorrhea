@@ -2,12 +2,10 @@
 - B5 pending on codex/b5-balance from 8afb913. Added game/tests/b/Measure-BalanceSample.ps1 and a clearly synthetic fixture.
 - Synthetic checks passed build/mode/kit/pilot grouping, KO/death totals and rotation coverage. Human evidence and before/after replay are pending.
 - Next — collect baseline Receipts, Left on Read and Hotspot rows per docs/07_PLAYTEST.md. Append anonymous pilot and night IDs, keep round IDs unique within each night, and supply round outcomes for win/placement comparisons. Rotate across at least three pilots and two nights, swap sides and exclude uneven or modified rounds. Replay one demonstrated outlier before and after tuning.
-- B4 complete on codex/b4-final-skills from ea42e26. Host combat runs the four remaining E skills.
-- Godot 4.8 final_skills_smoke passed occlusion, nonstacking/dash escape, blink clearance, warning timing, death/disconnect/reset and guest authority on UDP 17444. B0 movement and shove recovery passed.
+- B4 from ea42e26 passed final_skills_smoke, B0 movement and shove recovery.
 - Public event kind skill uses value.kit, phase, position and host_tick. Show a visible placeholder for each cast cue, even with audio muted.
 - Bajunaid windup (0.25 s) → burst → end. Adham cast (4 s, radius 3.6) → end. Show rattle tell and a white patch outline.
 - Osama land (flash; clear interpolation/prediction even on short blinks) and cast (2 s, yaw, departure position) → end. Double is visual only.
 - Abdulaziz windup (1.4 s, radius 3.8) → pulse → end. Show a countdown ring and pulse at the fixed position.
 - Start/end placeholders by source + kit. End reason is expired/interrupted. Clear all on round/phase or session teardown and clear source visuals on roster removal; unregister_pawn cancels effects on disconnect/reset and KO cancels immediately.
-- A4 snapshot note — ayran_slow reduces ordinary running and preserves a short slide; forward the cooldown for local prediction. Transport can reuse existing skill value payload.
-- Unverified — live A4 presentation, end-to-end effect timing and play feel. Next — wire visible placeholders and check one live cast of each kit.
+- A4 prediction uses ayran_slow; transport can reuse the skill value payload. Live timing and play feel remain unverified.
