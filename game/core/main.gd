@@ -27,7 +27,6 @@ var _score_signature: Array = []
 var _last_picks: Dictionary = {}
 var _repick := false
 var _return_button: Button
-var _connection_action: Button
 var _shown_phase := PeerSession.Phase.LOBBY
 
 
@@ -49,46 +48,41 @@ func _ready() -> void:
 	$HUD.add_child(_return_button)
 	_return_button.pressed.connect(session.request_lobby)
 	_return_button.hide()
-	_connection_action = Button.new()
-	_connection_action.position = Vector2(16, 50)
-	$HUD.add_child(_connection_action)
-	_connection_action.hide()
-	_connection_action.pressed.connect(_connection_action_pressed)
-	shell.updates.busy_changed.connect(_connection_action.set_disabled)
-	session.status_changed.connect(func(message: String): status.text = message)
+	session.status_changed.connect(_show_status)
 	session.local_pawn_changed.connect(_local_pawn_changed)
 	session.view_changed.connect(_render)
 	shell.host_requested.connect(session.host)
 	shell.join_requested.connect(_join)
+	shell.reconnect_requested.connect(_reconnect)
 	shell.leave_requested.connect(session.leave)
 	shell.rematch_requested.connect(session.request_rematch)
 
 
 func _join(address: String) -> void:
 	if session.join(address) == OK:
-		_connection_action.hide()
-		shell.updates.hide()
+		shell.connect_panel.show_connecting(status.text)
 
 
-func _connection_action_pressed() -> void:
-	if session.waiting_for_round:
-		session.leave()
-	else:
-		session.reconnect()
-		if session.multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-			_connection_action.hide()
-			shell.updates.hide()
+func _reconnect() -> void:
+	session.reconnect()
+	if session.multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		shell.connect_panel.show_connecting(status.text)
+
+
+func _show_status(message: String) -> void:
+	status.text = message
+	if shell.connect_panel.visible:
+		shell.connect_panel.show_notice(message)
+		shell.connect_panel.reconnect.visible = not session.last_address.is_empty()
 
 
 func _render() -> void:
 	_return_button.hide()
-	_connection_action.hide()
 	if not session.local_pawn:
 		shell.show_connect()
-		shell.updates.visible = not session.multiplayer.multiplayer_peer is ENetMultiplayerPeer
-		shell.connect_panel.visible = not session.waiting_for_round
-		_connection_action.text = "Leave queue" if session.waiting_for_round else "Reconnect"
-		_connection_action.visible = session.waiting_for_round or not session.last_address.is_empty()
+		shell.connect_panel.reconnect.visible = not session.last_address.is_empty()
+		if session.waiting_for_round:
+			shell.connect_panel.show_connecting(status.text, true)
 		_shown_phase = Phase.LOBBY
 		_repick = false
 		_score_signature.clear()

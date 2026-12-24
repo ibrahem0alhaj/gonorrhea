@@ -2,7 +2,7 @@
 
 Open `10 Unread.exe` from a writable folder. The game starts directly. Select **Update** on the Host / Join menu to check for an approved stable Windows x64 build. The bar tracks downloaded bytes. A verified upgrade restarts at the menu automatically. Settings stay in the game's existing `user://accessibility.cfg`.
 
-The current repository is private. The game checks anonymously only when asked. A private, missing or unreachable feed displays “Updates unavailable. Try again later.” Host and Join become available again. A valid signed build number at or below the installed one displays “Already up to date.”
+For a first install, download the Windows EXE from [the latest public release](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest). The original Desktop version is build 1. The illustrated main menu ships in build 2, the first signed public release. The game checks anonymously only when asked. A missing or unreachable feed displays “Updates unavailable. Try again later.” A valid signed build number at or below the installed one displays “Already up to date.”
 
 ## Prepare approved files privately
 
@@ -25,9 +25,9 @@ Use the owner’s Windows account, PowerShell 7.2 or newer and the Stage 6 Godot
 
 The original signing key is **10 Unread Stable Windows x64**, a non-exportable RSA-3072 signing key in the owner’s Windows user CNG store. The signer checks it against `game/updates/public.txt`. Preserve that Windows account and key. If the key is lost, distribute a fresh trusted build with a new public key privately. Existing copies accept only signatures from their pinned key. Keep signing material, tokens and test profiles outside the game and Git.
 
-## Public channel, when Ibrahim enables it
+## Publish an approved update
 
-Publication requires a separate owner decision. The client is fixed to the [latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) of `ibrahem0alhaj/gonorrhea`. If that feed becomes public, attach the approved pair to a stable release as **10-Unread-Windows-x64.exe** and **10-Unread-Windows-x64.txt**, mark it latest, and keep both assets together. The game uses [GitHub’s latest asset links](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) with those exact names. A host cannot select a source. A release changing between downloads fails verification if the files differ.
+Ibrahim approves each publication. Create a draft release at the tested commit in `ibrahem0alhaj/gonorrhea`. Attach **10-Unread-Windows-x64.exe**, **10-Unread-Windows-x64.txt** and the third-party notices. Verify the filenames and SHA-256 values, then publish as the [latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). Keep both update assets together. The game uses [GitHub’s latest asset links](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) with those exact names. A host cannot select a source. A release changing between downloads fails verification if the files differ.
 
 The descriptor has five ASCII lines. The first four are `10-unread/windows-x64/stable`, the increasing build integer, EXE byte count and lowercase SHA-256. The last is the Base64 RSA PKCS#1 v1.5 signature over the first four lines joined with LF, hashed with SHA-256. [Godot Crypto](https://docs.godotengine.org/en/stable/classes/class_crypto.html#class-crypto-method-verify) checks the signature before download. The game caps the descriptor at 2 KiB and the EXE at 512 MiB, checks space and stages a uniquely named file beside the running game.
 
@@ -35,4 +35,4 @@ After verifying size and hash, the game starts a short-lived Windows PowerShell 
 
 ## Focused check
 
-`Test-WindowsUpdate.ps1` uses disposable exported copies, a separate settings profile, a loopback HTTP server and a temporary signing key. It exercises missing, current and older releases, wrong signer, interrupted transfer, tampering, incorrect build, failed launch and successful restart with measured progress. It checks the installed hash and stored reduced-shake setting. Live public release delivery remains a separate check once the channel is available.
+`Test-WindowsUpdate.ps1` uses disposable exported copies, a separate settings profile, a loopback HTTP server and a temporary signing key. It exercises missing, current and older releases, wrong signer, interrupted transfer, tampering, incorrect build, failed launch and successful restart with measured progress. It checks the installed hash and stored reduced-shake setting. After publishing, check Update in an older copy and confirm the relaunched game matches the signed hash.
