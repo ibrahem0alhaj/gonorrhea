@@ -118,9 +118,9 @@ func _open_settings() -> void:
 func _setup_guide() -> void:
 	var bindings := {
 		"Run": "W A S D", "Walk / Sprint": "Alt / Shift", "Slide": "Ctrl while running",
-		"Jump / Dash": "Space / C",
+		"Jump / Dash or Blink": "Space / C",
 		"Fire / Aim": "Left / Right click", "Reload": "R", "Shove": "F",
-		"Character skill": "E", "Swap shoulder": "Q", "Scoreboard": "Tap or hold Tab", "Match menu": "Esc",
+		"Skill / Ultimate": "E / V", "Swap shoulder": "Q", "Scoreboard / Menu": "Tab / Esc", "Practice target": "T",
 	}
 	for action in bindings:
 		var label := Label.new()

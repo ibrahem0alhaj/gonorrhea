@@ -13,7 +13,7 @@ func _run() -> void:
 		&"move_forward": KEY_W, &"move_back": KEY_S,
 		&"jump": KEY_SPACE, &"dash": KEY_C,
 		&"walk": KEY_ALT, &"sprint": KEY_SHIFT, &"slide": KEY_CTRL,
-		&"reload": KEY_R, &"melee": KEY_F, &"skill": KEY_E,
+		&"reload": KEY_R, &"melee": KEY_F, &"skill": KEY_E, &"ultimate": KEY_V, &"training_target": KEY_T,
 		&"shoulder": KEY_Q, &"scoreboard": KEY_TAB, &"menu": KEY_ESCAPE,
 	}
 	for action in keys:

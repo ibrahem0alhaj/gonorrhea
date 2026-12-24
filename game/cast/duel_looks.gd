@@ -7,21 +7,6 @@ const YELLOW := Color("#f3cc61")
 
 func build(kit: StringName, avatar: Node3D) -> void:
     match kit:
-        &"ibrahim":
-            var head: Marker3D = avatar.get_socket(&"Head")
-            var back: Marker3D = avatar.get_socket(&"Back")
-            var hand: Marker3D = avatar.get_socket(&"HandR")
-            _box(head, Vector3(0, -.135, -.138), Vector3(.29, .085, .048), GRAPHITE)
-            for side in [-1, 1]:
-                _box(head, Vector3(side * .069, -.134, -.165), Vector3(.117, .05, .013), CYAN)
-                _box(back, Vector3(side * .126, .20, .108), Vector3(.024, .31, .024), GRAPHITE)
-            _box(back, Vector3(0, 0, .11), Vector3(.29, .21, .19), GRAPHITE)
-            _box(back, Vector3(0, .035, .212), Vector3(.21, .027, .012), CYAN)
-            _box(hand, Vector3(.065, -.025, -.035), Vector3(.26, .038, .118), GRAPHITE)
-            for column in 6:
-                for row in 2:
-                    _box(hand, Vector3(-.032 + column * .036, 0, -.064 + .049 * row),
-                        Vector3(.026, .012, .027), CYAN)
         &"meshari":
             var back: Marker3D = avatar.get_socket(&"Back")
             var hand: Marker3D = avatar.get_socket(&"HandR")

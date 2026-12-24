@@ -16,6 +16,7 @@ const Lobby := preload("res://modes/party_lobby.gd")
 const UI := preload("res://ui/match_theme.gd")
 const Symbol := preload("res://ui/symbols.gd")
 const Info := preload("res://ui/roster.gd")
+const HeroPreview := preload("res://ui/ibrahim_preview.gd")
 const Pick := preload("res://ui/lobby_pick.gd")
 const MAP := preload("res://ui/port_noor.jpg")
 const MAP_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
@@ -39,6 +40,10 @@ var _settings: Button
 var _character: Label
 var _ability: Label
 var _tip: Label
+var _portrait := TextureRect.new()
+var _inspect: Button
+var _preview: Control
+var _second: Label
 var _cooldown: Label
 var _permission: Label
 var _progress: Label
@@ -73,6 +78,7 @@ func _ready() -> void:
 	_build_actions()
 	visibility_changed.connect(func():
 		if not visible:
+			_close_preview()
 			_current_name = "")
 
 
@@ -224,10 +230,40 @@ func _build_characters() -> void:
 	var emblem := UI.panel(detail, Rect2(16,16,68,68), UI.INK, UI.LIGHT, 10)
 	Symbol.add(emblem, &"skill", Vector2(34,29), 34, UI.AQUA)
 	UI.label(emblem, Rect2(0,42,68,23), "E", 17, UI.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_portrait.texture = Pick.FACE
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.place(detail,_portrait,Rect2(10,10,80,80))
+	_second = UI.label(detail, Rect2(102,65,542,29), "", 16, UI.AQUA)
+	_inspect = UI.button(detail, Rect2(665,50,141,36), "VIEW KIT", UI.CARD, 17)
+	_inspect.pressed.connect(_open_preview)
 	_ability = UI.label(detail, Rect2(102,10,555,41), "", 27, UI.PAPER, true)
 	_tip = UI.label(detail, Rect2(102,48,700,39), "", 18, UI.DIM)
 	Symbol.add(detail, &"time", Vector2(685,31), 18, UI.AQUA)
 	_cooldown = UI.label(detail, Rect2(702,11,120,39), "", 17, UI.AQUA)
+
+
+func _open_preview() -> void:
+	if is_instance_valid(_preview) or not _inspect.visible:
+		return
+	_stage.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
+	var viewer := HeroPreview.new()
+	_preview = viewer
+	viewer.closed.connect(_close_preview)
+	add_child(viewer)
+	viewer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+
+
+func _close_preview() -> void:
+	if not is_instance_valid(_preview):
+		return
+	_preview.hide()
+	_preview.queue_free()
+	_preview = null
+	_stage.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
+	if is_visible_in_tree() and _inspect.visible:
+		_inspect.grab_focus()
 
 
 func _choose_kit(code: StringName) -> void:
@@ -371,6 +407,15 @@ func _render_picks(players: Dictionary, local: Dictionary) -> void:
 	_ability.text = str(data[1]).to_upper() if data else "SIGNATURE ABILITY"
 	_tip.text = data[2] if data else "Select a character to see their ability."
 	_cooldown.text = "%ds cooldown" % Info.cooldown(pick) if data else ""
+	_portrait.visible = pick == &"ibrahim"
+	_second.visible = _portrait.visible
+	_inspect.visible = _portrait.visible
+	if not _portrait.visible:
+		_close_preview()
+	_tip.position.y = 35 if _portrait.visible else 48
+	if _portrait.visible:
+		_ability.text = "E    PING"
+		_second.text = "HOLD LMB    Wi-Fi beam        C    Blink        F    Keyboard slap        V    Network Outage"
 
 
 func show_feedback(message: String) -> void:

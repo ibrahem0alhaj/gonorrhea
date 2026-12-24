@@ -13,6 +13,7 @@ const JUMP_SPEED := 7.4
 const DASH_SPEED := 20.0
 const DASH_DURATION := 0.2
 const DASH_COOLDOWN := 5.0
+const BLINK_RANGE := 5.0
 const PITCH_LIMIT := deg_to_rad(75.0)
 const CAMERA_DISTANCE := 3.8
 const SHOULDER_OFFSET := 0.72
@@ -87,8 +88,20 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	var current := Vector3(velocity.x, 0., velocity.z)
 	if not locked and not blocked and pressed & InputFrame.Action.DASH and cooldown <= 0.0:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
-		active = DASH_DURATION
-		cooldown = DASH_COOLDOWN
+		if _state.kit == &"ibrahim":
+			# Sweep the full standing capsule along the route, even out of a slide.
+			# Retain vertical momentum so a mid-air blink cannot cancel gravity.
+			if timers.get(&"outage", 0.) <= 0. and timers.get(&"emp_boot", 0.) <= 0.:
+				var start := global_position
+				_cancel_movement()
+				sweep_charge(_dash_direction, BLINK_RANGE)
+				if start.distance_squared_to(global_position) > .0004:
+					cooldown = DASH_COOLDOWN
+					dashed_this_step = true
+					reset_physics_interpolation()
+		else:
+			active = DASH_DURATION
+			cooldown = DASH_COOLDOWN
 	if locked:
 		active = 0.
 	var dashing := active > SHOVE_TIME_EPSILON
@@ -97,7 +110,7 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	var gait := _pace(input_frame.held, direction)
 	var goal := direction * _pace_speed(gait) * speed_scale
 	var jump := _wants_jump(pressed, grounded, locked, blocked, delta)
-	var slide := _wants_slide(pressed, grounded, locked or dashing or jump or slow,
+	var slide := _wants_slide(pressed, grounded, locked or dashing or dashed_this_step or jump or slow,
 			gait, current, delta)
 	if jump:
 		velocity.y = JUMP_SPEED
@@ -118,6 +131,8 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		shove_velocity = start_velocity * (remaining / shove)
 		horizontal = (start_velocity + shove_velocity) * (0.5 * elapsed / delta)
 		shove = remaining
+	elif dashed_this_step:
+		horizontal = Vector3.ZERO
 	elif dashing:
 		dashed_this_step = true
 		horizontal = _dash_direction * DASH_SPEED
@@ -147,6 +162,9 @@ func step(input_frame: InputFrame, delta: float) -> void:
 				_set_gait(Gait.IDLE)
 	elif dashing and active <= SHOVE_TIME_EPSILON:
 		# Keep the established four-metre dash, without coasting at dash speed.
+		velocity.x = goal.x
+		velocity.z = goal.z
+	if dashed_this_step and _state.kit == &"ibrahim":
 		velocity.x = goal.x
 		velocity.z = goal.z
 	if was_shoved and not is_on_wall():
@@ -365,6 +383,8 @@ func apply_state(state: PawnState) -> void:
 	_state.hp = state.hp
 	_state.shield = state.shield
 	_state.ammo = state.ammo
+	_state.transmitting = state.transmitting
+	_state.beam_end = state.beam_end
 	_state.cooldowns = state.cooldowns.duplicate()
 	_dash_direction = Vector3(velocity.x, 0.0, velocity.z).normalized()
 
@@ -381,5 +401,7 @@ func read_state() -> PawnState:
 	state.hp = _state.hp
 	state.shield = _state.shield
 	state.ammo = _state.ammo
+	state.transmitting = _state.transmitting
+	state.beam_end = _state.beam_end
 	state.cooldowns = _state.cooldowns.duplicate()
 	return state

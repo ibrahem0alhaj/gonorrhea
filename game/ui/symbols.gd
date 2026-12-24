@@ -60,6 +60,26 @@ static func paint(c: CanvasItem, symbol: StringName, at: Vector2, width: float, 
 		&"cross":
 			c.draw_rect(Rect2(-3.2,-10,6.4,20),color)
 			c.draw_rect(Rect2(-10,-3.2,20,6.4),color)
+		&"keyboard":
+			c.draw_rect(Rect2(-11,-7,22,14),color,false,2.,true)
+			for i in 5:
+				for j in 2:
+					c.draw_rect(Rect2(-8.6+i*3.8,-4.2+j*3.45,2.35,2.),color)
+			c.draw_rect(Rect2(-5,3.,10,1.8),color)
+		&"outage":
+			for i in 8:
+				var v := Vector2.RIGHT.rotated((i+.5)*PI*.25)
+				c.draw_line(v*6.,v*11.,color,2.5,true)
+			c.draw_circle(Vector2.ZERO,3.6,color)
+		&"blink":
+			for i in 3:
+				c.draw_line(Vector2(-11.+i*6,7.),Vector2(-4.+i*6,-7.),color,2.+i,true)
+			c.draw_circle(Vector2(9.,5.),1.65,color)
+		&"beam":
+			c.draw_line(Vector2(-11,4),Vector2(10,-5),color,2.9,true)
+			for i in 3:
+				var v := Vector2(-6.+i*6,2.-i*2.5)
+				c.draw_arc(v,4.,-1.85,1.02,12,color,1.5,true)
 		&"dash":
 			for x in [-4., 5.]:
 				c.draw_polyline(PackedVector2Array([Vector2(x-4,-7),Vector2(x+3,0),Vector2(x-4,7)]),color,3.8,true)

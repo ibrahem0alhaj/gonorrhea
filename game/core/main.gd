@@ -12,6 +12,7 @@ const ACTION_BINDINGS := {
 	&"reload": InputFrame.Action.RELOAD,
 	&"melee": InputFrame.Action.MELEE,
 	&"skill": InputFrame.Action.SKILL,
+	&"ultimate": InputFrame.Action.ULTIMATE,
 }
 
 @onready var session: PeerSession = $Session
@@ -33,6 +34,8 @@ var _shown_phase := PeerSession.Phase.LOBBY
 func _ready() -> void:
 	get_tree().node_added.connect(_route_audio)
 	shell.settings.visibility_changed.connect(_settings_visibility)
+	session.set_captions(shell.settings.captions_enabled)
+	shell.settings.caption_enabled_changed.connect(session.set_captions)
 	var lobby = shell.party_lobby
 	lobby.name_requested.connect(session.set_lobby_name)
 	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
@@ -259,16 +262,20 @@ func _physics_process(_delta: float) -> void:
 		return
 	var move := Vector2.ZERO
 	var pressed := 0
+	var firing := false
 	var pace := 0
 	var aiming := false
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		aiming = Input.is_action_pressed(&"aim")
 		pace = InputFrame.read_pace()
+		firing = Input.is_action_pressed(&"fire")
+		if Input.is_action_just_pressed(&"training_target"):
+			session.place_target()
 		for action: StringName in ACTION_BINDINGS:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
-	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace)
+	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace, firing)
 
 func _process(delta: float) -> void:
 	var aiming := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")

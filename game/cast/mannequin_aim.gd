@@ -14,6 +14,12 @@ const SLIDE_ARMS := {
     "UpperArmL": Vector3(-8, 0, -22), "ForearmL": Vector3(20, 0, 0),
 }
 
+var keyboard := false
+var hip_ready := 0.
+var braced := 0.
+var board := Transform3D.IDENTITY
+var pull := 0.
+var type_key := 0.
 var pitch := 0.0
 var turn := 0.
 var sliding := false
@@ -71,6 +77,44 @@ func _process_modification() -> void:
     if not is_zero_approx(pitch):
         var pose := rig.get_bone_pose_rotation(chest)
         rig.set_bone_pose_rotation(chest, pose * Quaternion(Vector3.RIGHT, pitch))
+    if keyboard:
+        if hip_ready > .0:
+            var base := rig.get_bone_pose_position(hips)
+            base.y -= .034 * hip_ready
+            rig.set_bone_pose_position(hips,base)
+            _blend(rig, {
+                "ThighR": Vector3(4, -8, 8), "ShinR": Vector3(-24,0,0),
+                "FootR": Vector3(20,0,-8), "ThighL": Vector3(25,12,-7),
+                "ShinL": Vector3(-22,0,0), "FootL": Vector3(-3,0,7)
+            },hip_ready)
+        _rotate(rig,chest,Vector3.UP,-.30*braced)
+        _rotate(rig,rig.find_bone("Head"),Vector3.UP,.27*braced)
+        var mount := rig.get_bone_global_pose(chest) * board
+        _arm(rig,"R",mount,Vector3(.245,.095 + type_key,.126),1.)
+        _arm(rig,"L",mount,Vector3(-.165-pull*.131,-.092+pull*.054,.010-pull*.055),-1.)
+
+
+func _arm(rig: Skeleton3D, side: String, mount: Transform3D, wrist: Vector3, sign_x: float) -> void:
+    var upper := rig.find_bone("UpperArm"+side)
+    var lower := rig.find_bone("Forearm"+side)
+    var hand := rig.find_bone("Hand"+side)
+    var shoulder := rig.get_bone_global_pose(upper).origin
+    var to_wrist := mount * wrist - shoulder
+    var u := rig.get_bone_rest(lower).origin
+    var v := rig.get_bone_rest(hand).origin
+    var axis := to_wrist.normalized()
+    var reach := clampf(to_wrist.length(), .08, u.length()+v.length()-.001)
+    var down := Vector3(.56*sign_x,-1.,.15).slide(axis).normalized()
+    var along := (u.length_squared()-v.length_squared()+reach*reach)/(2.*reach)
+    var bend := sqrt(maxf(0.,u.length_squared()-along*along))
+    var elbow := axis*along+down*bend
+    var shoulder_pose := Basis(Quaternion(u.normalized(),elbow.normalized()))
+    var elbow_pose := Basis(Quaternion(v.normalized(),(axis*reach-elbow).normalized()))
+    var palm_pose := mount.basis
+    var parent := rig.get_bone_global_pose(rig.get_bone_parent(upper)).basis
+    rig.set_bone_pose_rotation(upper,(parent.inverse()*shoulder_pose).get_rotation_quaternion())
+    rig.set_bone_pose_rotation(lower,(shoulder_pose.inverse()*elbow_pose).get_rotation_quaternion())
+    rig.set_bone_pose_rotation(hand,(elbow_pose.inverse()*palm_pose).get_rotation_quaternion())
 
 
 func _rotate(rig: Skeleton3D, bone: int, axis: Vector3, angle: float) -> void:

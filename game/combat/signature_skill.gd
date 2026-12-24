@@ -3,6 +3,7 @@ extends RefCounted
 
 const Pawn := preload("res://combat/pawn.gd")
 const FieldSkill := preload("res://combat/field_skill.gd")
+const Router := preload("res://combat/ibrahim_kit.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
 	&"bajunaid": {"handler": &"burst", "cooldown": 12.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
 	&"adham": {"handler": &"spill", "cooldown": 13.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
@@ -12,11 +13,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 	&"omar": {"handler": &"meal", "cooldown": 13.0, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
 	&"muath": {"handler": &"rescue", "cooldown": 12.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
 	&"weezly": {"handler": &"speed", "cooldown": 11.0, "tuning": {"duration": 3.0}},
-	&"ibrahim": {
-		"handler": &"scan",
-		"cooldown": 14.0,
-		"tuning": {"second_pulse": 1.0, "marker_lifetime": 1.0},
-	},
+	&"ibrahim": {"handler": &"ping", "cooldown": Router.PING_COOLDOWN, "tuning": {}},
 	&"meshari": {
 		"handler": &"charge",
 		"cooldown": 13.0,
@@ -24,8 +21,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 	},
 }
 
-var _scan_delay := 0.0
-var _scan_marker_time := 0.0
+var router := Router.new()
 var _charge_direction := Vector3.ZERO
 var _meal_ticks := 0
 var _meal_elapsed := 0.0
@@ -35,7 +31,7 @@ var field := FieldSkill.new()
 func cast(host, pawn: Pawn) -> bool:
 	var state := pawn._state
 	var kit: Dictionary = KITS.get(state.kit, {})
-	if kit.is_empty() or state.cooldowns.get(&"skill", 0.0) > 0.0:
+	if kit.is_empty() or state.cooldowns.get(&"outage", 0.) > 0. or state.cooldowns.get(&"skill", 0.0) > 0.0:
 		return false
 	var tuning: Dictionary = kit.tuning
 	match kit.handler:
@@ -63,10 +59,10 @@ func cast(host, pawn: Pawn) -> bool:
 			state.cooldowns[&"sole_mate"] = tuning.duration
 			state.cooldowns[&"sole_mate_kick"] = tuning.duration
 			_phase(host, pawn, &"cast", {"duration": tuning.duration})
-		&"scan":
-			_scan_delay = tuning.second_pulse
+		&"ping":
+			if not router.ping(host, pawn):
+				return false
 			_phase(host, pawn, &"cast")
-			_scan(host, pawn, tuning.marker_lifetime)
 		&"charge":
 			if state.cooldowns.get(&"shove_active", 0.0) > 0.0:
 				return false
@@ -111,11 +107,8 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 			_phase(host, pawn, &"tick", {"amount": amount})
 			if _meal_ticks == 0:
 				_phase(host, pawn, &"end", {"reason": &"expired"})
-	_scan_marker_time = _remaining(_scan_marker_time, delta)
-	if _scan_delay > 0.0:
-		_scan_delay = _remaining(_scan_delay, delta)
-		if _scan_delay == 0.0:
-			_scan(host, pawn, KITS[&"ibrahim"].tuning.marker_lifetime)
+	if pawn._state.kit == &"ibrahim":
+		return router.step(host, pawn, delta)
 
 	var windup := float(timers.get(&"charge_windup", 0.0))
 	var active := float(timers.get(&"charge_active", 0.0))
@@ -148,10 +141,8 @@ func cancel(host, pawn: Pawn) -> void:
 		if pawn._state.cooldowns.erase(effect):
 			_phase(host, pawn, &"end", {"reason": &"interrupted"})
 	pawn._state.cooldowns.erase(&"sole_mate_kick")
-	_scan_delay = 0.0
-	if _scan_marker_time > 0.0:
-		_scan_marker_time = 0.0
-		host._record(&"scan_clear", pawn, pawn.global_position, -1, null, pawn._state.slot)
+	if pawn._state.kit == &"ibrahim":
+		router.cancel(host, pawn)
 	var timers := pawn._state.cooldowns
 	if timers.get(&"charge_windup", 0.0) > 0.0 or timers.get(&"charge_active", 0.0) > 0.0:
 		timers.erase(&"charge_windup")
@@ -184,15 +175,6 @@ func _end_charge(host, pawn: Pawn, reason: StringName) -> void:
 		pawn.velocity.x = 0.0
 		pawn.velocity.z = 0.0
 	_phase(host, pawn, &"end", {"reason": reason})
-
-
-func _scan(host, pawn: Pawn, lifetime: float) -> void:
-	_scan_marker_time = lifetime
-	for combatant in host._combatants.values():
-		var enemy: Pawn = combatant.pawn
-		if host._is_enemy(pawn, enemy):
-			host._record(&"scan_marker", pawn, enemy.global_position, enemy._state.slot,
-					{"duration": lifetime}, pawn._state.slot)
 
 
 func interrupt_meal(host, pawn: Pawn) -> void:

@@ -1,10 +1,10 @@
-# B · Shared movement
-- B11 on `codex/b11-movement` follows build 6 at `53304ee` in #29. Windows build 7, v1.4.0.
-- WASD runs, Alt walks, Shift sprints, Ctrl slides, Space jumps and C dashes. F1 lists bindings.
-- All ten kits use Standard. Light and Heavy are tested profiles in movement_profile.gd, with no assignments yet.
-- Slides steer and brake, respond to slope and shrink the body and muzzle height. Jump has ledge grace and input buffering.
-- Wire 10 carries action flags and pose. Owners also receive replay timers. Hosts and guests must both update.
-- Godot 4.8 passed input, movement, map routes, low cover, shove, skill interactions and rig checks. Verified controls and slide poses in Forward+.
-- Packed 60 Hz drills measured a 1.20 m jump and 6.29 m standard flat slide. Delayed ENet guest and host converged after a slide-jump.
-- Pinned RSA signature and EXE digest verified. Desktop build reached the main menu. No code blocker. Human tuning, WAN and ten-player movement are unverified.
-- Next try turns and a slide-jump down each citadel ramp. Compare the profiles before assigning individual character movement.
+# B · Ibrahim
+- B12 on `codex/b12-ibrahim` follows movement at `9492047`. Windows build 8, v1.5.0.
+- Ibrahim uses Light, a 24-cell beam, C Blink, E team Ping, Full Bars, F keyboard slap and V Network Outage.
+- Added a skinned model, animated keyboard and spider router, lobby View Kit, portrait, six Syrian Arabic lines, effects and caption support.
+- Host resolves damage, three private snapshots, the Blink refund and EMP. All players need wire 11. T places a Solo Practice target.
+- Godot 4.8 passed kit, signature, combat, movement, props, match UI, lobby and prediction checks. Forward+ showed the full kit and router poses.
+- Three local ENet peers passed sonar privacy, held beam, refund, EMP and Blink with 65–75 ms one-way guest delay.
+- Windows EXE launched. Its embedded pack passed the practice sequence and target respawn. Verified SHA-256 and pinned RSA-3072 signature.
+- No blocker. Human balance, WAN play and ten-player load remain unverified. The owner will update the Desktop copy.
+- Review View Kit and try T, E, C, held left mouse and V in an open lane on Port Said.

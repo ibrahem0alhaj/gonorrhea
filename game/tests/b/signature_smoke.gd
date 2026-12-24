@@ -57,40 +57,37 @@ func _scan_check() -> void:
 	var cast_tick := tick
 	var original := first.global_position
 	var markers := _of_kind(private_events, &"scan_marker")
-	_check(markers.size() == 1 and markers[0].target == 1 and recipients == [0],
-			"Scan reveals the living enemy only to the caster, including behind cover")
+	_check(markers.size() == 2 and markers[0].target == 1 and recipients == [0, 2],
+			"One enemy behind cover, two living friendly listeners")
 	_check(_of_kind(public_events, &"scan_marker").is_empty() and public_events.size() == 1
 			and public_events[0].kind == &"skill" and public_events[0].target == -1,
-			"Public scan cast carries no enemy marker")
+			"Public cast carries no target")
 	if markers.is_empty():
 		return
 	var initial: GameEvent = markers[0]
 	_check(initial.host_tick == cast_tick and initial.value.duration == 1.0
-			and initial.position.is_equal_approx(original), "First snapshot is immediate with a one-second lifetime")
-	_check(is_equal_approx(caster.read_state().cooldowns.get(&"skill", 0.0), 14.0),
-			"Scan starts its 14-second cooldown")
+			and initial.position.is_equal_approx(original), "Immediate one-second snapshot")
+	_check(caster._state.cooldowns[&"skill"] == 12. and first._state.cooldowns[&"pinged"] > 3.9,
+			"Ping starts cooldown and warns target")
 	_check(not rules.submit_actions(0, sequence, SKILL), "Repeated skill sequence rejected")
 	var moved: PawnState = first.read_state()
 	moved.position += Vector3.RIGHT * 2.0
 	first.apply_state(moved)
-	await _ticks(59, SKILL)
-	_check(private_events.size() == 1 and initial.position.is_equal_approx(original),
-			"Marker remains frozen and the second pulse does not arrive early")
+	await _ticks(89, SKILL)
+	_check(private_events.size() == 2 and initial.position.is_equal_approx(original), "Position stays frozen")
 	await _ticks(1)
-	_check(private_events.size() == 2 and private_events[1].host_tick == cast_tick + 60
-			and private_events[1].value.duration == 1.0 and recipients == [0, 0]
-			and private_events[1].position.is_equal_approx(first.global_position),
-			"One second later the caster receives a fresh one-second snapshot")
-	await _ticks(779)
+	_check(private_events.size() == 4 and private_events[2].host_tick == cast_tick + 90
+			and private_events[2].position.is_equal_approx(first.global_position), "Second pulse follows target")
+	await _ticks(90)
+	_check(private_events.size() == 6 and recipients == [0,2,0,2,0,2], "Exactly three pulses per listener")
+	await _ticks(539)
 	await _ticks(1, SKILL)
-	_check(tick == cast_tick + 840 and private_events.size() == 3,
-			"Scan rearms at 14 seconds with no extra pulse")
+	_check(tick == cast_tick + 720 and private_events.size() == 8, "Ping rearms at twelve seconds")
 	rules._damage(first, caster, 100.0, caster.global_position)
-	await _ticks(61)
-	_check(_of_kind(private_events, &"scan_marker").size() == 3
-			and _of_kind(private_events, &"scan_clear").size() == 1 and recipients.back() == 0,
-			"Death clears private markers and cancels the pending pulse")
-	_check(caster.read_state().cooldowns[&"skill"] < 13.0, "Cooldown continues after death")
+	await _ticks(91)
+	_check(_of_kind(private_events, &"scan_marker").size() == 8
+			and _of_kind(private_events, &"scan_clear").size() == 2, "Death clears both listeners")
+	_check(caster.read_state().cooldowns[&"skill"] < 11., "Cooldown continues after death")
 
 
 func _charge_check() -> void:
@@ -186,7 +183,7 @@ func _authority_check() -> void:
 	await _wait_for_events(guest_relay, 1)
 	_check(guest_relay.received.size() == 1 and guest_relay.received[0].kind == &"skill"
 			and _of_kind(private_events, &"scan_marker").size() == 2,
-			"Loopback guest receives the public cast without the caster's private markers")
+			"Loopback enemy gets public cast without friendly sonar")
 	guest_relay.received.clear()
 	await _set_lane(&"meshari", Vector3(-4, 0, 0), Vector3(-4, 0, -3), Vector3(-4, 0, -6))
 	await _ticks(43, SKILL)
