@@ -2,7 +2,7 @@
 
 Own game/cast/, game/fx/, game/audio/, source/cast/, source/audio/, game/tests/c/ plus handoffs/C.md and this checklist. Use only your own test folder and source files. A owns global settings and integration. Submit one task at a time. Each task ends with a focused check, short handoff and a verified PR. Match the same-numbered gate in [MILESTONES.md](../MILESTONES.md).
 
-- [ ] **C0** (6-12 h) · Sol Medium — Build one original cel-shaded human mannequin with a reusable skeleton, simple face, two-tone material and hand sockets. Use a repeatable Blender script if available. Export GLB to a standalone preview scene, check scale, silhouette and pose. No production skins yet.
+- [x] **C0** (6-12 h) · Sol Medium — Build one original cel-shaded human mannequin with a reusable skeleton, simple face, two-tone material and hand sockets. Use a repeatable Blender script if available. Export GLB to a standalone preview scene, check scale, silhouette and pose. No production skins yet.
 
 - [ ] **C1** (8-16 h) · Sol Medium — Create reusable idle, run, fire, melee and knockback poses. Add short impact, dash and shield cues with visual fallbacks. Verify the same rig on both teams and a muted preview. No combat logic.
 
