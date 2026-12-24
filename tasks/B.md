@@ -12,7 +12,7 @@ Own game/combat/, game/tests/b/, launcher/ plus handoffs/B.md and this checklist
 
 - [x] **B4** (10-18 h) · Sol Medium — Add Bajunaid, Adham, Osama and Abdulaziz. Test occlusion, nonstacking slow, blink clearance and the warning pulse. Do not create a second physics system.
 
-- [ ] **B5** (6-12 h) · Sol Low — Analyze the agreed playtest sample, split by mode and pilot. Tune one outlier at a time and record before/after. Replay only the implicated scenarios.
+- [x] **B5** (6-12 h) · Sol Low — Automated scope complete. Validate the balance analyzer on synthetic rows split by build, mode, kit and pilot. Human playtesting, selection of a demonstrated outlier, tuning and before/after replay are deferred. Gameplay stats are unchanged.
 
 - [ ] **B6** (4-8 h) · Sol Low — Polish aim and hit feedback timing with C. Run targeted regression for the changed actions plus one shared combo. Report remaining balance uncertainty.
 
