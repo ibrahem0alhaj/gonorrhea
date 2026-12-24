@@ -1,10 +1,10 @@
 # B · Movement, combat & balance
-- Current task — B0 complete, ready for review.
-- Branch — codex/b0-movement, based on merged A0 at 822110c.
-- Changes — game/combat/pawn.tscn and pawn.gd expose the capsule, VisualRoot, local camera, step/apply_state/read_state.
-- Preview — run res://tests/b/movement_preview.tscn (F6) for WASD, mouse, jump, dash and shoulder swap.
-- Checks — Godot 4.8 headless movement_smoke.gd passed, 7.000 m straight/diagonal, 4.000 m dash, 1.204 m jump.
-- Collision — wall and dash into cover stopped at expected capsule clearance; camera retraction, restoration and shoulder swap passed.
-- Standalone scene — rendered via Vulkan Forward+ on RTX 4080 for 180 frames, exit 0 with no logged errors or warnings.
-- Unverified — manual play feel, multiplayer integration and performance; no blockers for B0.
-- Next — Ibrahim reviews B0; A can use the pawn contract, and B1 starts after the milestone gate.
+- Task — B1 complete on codex/b1-combat, base 07fe977. B0 is merged.
+- Changes — host foam blaster, aim, magazine/reload, HP/KO, melee sweep and collision-aware shove.
+- Preview — F6 on res://tests/b/combat_preview.tscn for a stationary capsule target and local combat HUD.
+- Checks — Godot 4.8 combat smoke passed five-hit KO, duplicate input, reload, 3.000 m shove, world cover and wall clearance.
+- Authority — loopback ENet peers connected; guest combat entry rejected and host shot applied. B0 movement smoke and Forward+ preview passed.
+- A integration — register each host pawn by its PawnState slot, pass validated numbered combat presses to submit_actions, then step rules after pawn movement.
+- A integration — route AIM in InputFrame.held and shoulder presses to the host pawn, replicate PawnState and route action_event GameEvents.
+- Unverified — A1 gameplay transport, cross-house play, combat feel and round/score integration. No local B1 blocker.
+- Next — review B1 in the standalone scene, then wire the first duel through A and D.

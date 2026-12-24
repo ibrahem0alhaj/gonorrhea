@@ -32,6 +32,8 @@ func _physics_process(delta: float) -> void:
 	frame.pitch = _pitch
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		frame.move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+		if Input.is_action_pressed(&"aim"):
+			frame.held |= InputFrame.Action.AIM
 		if Input.is_action_just_pressed(&"jump"):
 			frame.pressed |= InputFrame.Action.JUMP
 		if Input.is_action_just_pressed(&"dash"):
