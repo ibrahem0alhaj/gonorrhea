@@ -6,7 +6,7 @@ Own game/combat/, game/tests/b/, launcher/ plus handoffs/B.md and this checklist
 
 - [x] **B1** (9-16 h) · Sol Medium — Implement the shared foam blaster, magazine, reload, health, melee sweep and capped knockback as host-driven rules. Supply a stationary target fixture. Verify five hits, one shove, a wall and a duplicate input.
 
-- [ ] **B2** (6-12 h) · Sol Medium — Implement Ibrahim and Meshari using a shared kit data format. Test scan visibility and a single swept charge hit. These are the two reference kits for information and physics.
+- [x] **B2** (6-12 h) · Sol Medium — Implement Ibrahim and Meshari using a shared kit data format. Test scan visibility and a single swept charge hit. These are the two reference kits for information and physics.
 
 - [ ] **B3** (8-16 h) · Sol Low — Add Akeel, Omar, Muath and Weezly as data plus small handlers. Test shield expiry, interrupted meals, FFA self-heal and one boosted kick per cast.
 
