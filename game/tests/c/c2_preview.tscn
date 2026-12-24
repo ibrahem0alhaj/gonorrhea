@@ -1,0 +1,34 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/c/mannequin_preview.tscn" id="1"]
+[ext_resource type="Script" path="res://tests/c/c2_preview.gd" id="2"]
+
+[node name="C2Preview" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Scale" parent="." index="2"]
+visible = false
+
+[node name="ScaleLabel" parent="." index="3"]
+visible = false
+
+[node name="Camera3D" parent="." index="4"]
+position = Vector3(0, 1.52, -9)
+rotation_degrees = Vector3(-3, 180, 0)
+projection = 0
+fov = 40.0
+
+[node name="Title" parent="Overlay" index="0"]
+text = "C2  /  Reference cast"
+
+[node name="Controls" parent="Overlay" index="1"]
+text = "Space  Muted scan and charge     R  Front / rear"
+
+[node name="Legend" parent="Overlay" index="2"]
+text = "9 m   •   Muted"
+
+[node name="LeftLabel" parent="." index="8"]
+visible = false
+
+[node name="RightLabel" parent="." index="9"]
+visible = false

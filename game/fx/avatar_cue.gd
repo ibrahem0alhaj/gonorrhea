@@ -16,6 +16,10 @@ func play(kind: StringName, stream: AudioStream, muted: bool) -> void:
             _dash()
             duration = 0.32
             expansion = Vector3(1.24, 1.15, 1.75)
+        &"charge_tell":
+            _charge_tell()
+            duration = 0.35
+            expansion = Vector3.ONE
         &"shield":
             _shield()
             duration = 0.48
@@ -83,3 +87,14 @@ func _shape(mesh: Mesh, offset: Vector3, parent: Node3D) -> MeshInstance3D:
     shape.position = offset
     parent.add_child(shape)
     return shape
+
+func _charge_tell() -> void:
+    _ink.albedo_color = Color("#ffe45c")
+    var lamp := SphereMesh.new()
+    lamp.radius = .10
+    lamp.height = .20
+    var lane := BoxMesh.new()
+    lane.size = Vector3(.075, .019, 6.65)
+    for side in [-1.0, 1.0]:
+        _shape(lamp, Vector3(side * .24, .80, -.35), self)
+        _shape(lane, Vector3(side * .34, .025, -3.67), self)

@@ -1,10 +1,10 @@
 # C · Cartoon cast, effects & sound
-- C1 complete on codex/c1-poses from main e91b7f9. C0 rig and GLB are reused.
-- Avatar accepts configure, set_motion and play_event. Team 0 is orange and team 1 is cyan.
-- In-place idle, run, fire, melee and hit clips use the common skeleton. Airborne uses a tuck pose.
-- Impact burst, dash streaks and shield hoops also render muted. Three Sound effects downmixed to mono.
-- A routes approved fire/melee/dash to the source, hit to the target and shield to its wearer. Hit position is world-space.
-- Godot 4.8 C1 duel smoke passed 20 checks. C0 rig smoke and Forward+ muted preview passed.
-- Run res://tests/c/duel_preview.tscn. Space toggles run, 1–5 trigger actions and cues, M toggles mute.
-- Audio decode and levels checked. In-game mix and live two-peer routing await integration.
-- No C1 blocker. Next is milestone 1 integration and review, then C2 reference skins after the gate.
+- C2 visual work on codex/c2-characters from fbde704. The checklist stays open pending voice approval.
+- Ibrahim has cyan visor, keyboard and twin-aerial router. Meshari has wheel, toy bumper, roof rack and spare tire.
+- Both looks share the C0 rig, C1 clips and team tints. Props follow their sockets where applicable.
+- Personal scan takes approved world positions through show_snapshot on the owner client; each marker lasts 1 s.
+- Meshari consumes charge_tell for a 0.35 s twin-lamp and lane warning; no gameplay authority.
+- Godot 4.8 C2 smoke and all 20 C1 regression checks passed. Front and rear muted Forward+ previews inspected at 9 m.
+- Review res://tests/c/c2_preview.tscn. Space triggers cues and R rotates the cast.
+- Blocker: no approved bilingual recording pair found. Draft lines were excluded; cues use silence.
+- Next: obtain the approved pair, then verify cast routing, scan recipient isolation and charge timing in integration.

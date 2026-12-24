@@ -25,6 +25,8 @@ static var _library: AnimationLibrary
 @onready var _player := $AnimationPlayer as AnimationPlayer
 @onready var _effects := $Cues as Node3D
 var _aim: SkeletonModifier3D
+var _kit: StringName
+var _looks: Node3D
 var _team := -1
 var _muted := false
 var _locomotion: StringName = &"idle"
@@ -52,16 +54,36 @@ func _ready() -> void:
     _player.animation_finished.connect(_on_animation_finished)
     _aim = AIM.new()
     skeleton.add_child(_aim)
+    _apply_look()
 
 func get_socket(socket_name: StringName) -> Marker3D:
     if not SOCKETS.has(String(socket_name)):
         return null
     return skeleton.get_node(NodePath("%sAttachment/%s" % [socket_name, socket_name])) as Marker3D
 
-func configure(_kit_id: StringName, team: int) -> void:
+func configure(kit_id: StringName, team: int) -> void:
+    var changed := _kit != kit_id
+    _kit = kit_id
     _team = team
     if is_node_ready():
         _apply_team()
+        if changed:
+            _apply_look()
+
+func _apply_look() -> void:
+    if _looks != null:
+        # Socket-mounted parts belong to the same look even when parented to the rig.
+        for socket_name: String in SOCKETS:
+            for part in get_socket(socket_name).get_children():
+                if part.has_meta(&"duel_look"):
+                    part.queue_free()
+        _looks.queue_free()
+        _looks = null
+    if _kit != &"ibrahim" and _kit != &"meshari":
+        return
+    _looks = preload("res://cast/duel_looks.gd").new()
+    add_child(_looks)
+    _looks.build(_kit, self)
 
 func set_motion(speed: float, grounded: bool, aim_pitch: float) -> void:
     _aim.pitch = clampf(aim_pitch, -0.6, 0.6)
@@ -80,6 +102,9 @@ func play_event(event: GameEvent) -> void:
             _play_cue(&"impact", impact_audio, event.position)
         &"dash":
             _play_cue(&"dash", dash_audio, global_position)
+        &"charge_tell":
+            if _kit == &"meshari":
+                _play_cue(&"charge_tell", null, global_position)
         &"shield":
             _play_cue(&"shield", shield_audio, to_global(Vector3.UP * 1.02))
 
