@@ -2,7 +2,12 @@ extends RefCounted
 ## One instance per registered combatant. CombatRules owns all calls and event IDs.
 
 const Pawn := preload("res://combat/pawn.gd")
+const FieldSkill := preload("res://combat/field_skill.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
+	&"bajunaid": {"handler": &"burst", "cooldown": 12.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
+	&"adham": {"handler": &"spill", "cooldown": 13.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
+	&"osama": {"handler": &"blink", "cooldown": 13.0, "tuning": {"duration": 2.0, "range": 5.0}},
+	&"abdulaziz": {"handler": &"voice", "cooldown": 14.0, "tuning": {"duration": 1.4, "range": 12.0, "radius": 3.8, "damage": 38.0, "push": 2.0}},
 	&"akeel": {"handler": &"shield", "cooldown": 14.0, "tuning": {"duration": 3.5, "hp": 30.0}},
 	&"omar": {"handler": &"meal", "cooldown": 13.0, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
 	&"muath": {"handler": &"rescue", "cooldown": 12.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
@@ -24,6 +29,7 @@ var _scan_marker_time := 0.0
 var _charge_direction := Vector3.ZERO
 var _meal_ticks := 0
 var _meal_elapsed := 0.0
+var field := FieldSkill.new()
 
 
 func cast(host, pawn: Pawn) -> bool:
@@ -33,6 +39,9 @@ func cast(host, pawn: Pawn) -> bool:
 		return false
 	var tuning: Dictionary = kit.tuning
 	match kit.handler:
+		&"burst", &"spill", &"blink", &"voice":
+			if not field.cast(host, pawn, kit.handler, tuning):
+				return false
 		&"shield":
 			state.shield = tuning.hp
 			state.cooldowns[&"credit_limit"] = tuning.duration
@@ -79,6 +88,7 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 	if pawn._state.hp <= 0.0:
 		cancel(host, pawn)
 		return false
+	var field_busy := field.step(host, pawn, delta)
 	for effect in [&"credit_limit", &"sole_mate"]:
 		if timers.has(effect):
 			timers[effect] = _remaining(timers[effect], delta)
@@ -109,7 +119,7 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 	var windup := float(timers.get(&"charge_windup", 0.0))
 	var active := float(timers.get(&"charge_active", 0.0))
 	if windup <= 0.0 and active <= 0.0:
-		return false
+		return field_busy
 	if timers.get(&"shove_active", 0.0) > 0.0:
 		cancel(host, pawn)
 		return true
@@ -130,6 +140,7 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 
 
 func cancel(host, pawn: Pawn) -> void:
+	field.clear(host, pawn, &"interrupted")
 	interrupt_meal(host, pawn)
 	pawn._state.shield = 0.0
 	for effect in [&"credit_limit", &"sole_mate"]:
