@@ -17,9 +17,9 @@ const Lobby := preload("res://net/lobby_state.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
-const WIRE_VERSION := 5
+const WIRE_VERSION := 6
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-a3.1"
+const BUILD_ID := "10-unread-a3.2"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
@@ -30,7 +30,7 @@ const MAX_PREDICTION_FRAMES := 30
 const SNAP_DISTANCE := 2.0
 const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
 const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
-	&"shove_immunity", &"charge_windup", &"charge_active"]
+	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate"]
 const Phase = Rules.Phase
 
 @onready var arena: Node3D = $"../FoodCourt"
@@ -39,6 +39,14 @@ var session_id := 0
 var local_pawn: PawnController
 var last_action_ack := 0
 var match_view: Dictionary = {}
+const SUPPORT_LABELS := {
+	&"akeel": "Credit Limit · Shield",
+	&"omar": "Chicken Meal · Healing",
+	&"muath": "Rescue · Healed",
+	&"weezly": "Sole Mate · Speed boost",
+}
+
+@onready var hotspot: Area3D = arena.get_node("Hotspot")
 var play_camera: PlayCamera
 var _scan: PersonalScan
 var _tracks: Dictionary[int, WireTrack] = {}
@@ -86,6 +94,7 @@ func _ready() -> void:
 	play_camera = PlayCamera.new()
 	play_camera.near = 0.05
 	add_child(play_camera)
+	hotspot.hide()
 	_scan = PersonalScan.new()
 	_scan.name = "PersonalScan"
 	add_child(_scan)
@@ -132,6 +141,8 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 
 func leave() -> void:
 	_clear_prediction()
+	hotspot.set_objective_state(0, 0.0)
+	hotspot.hide()
 	_tracks.clear()
 	_applied_remote_actions.clear()
 	_clear_scan()
@@ -469,9 +480,9 @@ func _process(delta: float) -> void:
 		visual.global_transform = _tracks[id].advance(delta)
 
 
-func present_local_camera(yaw: float, pitch: float, aiming: bool, delta: float) -> void:
+func present_local_camera(yaw: float, pitch: float, aiming: bool, delta: float, reduced_shake := false) -> void:
 	if local_pawn and play_camera.current:
-		play_camera.update_view(local_pawn, yaw, pitch, aiming, delta)
+		play_camera.update_view(local_pawn, yaw, pitch, aiming, delta, reduced_shake)
 
 
 func activate_play_camera(yaw: float, pitch: float) -> void:
@@ -512,7 +523,7 @@ func _reconcile(delta: float) -> void:
 		var pressed := frame.pressed
 		frame.pressed = (pressed if pending_action else 0) | pending_edges
 		pending_edges = 0
-		local_pawn.step(frame, delta)
+		_step_prediction(frame, delta)
 		frame.pressed = pressed
 	_prediction = retained
 	_replay_edges = pending_edges
@@ -542,7 +553,16 @@ func _simulate(delta: float) -> void:
 	if live:
 		_combat.step(_tick, delta)
 	var phase_before := _rules.phase
-	_rules.advance(_tick, delta, _events)
+	var prior_score := 0
+	var prior_mask := _rules.hotspot_mask
+	var occupants: Array[int] = []
+	if live and _rules.mode == Rules.HOTSPOT and not _rules.is_practice():
+		prior_score = _rules.scores[0] + _rules.scores[1]
+		occupants = _hotspot_occupants()
+	_rules.advance(_tick, delta, _events, occupants)
+	if _rules.mode == Rules.HOTSPOT and live and not _rules.is_practice():
+		_needs_commit = _needs_commit or prior_mask != _rules.hotspot_mask \
+			or prior_score != _rules.scores[0] + _rules.scores[1]
 	if _rules.phase != phase_before and _rules.phase != Phase.LIVE:
 		_clear_scan()
 	_needs_commit = _needs_commit or _rules.phase != phase_before
@@ -573,8 +593,29 @@ func _simulate(delta: float) -> void:
 				var motion := _inputs[id].frame.seq
 				var action: int = _applied_remote_actions.get(id, 0)
 				receive_snapshot.rpc_id(id, session_id, _tick, _round, _rules.phase,
-					_rules.seconds_left, respawns, states, motion, action)
+					_rules.seconds_left, respawns, states, motion, action, _objective_state())
 		view_changed.emit()
+
+
+func _hotspot_occupants() -> Array[int]:
+	var slots: Array[int] = []
+	for body in hotspot.get_overlapping_bodies():
+		var pawn := body as PawnController
+		if pawn and pawn in pawns.values():
+			var state := pawn.read_state()
+			if state.hp > 0.0:
+				slots.append(state.slot)
+	return slots
+
+
+func _objective_state() -> Vector2:
+	return Vector2(_rules.hotspot_mask, _rules.hotspot_contested_seconds) if _rules.phase == Phase.LIVE else Vector2.ZERO
+
+
+func _present_objective() -> void:
+	hotspot.visible = match_view.get("mode") == Rules.HOTSPOT
+	var value: Vector2 = match_view.get("objective", Vector2.ZERO)
+	hotspot.set_objective_state(int(value.x), value.y)
 
 
 func _step_remote(id: int, live: bool, delta: float) -> void:
@@ -651,10 +692,17 @@ func _predict_and_send(delta: float) -> void:
 	var pressed := frame.pressed
 	frame.pressed |= _replay_edges
 	_replay_edges = 0
-	local_pawn.step(frame, delta)
+	_step_prediction(frame, delta)
 	frame.pressed = pressed
 	local_pawn._update_camera(delta)
 	_update_avatar(local_pawn, local_pawn.is_on_floor(), look.y)
+
+
+func _step_prediction(frame: InputFrame, delta: float) -> void:
+	local_pawn.step(frame, delta)
+	# Only age the movement multiplier. B owns skill casts, healing and kick contacts.
+	if local_pawn._state.cooldowns.has(&"sole_mate"):
+		local_pawn._state.cooldowns[&"sole_mate"] = maxf(0.0, local_pawn._state.cooldowns[&"sole_mate"] - delta)
 
 
 func _collect_event(event: GameEvent) -> void:
@@ -771,13 +819,15 @@ func _motion_snapshot() -> Dictionary:
 
 @rpc("authority", "call_remote", "unreliable_ordered", 1)
 func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: float,
-		respawns: PackedFloat32Array, states: Dictionary, motion_ack: int, action_ack: int) -> void:
+		respawns: PackedFloat32Array, states: Dictionary, motion_ack: int, action_ack: int, objective: Vector2) -> void:
 	if id != session_id or session_id == 0 or tick <= _last_snapshot \
 			or round_id != _round or phase != match_view.get("phase"):
 		return
 	_last_snapshot = tick
 	match_view.seconds = seconds
 	match_view.respawn = respawns
+	match_view.objective = objective
+	_present_objective()
 	for peer_id: int in states:
 		if not pawns.has(peer_id):
 			continue
@@ -808,6 +858,7 @@ func receive_commit(id: int, tick: int, states: Dictionary, view: Dictionary,
 	else:
 		view.seconds = match_view.seconds
 		view.respawn = match_view.respawn
+		view.objective = match_view.objective
 		match_view = view
 		view_changed.emit()
 
@@ -818,7 +869,9 @@ func _apply_view(states: Dictionary, view: Dictionary, tick: int, motion_ack := 
 		_clear_scan()
 	if reset:
 		_clear_prediction()
+		_clear_support_labels()
 	match_view = view
+	_present_objective()
 	_round = int(view.get("round", 0))
 	for peer_id: int in states:
 		if not pawns.has(peer_id):
@@ -939,6 +992,62 @@ func _present_event(event: GameEvent) -> void:
 			var cue := avatar.get_node_or_null("Cues/charge_tell")
 			if cue:
 				cue.queue_free()
+	elif event.value.kit in SUPPORT_LABELS:
+		_present_support(event, avatar)
+
+
+func _clear_support_labels() -> void:
+	for pawn in pawns.values():
+		var label: Node = pawn.get_node_or_null("VisualRoot/Avatar/Cues/SupportStatus")
+		if label:
+			label.queue_free()
+
+
+func _present_support(event: GameEvent, avatar: Node3D) -> void:
+	var kit: StringName = event.value.kit
+	var phase: StringName = event.value.phase
+	var label := avatar.get_node_or_null("Cues/SupportStatus") as Label3D
+	if phase == &"end":
+		if label:
+			label.queue_free()
+		if kit == &"akeel":
+			var shield := avatar.get_node_or_null("Cues/shield")
+			if shield:
+				shield.queue_free()
+		return
+	if phase != &"cast" and phase != &"kick":
+		return
+	var target := pawn_for_slot(event.target)
+	if label:
+		label.queue_free()
+	label = Label3D.new()
+	label.name = "SupportStatus"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 42
+	label.outline_size = 9
+	label.pixel_size = 0.006
+	label.position.y = 2.25
+	label.text = SUPPORT_LABELS[kit]
+	var destination := avatar
+	if kit == &"muath" and target:
+		destination = target.get_node("VisualRoot/Avatar")
+		label.text += " +%d HP" % roundi(event.value.amount)
+	elif phase == &"kick":
+		label.text = "Sole Mate · Kick"
+	var cues := destination.get_node("Cues")
+	var old := cues.get_node_or_null("SupportStatus")
+	if old and old != label:
+		cues.remove_child(old)
+		old.queue_free()
+	cues.add_child(label)
+	var duration: float = event.value.get("duration", 0.9)
+	var timer := label.create_tween()
+	timer.tween_interval(duration)
+	timer.tween_callback(label.queue_free)
+	if kit == &"akeel" and phase == &"cast":
+		var shield := GameEvent.new()
+		shield.kind = &"shield"
+		avatar.play_event(shield)
 
 
 func pawn_for_slot(slot: int) -> PawnController:
@@ -984,6 +1093,7 @@ func _start_set() -> void:
 
 func _reset_round() -> void:
 	_round += 1
+	_clear_support_labels()
 	_clear_scan()
 	_pending_local_actions = 0
 	for id in _lobby.slots:
@@ -1037,8 +1147,9 @@ func _refresh_match_view() -> void:
 		"practice": _rules.phase == Phase.LIVE and _rules.is_practice(),
 		"set_winners": _rules.set_winners.duplicate(), "history": _rules.round_history.duplicate(true),
 		"team_wins": _rules.team_wins.duplicate(), "kos": _rules.total_kos.duplicate(),
-		"deaths": _rules.total_deaths.duplicate(),
+		"deaths": _rules.total_deaths.duplicate(), "objective": _objective_state(),
 	}
+	_present_objective()
 
 
 ## Encode only values; do not send objects or trust a client-reported PawnState.

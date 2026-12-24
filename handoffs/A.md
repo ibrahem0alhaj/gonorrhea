@@ -1,9 +1,8 @@
 # A · Online play & integration
-- Task — A3 prediction/presentation implemented on codex/a3-prediction from d34ab5e; stage integration pending.
-- Cause — A2 presented the 60 Hz pawn and camera transforms directly in solo and host play.
-- Changes — interpolated render camera with current mouse aim, client input replay, buffered remote visuals, compact reliable cues. Host keeps movement, damage and skills authoritative.
-- Evidence — Godot 4.8 prediction_smoke on UDP 17331/17332 passed at 65–75 ms one-way relay delay. Solo camera advanced between physics ticks at 144 Hz; movement/dash/shove/charge converged with one charge hit.
-- Regression — A2 three-peer integrated party smoke passed. Charge test starts from a fresh spawn, after separately verifying one shove displacement.
-- B follow-up — B pawn leaves shove_active at ~4.86e-17 after a 3 m shove; Meshari's cast sees >0 and rejects it indefinitely. Repro: shove right on open floor, wait until stationary, then press E. B owns the epsilon fix.
-- Pending — B3/C3/D3 integration, four-person Hotspot/human feel, WAN and loss testing. A3 unchecked. Shot rewind was not added.
-- Next — review this draft, then finish Stage 3 after the role merges and repeat the focused playtest.
+- Task — A3 production integration on codex/a3-prediction, PR #16. Merged main through 55825d1 including B3, D3 and the reviewed shove fix.
+- Presentation — 60 Hz simulation with render interpolation/current mouse aim, bounded owner replay and buffered remotes. Compact reliable skill cues.
+- Integration — Hotspot samples host zone overlap and replicates hold/contest/score. B3 support states use existing mannequins, team tints and visible cues; D3 sensitivity, reduced shake, captions and Effects routing work locally.
+- Checks — Godot 4.8 hotspot_party_smoke passed with four scripted ENet peers on UDP 17333. Checked scoring, contested clock, round reset, support actions and settings.
+- Delayed check — 130–150 ms simulated RTT passed on UDP 17331/17332, including charge after shove with #17. Solo camera had 22 updates within a physics tick at 144 Hz. A2 party regression passed.
+- Pending — human four-person Hotspot and feel check, WAN still deferred. C3 paused by Ibrahim; existing visuals used. A3 stays unchecked until the human gate.
+- Next — host with three joiners, pick support kits, contest and then clear the zone, use E and verify both HUDs and cues; try mouse sensitivity and reduced shake.

@@ -117,8 +117,7 @@ func _run() -> void:
 	_check(client_max <= 3.2 and client.local_pawn.global_position.distance_to(victim.global_position) < 0.1,
 		"Delayed shove never stacks on the owner")
 
-	# A fresh combatant isolates charge from B's residual shove timer.
-	host._respawn(1)
+	_check(victim.read_state().cooldowns.get(&"shove_active", 0.0) == 0.0, "Merged fix clears the shove timer")
 	_place(host.local_pawn, Vector3(0, 0, -12))
 	_place(host.pawn_for_slot(1), Vector3(0, 0, -7))
 	await create_timer(0.4).timeout

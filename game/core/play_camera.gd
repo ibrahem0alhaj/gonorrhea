@@ -8,8 +8,8 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
-func update_view(pawn: CharacterBody3D, yaw: float, pitch: float, aiming: bool, delta: float) -> void:
-	correction = correction.move_toward(Vector3.ZERO, delta * 12.0)
+func update_view(pawn: CharacterBody3D, yaw: float, pitch: float, aiming: bool, delta: float, reduced_shake := false) -> void:
+	correction = correction.move_toward(Vector3.ZERO, delta * (6.0 if reduced_shake else 12.0))
 	var pivot: Node3D = pawn.get_node("CameraPivot")
 	var body := pawn.get_global_transform_interpolated()
 	var rotation_basis := Basis.from_euler(Vector3(pitch, yaw, 0.0))
