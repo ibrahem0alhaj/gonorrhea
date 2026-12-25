@@ -5,15 +5,17 @@ const Food := preload("res://cast/bucket_model.gd")
 const Kit := preload("res://combat/omar_kit.gd")
 const Aim := preload("res://combat/aim.gd")
 const Mix := preload("res://fx/game_mix.gd")
+const Bank := Mix.Bank
 const THROWS := [
-	preload("res://fx/omar/toss.wav"), preload("res://fx/omar/toss2.wav"),
-	preload("res://fx/omar/toss3.wav"),
+	Bank.SFX[&"toss"], Bank.SFX[&"toss2"],
+	Bank.SFX[&"toss3"],
 ]
 const AUDIO := {
-	&"splat": preload("res://fx/omar/crunch.wav"),
-	&"share": preload("res://fx/omar/share.wav"), &"hot": preload("res://fx/omar/sizzle.wav"),
-	&"windup": preload("res://fx/omar/bucket.wav"), &"bucket": preload("res://fx/omar/bonk.wav"),
-	&"buffet": preload("res://fx/omar/buffet.wav")
+	&"splat": Bank.SFX[&"crunch"],
+	&"share": Bank.SFX[&"share"], &"hot": Bank.SFX[&"sizzle"],
+	&"windup": Bank.SFX[&"bucket"], &"bucket": Bank.SFX[&"bonk"],
+	&"buffet": Bank.SFX[&"buffet"], &"sauce": Bank.SFX[&"sauce"],
+	&"meal": Bank.SFX[&"meal"], &"tick": Bank.SFX[&"heal"]
 }
 class Toss:
 	var prop: Node3D
@@ -29,6 +31,7 @@ var _danger: Node3D
 var _thrower: Node3D
 var _last_crunch := 0
 var _last_heal := 0
+var _last_patch := 0
 
 
 func _ready() -> void:
@@ -138,6 +141,10 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 				_last_crunch = now
 			_pop(data.at, data.heal, data.hot)
 		&"sauce":
+			var now := Time.get_ticks_msec()
+			if now - _last_patch >= 240:
+				_sample(&"sauce", data.at, -11.)
+				_last_patch = now
 			var patch := _prop(self, &"spill")
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			patch.global_position = data.at + data.up*.012
@@ -175,6 +182,7 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 			t.tween_callback(tell.queue_free)
 		&"meal", &"tick":
 			if Time.get_ticks_msec() - _last_heal > 750:
+				_sample(data.phase, at, -8. if data.phase == &"meal" else -13.)
 				_pop(at + Vector3.UP*.48,true,false,3)
 				_last_heal = Time.get_ticks_msec()
 		&"hot", &"buffet":

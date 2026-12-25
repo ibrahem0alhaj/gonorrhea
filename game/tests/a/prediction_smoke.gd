@@ -50,9 +50,14 @@ func _run() -> void:
 	_check(ProjectSettings.get_setting("physics/common/physics_interpolation"), "Interpolation enabled")
 	host.present_local_camera(0.4, -0.2, true, 0.001)
 	var view := host.play_camera.global_basis
+	var first_fov := host.play_camera.fov
 	host.present_local_camera(0.6, -0.2, true, 0.001)
-	_check(view.z.distance_to(host.play_camera.global_basis.z) > 0.15 and host.play_camera.fov == 55.0,
-		"Render camera uses current aim between ticks")
+	_check(view.z.distance_to(host.play_camera.global_basis.z) > 0.15 and host.play_camera.fov < first_fov,
+		"Render camera turns immediately and zooms toward the current aim between ticks")
+	_check(host.play_camera.listener.global_basis.is_equal_approx(Basis(Vector3.UP, .6)),
+		"Spatial audio follows view yaw without camera pitch")
+	host.present_local_camera(0.6, -0.2, true, 0.)
+	_check(is_equal_approx(host.play_camera.fov, PeerSession.PawnController.AIM_FOV), "Full aim on snap")
 	_check(host.local_pawn.rotation.y == 0.0, "Render aim leaves the simulation transform alone")
 	host.request_lobby()
 	if not await _until(func(): return host.match_view.phase == Phase.LOBBY, "Return to lobby"):
@@ -128,15 +133,20 @@ func _run() -> void:
 	_place(host.pawn_for_slot(1), Vector3(0, 0, -7))
 	await create_timer(0.4).timeout
 	var hits: Array[GameEvent] = []
+	var after_charge := GameContract.max_health(host.local_pawn.read_state().kit) - 26.
 	host._combat.action_event.connect(func(event: GameEvent):
 		if event.kind == &"hit":
 			hits.append(event))
 	client.set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.SKILL)
 	await _until(func(): return client.local_pawn.get_node_or_null("VisualRoot/Avatar/Cues/charge_tell") != null,
 		"Delayed owner receives the compact charge tell")
-	await _until(func(): return host.local_pawn.read_state().hp == 74.0, "Server resolves charge hit")
+	var tell := client.local_pawn.get_node_or_null("VisualRoot/Avatar/Cues/charge_tell")
+	_check(tell != null and tell._voice.playing and tell._voice.stream == PeerSession.SFX.charge_tell,
+		"Charge warning plays on the delayed owner")
+	await _until(func(): return host.local_pawn.read_state().hp == after_charge, "Server resolves charge hit")
 	await create_timer(0.6).timeout
-	_check(hits.size() == 1 and client.pawn_for_slot(0).read_state().hp == 74.0, "Charge damage applies once across peers")
+	_check(hits.size() == 1 and hits[0].value == 26. and client.pawn_for_slot(0).read_state().hp == after_charge,
+		"Charge damage applies once across peers")
 	_check(client.local_pawn.global_position.distance_to(host.pawn_for_slot(1).global_position) < 0.1, "Charge ends at same position")
 	_check(packets > 50, "Real ENet traffic passed through delay relay")
 	await _finish()
@@ -228,8 +238,19 @@ func _world(label: String) -> PeerSession:
 	var main := MAIN.instantiate()
 	viewport.add_child(main)
 	main.set_physics_process(false)
+	var session := main.get_node("Session") as PeerSession
+	# The three-world audio checks have one direct local observer. ENet can
+	# otherwise throttle this leg to zero when all viewports share a thread.
+	# Keep the player's real delay relay and the default test path untouched.
+	if worlds.is_empty() and OS.get_cmdline_user_args().has("--steady-observer"):
+		session.multiplayer.peer_connected.connect(func(id: int):
+			var peer: ENetPacketPeer = session.multiplayer.multiplayer_peer.get_peer(id)
+			if peer.get_remote_address() == "127.0.0.1" and peer.get_remote_port() != RELAY_PORT:
+				peer.throttle_configure(5000, 2, 0)
+				print("Steady local observer, delayed player still on the jitter relay")
+		)
 	worlds.append(viewport)
-	return main.get_node("Session")
+	return session
 
 
 func _until(condition: Callable, message: String) -> bool:
@@ -253,7 +274,7 @@ func _finish() -> void:
 	for viewport in worlds:
 		viewport.get_node("Main/Session").leave()
 		viewport.queue_free()
-	await process_frame
-	await process_frame
+	# Allow the audio mixer to release the final loop playbacks after the viewports exit.
+	await create_timer(.25).timeout
 	print("A3 prediction smoke %s (%d relayed datagrams)" % ["passed" if failures == 0 else "failed", packets])
 	quit(failures)

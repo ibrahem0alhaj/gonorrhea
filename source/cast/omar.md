@@ -10,7 +10,7 @@ In the lobby, pick Omer and choose **View Kit**. Drag the character, flip to the
 
 ## Audio
 
-OpenAI Sound generated the effects and one fictional Egyptian Arabic voice for this character. The game plays the seven edited voice lines on the local Voice bus. Spatial effects use Effects. There are no spoken-line captions. [The shipping WAVs](../../game/fx/omar) include the following cues.
+OpenAI Sound generated Omer’s new effects and a fictional Egyptian Arabic voice. The game plays his seven edited [voice lines](../../game/assets/audio/sfx/voice) on the local Voice bus. Spatial effects use Effects. There are no spoken-line captions. [The shipping WAVs](../../game/assets/audio/sfx) include the following cues.
 
 | Event | File |
 |---|---|
@@ -19,12 +19,14 @@ OpenAI Sound generated the effects and one fictional Egyptian Arabic voice for t
 | Hot Sauce | `spicy.wav` |
 | Whole Bucket | `catch.wav` |
 | Open Buffet | `open.wav` |
-| New round, practice or win | `fresh.wav` |
+| Place or defeat a practice target, or win a set | `fresh.wav` |
 | Empty refill | `empty.wav` |
-| Throw, impact, heal and glaze | `toss.wav`, `crunch.wav`, `share.wav`, `sizzle.wav` |
+| Throw variants | `toss.wav`, `toss2.wav`, `toss3.wav` |
+| Impact, heal, glaze and sauce patch | `crunch.wav`, `share.wav`, `sizzle.wav`, `sauce.wav` |
+| Rush, meal and recovery | `rush.wav`, `meal.wav`, `heal.wav` |
 | Bucket windup, impact, ultimate and refill | `bucket.wav`, `bonk.wav`, `buffet.wav`, `refill.wav` |
 
-[Movement cues](../../game/audio/steps) use recorded footfalls, cloth and a separate shoulder rush. Omer’s lower stride pitch and slower cadence distinguish him from Ibrahim. See the [mix notes and playback checks](movement-audio.md) and [recording credits](../../docs/MOVEMENT_AUDIO.txt).
+[Movement cues](../../game/assets/audio/sfx/motion) use recorded footfalls, cloth and a separate shoulder rush. Omer’s lower stride pitch and slower cadence distinguish him from Ibrahim. See the [mix notes and playback checks](movement-audio.md) and [recording credits](../../docs/MOVEMENT_AUDIO.txt).
 
 ## Image generation
 

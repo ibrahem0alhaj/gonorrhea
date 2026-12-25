@@ -231,7 +231,7 @@ func _finish() -> void:
 	for viewport in worlds:
 		viewport.get_node("Main/Session").leave()
 		viewport.queue_free()
-	await process_frame
-	await process_frame
+	# Allow the audio mixer to release the final loop playbacks after the viewports exit.
+	await create_timer(.25).timeout
 	print("A3 integrated Hotspot %s" % ["passed" if failures == 0 else "failed"])
 	quit(failures)

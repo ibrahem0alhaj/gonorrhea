@@ -25,6 +25,7 @@ var _night: Environment
 
 
 func _ready() -> void:
+	add_to_group(&"terrazzo_arena")
 	$Hotspot/ObjectiveLabel.font = Concourse.ARABIC
 	_finish.shader = preload("res://maps/college/interior.gdshader")
 	_finish.set_shader_parameter("oak", preload("res://maps/college/materials/oak_veneer_01.jpg"))

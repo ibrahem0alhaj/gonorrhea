@@ -1,8 +1,9 @@
 # A · Online play & integration
-- A8 · codex/a8-main-menu from a447f67. Main menu and first signed Windows release, v1.0.0 (build 2).
-- Added a ten-friend group portrait, full-size FJ, title, icon, keyboard and pointer navigation, F1 controls, styled settings and update progress.
-- Main menu smoke passed headless, at 1024×768 Forward+ and with the exported pack. Existing rounds smoke passed.
-- Reviewed five viewport sizes including 1920×1080 and ultrawide. All nine disposable Windows update cases passed.
-- Final EXE launched on Godot 4.8 Forward+ and passed the embedded pack scan and independent signed descriptor verification.
-- SHA-256 8c4681520f66f5e29f1a2a01d9b845e1f96b94a910c83976ec39991b6552a7d3. Exports stay outside Git.
-- Next · Ibrahim reviews the menu PR. Check the release notes for live delivery and use docs/08_UPDATES.md for the next build.
+- A17 · `codex/a17-game-audio` from `c0b19f3`. Rebuilt the entire game audio bank with OpenAI Sound.
+- Added 170 stereo WAVs, including 13 new Arabic readings and 17 loops. Retired the previous 91 files.
+- Integrated preloads, per-channel volume, movement and hit variation, bounded voices, map transitions and the Controls & Audio layout fix.
+- [Trigger audit](../docs/AUDIO.md) and [mix checks](../source/cast/movement-audio.md) cover the recorded results.
+- Godot 4.8 passed bank and burst, menu and slider, mix, movement, duel, prediction and Hotspot checks. Tested the slider at three window sizes.
+- Both delayed hero fixtures passed with `-- --steady-observer`. Default ENet intermittently throttled the direct observer on the base and this branch.
+- Local 21.4 s Forward+ gameplay recording measured −22.0 LUFS and −5.6 dBTP. No release export or WAN party test.
+- No audio blockers. Ibrahim reviews the two Arabic voices, the mix and the slider in Solo Practice before merge.

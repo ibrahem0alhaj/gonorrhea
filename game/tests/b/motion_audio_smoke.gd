@@ -107,7 +107,7 @@ func _run() -> void:
 	_check(not feet._live and not feet._reload.playing, "Lobby cuts trailing sounds")
 	session.leave()
 	main.queue_free()
-	await process_frame
-	await process_frame
+	# Wait for the mixer to release the active crossfade after the scene exits.
+	await create_timer(.25).timeout
 	print("B13 motion audio failures ", failures, ", walk/run in 1 s ", walking, "/", running)
 	quit(failures)

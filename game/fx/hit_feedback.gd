@@ -1,8 +1,10 @@
 extends AudioStreamPlayer
 ## Listen only to the local player's confirmed hit marker, including the practice target.
-const TAG := preload("res://audio/combat/tag.wav")
-const FINISH := preload("res://audio/combat/finish.wav")
-const HEAL := preload("res://audio/combat/pulse.wav")
+const Mix := preload("res://fx/game_mix.gd")
+const Bank := Mix.Bank
+const TAG := Bank.SFX[&"tag"]
+const FINISH := Bank.SFX[&"finish"]
+const HEAL := Bank.SFX[&"heal"]
 var _again := 0
 
 
@@ -17,6 +19,6 @@ func confirm(eliminated: bool, healed: bool) -> void:
 		return
 	_again = now + (350 if healed or eliminated else 170)
 	stream = FINISH if eliminated else HEAL if healed else TAG
-	volume_db = -6. if eliminated else -10. if healed else -14.
-	pitch_scale = randf_range(.977, 1.023)
+	volume_db = Mix.gain(-5. if eliminated else -8. if healed else -8.5)
+	pitch_scale = Mix.pitch()
 	play()

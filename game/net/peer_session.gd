@@ -3,6 +3,7 @@ extends Node3D
 ## A2 listen host. Only the host calls Pawn.step or creates authoritative states.
 
 signal status_changed(message: String)
+signal connection_error
 signal local_pawn_changed(pawn: CharacterBody3D)
 signal view_changed
 
@@ -26,9 +27,13 @@ const Bar := preload("res://ui/vital_bar.gd")
 const OmerFX := preload("res://fx/omar_fx.gd")
 const Lines := preload("res://fx/ibrahim_lines.gd")
 const Mix := preload("res://fx/game_mix.gd")
-const DEPLOY := preload("res://audio/combat/deploy.wav")
-const PULSE := preload("res://audio/combat/pulse.wav")
-const SHOVE := preload("res://audio/combat/shove.wav")
+const SFX := Mix.Bank.SFX
+const FIELD_SOUNDS := {
+	&"bajunaid": {&"windup": &"tape", &"burst": &"burst"},
+	&"adham": {&"cast": &"spill"},
+	&"osama": {&"cast": &"decoy", &"land": &"glitter"},
+	&"abdulaziz": {&"windup": &"record", &"pulse": &"pulse"},
+}
 const PracticeTarget := preload("res://combat/practice_target.gd")
 const WIRE_VERSION := 13
 # Bump for incompatible gameplay builds, independently of the wire schema.
@@ -144,6 +149,7 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_server(port, GameContract.MAX_PLAYERS, 3)
 	if error != OK:
+		connection_error.emit()
 		status_changed.emit("Host failed: %s" % error_string(error))
 		return error
 	_hosting = true
@@ -169,6 +175,7 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_client(address, port, 3)
 	if error != OK:
+		connection_error.emit()
 		status_changed.emit("Join failed: %s" % error_string(error))
 		return error
 	multiplayer.multiplayer_peer = peer
@@ -243,11 +250,13 @@ func _connected() -> void:
 
 func _connection_failed() -> void:
 	leave()
+	connection_error.emit()
 	status_changed.emit("Connection failed")
 
 
 func _server_disconnected() -> void:
 	leave()
+	connection_error.emit()
 	status_changed.emit("Host left or the connection was lost. Returned to the connection screen.")
 
 
@@ -317,6 +326,7 @@ func _reject(id: int, reason: String) -> void:
 @rpc("authority", "call_remote", "reliable", 0)
 func receive_rejection(reason: String) -> void:
 	leave()
+	connection_error.emit()
 	status_changed.emit(reason)
 
 
@@ -1266,7 +1276,11 @@ func _present_event(event: GameEvent) -> void:
 			var direction: Vector3 = event.value.direction
 			if cue and not direction.is_zero_approx():
 				cue.global_basis = Basis.looking_at(direction)
+		elif event.value.phase == &"rush":
+			Mix.one_shot(_round_entities, SFX[&"charge_rush"], pawn.global_position, -5., pawn == local_pawn)
 		elif event.value.phase == &"end":
+			if event.value.get("reason") in [&"hit", &"blocked"]:
+				Mix.one_shot(_round_entities, SFX[&"charge_stop"], pawn.global_position, -6., pawn == local_pawn)
 			var cue := avatar.get_node_or_null("Cues/charge_tell")
 			if cue:
 				cue.queue_free()
@@ -1290,8 +1304,8 @@ func _present_field_cue(event: GameEvent) -> void:
 	cue.name = key
 	if add_round_entity(cue):
 		cue.show_event(event)
-		var clip := PULSE if phase in [&"pulse", &"land"] else DEPLOY
-		Mix.one_shot(cue, clip, cue.global_position, -7.)
+		if FIELD_SOUNDS[kit].has(phase):
+			Mix.one_shot(cue, SFX[FIELD_SOUNDS[kit][phase]], cue.global_position, -7.)
 	else:
 		cue.free()
 
@@ -1349,8 +1363,9 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 	if phase != &"cast" and phase != &"kick":
 		return
 	if kit != &"akeel":
-		Mix.one_shot(_round_entities, SHOVE if phase == &"kick" else PULSE,
-				avatar.global_position + Vector3.UP, -6., pawn_for_slot(event.source) == local_pawn)
+		var sound := &"kick" if phase == &"kick" else &"rescue" if kit == &"muath" else &"speed"
+		Mix.one_shot(_round_entities, SFX[sound], avatar.global_position + Vector3.UP, -6.,
+				pawn_for_slot(event.source) == local_pawn)
 	var target := pawn_for_slot(event.target)
 	if label:
 		label.queue_free()
@@ -1577,10 +1592,12 @@ func place_target() -> void:
 		_dummy = PracticeTarget.new()
 	if not _dummy.place(_round_entities, _combat, local_pawn):
 		local_pawn._state.cooldowns[&"target_blocked"] = .95
-	elif local_pawn._state.kit == &"ibrahim":
-		_lines.say(&"accept")
-	elif local_pawn._state.kit == &"omar":
-		_lines.say(&"fresh")
+	else:
+		Mix.one_shot(_round_entities, SFX[&"target"], _dummy.pawn.global_position, -6.)
+		if local_pawn._state.kit == &"ibrahim":
+			_lines.say(&"accept")
+		elif local_pawn._state.kit == &"omar":
+			_lines.say(&"fresh")
 
 
 func _win_line() -> void:

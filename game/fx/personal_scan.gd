@@ -1,7 +1,7 @@
 extends Node3D
 ## A fixed, private 3D ping. It never reads the target's live position.
 const Mix := preload("res://fx/game_mix.gd")
-const SONAR := preload("res://fx/ibrahim/ping.wav")
+const SONAR := Mix.Bank.SFX[&"ping"]
 
 
 func show_snapshot(world_position: Vector3) -> void:
@@ -13,7 +13,7 @@ func show_snapshot(world_position: Vector3) -> void:
 	sound.bus = &"Effects"
 	# Team-only marker already has a gameplay range. Keep it audible from any teammate.
 	Mix.position_voice(sound, 0., false)
-	sound.volume_db = -6.
+	sound.volume_db = -8.
 	marker.add_child(sound)
 	sound.position.y = 1.
 	sound.play()

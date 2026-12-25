@@ -3,9 +3,9 @@
 [ext_resource type="PackedScene" path="res://cast/mannequin.glb" id="1"]
 [ext_resource type="Script" path="res://cast/avatar.gd" id="2"]
 
-[ext_resource type="AudioStream" path="res://audio/c1_impact.wav" id="3"]
-[ext_resource type="AudioStream" path="res://audio/c1_dash.wav" id="4"]
-[ext_resource type="AudioStream" path="res://audio/c1_shield.wav" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/impact.wav" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/dash.wav" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/shield.wav" id="5"]
 
 [node name="Avatar" type="Node3D"]
 script = ExtResource("2")
