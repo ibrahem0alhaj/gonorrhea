@@ -6,6 +6,8 @@ For a first install, download the Windows EXE from [the latest public release](h
 
 Build 14 (v1.8.0) replaces the sound bank, adds music and location-specific ambience, and gives Ambience its own control. It keeps the build 13 compatibility ID and wire 13 because collision and gameplay messages are unchanged.
 
+Build 15 (v1.9.0) gives Ibrahim and Omer new character models and equipment. It keeps wire 13 and the build 13 compatibility ID. Controls, collision and combat rules are unchanged.
+
 ## Prepare approved files privately
 
 Use the owner’s Windows account, PowerShell 7.2 or newer and the Stage 6 Godot 4.8 Standard editor with its matching x64 release template. Run the following from the checkout root. Set `$editor` to the console executable on this machine.
