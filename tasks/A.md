@@ -27,4 +27,6 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 
 - [x] **A18** · Prepare the approved v1.8.0 Windows build 14, check the exported game and verify the signed update with build 13 and build 14.
 
+- [x] **A21** · Prepare the approved v1.9.0 Windows build 15 for Ibrahim and Omer. Play-check the export, run Windows update recovery tests and verify the signed update with builds 14 and 15.
+
 For a later task use a fresh branch such as `codex/a1-peers`. If the prior PR is still open, respond to feedback there before starting dependent work.
