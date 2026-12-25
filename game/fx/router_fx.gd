@@ -2,21 +2,19 @@ extends Node3D
 ## Render-only effects. Host hit tests determine the endpoint and all damage.
 const Kit := preload("res://combat/ibrahim_kit.gd")
 const Mix := preload("res://fx/game_mix.gd")
-const AUDIO := {
-	&"blink": preload("res://fx/ibrahim/blink.wav"),
-	&"emp": preload("res://fx/ibrahim/emp.wav"),
-	&"boot": preload("res://fx/ibrahim/boot.wav"),
-	&"beam": preload("res://fx/ibrahim/beam.wav"),
-	&"clack": preload("res://fx/ibrahim/clack.wav"),
-	&"key_down": preload("res://fx/ibrahim/key_down.wav"),
-	&"key_up": preload("res://fx/ibrahim/key_up.wav"),
-	&"bars": preload("res://fx/ibrahim/bars.wav"),
-}
+const AUDIO := Mix.Bank.SFX
+const BEAM_DB := -9.5
 const CYAN := Color("#42ffed")
 const BLUE := Color("#0c98e8")
 const GOLD := Color("#ffce32")
 const WHITE := Color("#edfffd")
-var muted := false
+var muted := false:
+	set(value):
+		muted = value
+		if _on and is_instance_valid(_stream):
+			if _beam_fade:
+				_beam_fade.kill()
+			_stream.volume_db = -80. if muted else BEAM_DB
 var local_player := false
 var _ray := Node3D.new()
 var _stream := AudioStreamPlayer3D.new()
@@ -105,17 +103,11 @@ func _at(pos: Vector3, life: float) -> Node3D:
 
 
 func _sample(key: StringName, origin: Node3D, volume := -6.) -> AudioStreamPlayer3D:
-	var sound := AudioStreamPlayer3D.new()
-	sound.stream = AUDIO[key]
-	sound.bus = &"Effects"
-	Mix.position_voice(sound, 40. if key in [&"boot", &"emp"] else 28., local_player)
-	if key == &"blink":
-		sound.pitch_scale = randf_range(.96, 1.04)
-	sound.volume_db = -80. if muted else volume
-	origin.add_child(sound)
-	sound.finished.connect(sound.queue_free)
-	sound.play()
-	return sound
+	if muted:
+		return null
+	return Mix.one_shot(origin, AUDIO[key], origin.global_position, volume, local_player,
+			40. if key in [&"boot", &"emp"] else 28., key not in [&"boot", &"emp"])
+
 
 
 func sync(active: bool, goal: Vector3, remaining: float, live: bool, emitter: Node3D) -> void:
@@ -127,9 +119,10 @@ func sync(active: bool, goal: Vector3, remaining: float, live: bool, emitter: No
 			_to = goal
 			_sample(&"key_down", emitter, -4.5)
 			if not _stream.playing:
+				_stream.pitch_scale = Mix.pitch()
 				_stream.volume_db = -60.
 				_stream.play()
-			_beam_fade.tween_property(_stream, "volume_db", -80. if muted else -8., .024)
+			_beam_fade.tween_property(_stream, "volume_db", -80. if muted else Mix.gain(BEAM_DB), .024)
 		else:
 			if live:
 				_sample(&"key_up", emitter, -7.)
@@ -185,8 +178,11 @@ func react(event: GameEvent, core: Node3D, emitter: Node3D, body: MeshInstance3D
 			match event.value.phase:
 				&"boot": _start(core)
 				&"outage": _pulse(core.global_position)
-				&"cancel": _close()
-				&"refund": _sample(&"bars",core,-4.)
+				&"cancel":
+					_close()
+					_sample(&"cancel",core,-9.)
+				&"cast": _sample(&"scan",core,-9.)
+				&"refund": _sample(&"bars",core,-7.)
 		&"ko":
 			_close()
 			_ray.hide()
@@ -236,7 +232,7 @@ func _ring(parent: Node3D, radius: float, thick: float, ink: Color) -> MeshInsta
 
 func _start(core: Node3D) -> void:
 	_close()
-	_whine = _sample(&"boot",core,-7.)
+	_whine = _sample(&"boot",core,-10.)
 	_windup = Node3D.new()
 	core.add_child(_windup)
 	var hoop := _ring(_windup,.139,.008,GOLD)
@@ -260,7 +256,7 @@ func _close() -> void:
 func _pulse(origin: Vector3) -> void:
 	_close()
 	var wave := _at(origin,1.48)
-	_sample(&"emp",wave,-2.5)
+	_sample(&"emp",wave,-4.)
 	for i in 4:
 		var ring := _ring(wave,1.,.008 if i!=2 else .018,[CYAN,WHITE,BLUE,CYAN][i])
 		ring.scale = Vector3.ONE*.14

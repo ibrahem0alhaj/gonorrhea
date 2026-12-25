@@ -5,51 +5,22 @@ const Gait := PawnState.Gait
 const Router := preload("res://combat/ibrahim_kit.gd")
 const Combat := preload("res://combat/combat_rules.gd")
 const Mix := preload("res://fx/game_mix.gd")
-const STONE := [
-	preload("res://audio/steps/stone1.wav"), preload("res://audio/steps/stone2.wav"),
-	preload("res://audio/steps/stone3.wav"), preload("res://audio/steps/stone4.wav"),
-	preload("res://audio/steps/stone5.wav"), preload("res://audio/steps/stone6.wav"),
-	preload("res://audio/steps/stone7.wav"), preload("res://audio/steps/stone8.wav"),
-]
-const RUN := [
-	preload("res://audio/steps/run1.wav"), preload("res://audio/steps/run2.wav"),
-	preload("res://audio/steps/run3.wav"), preload("res://audio/steps/run4.wav"),
-	preload("res://audio/steps/run5.wav"), preload("res://audio/steps/run6.wav"),
-	preload("res://audio/steps/run7.wav"), preload("res://audio/steps/run8.wav"),
-]
-const SPRINT := [
-	preload("res://audio/steps/sprint1.wav"), preload("res://audio/steps/sprint2.wav"),
-	preload("res://audio/steps/sprint3.wav"), preload("res://audio/steps/sprint4.wav"),
-	preload("res://audio/steps/sprint5.wav"), preload("res://audio/steps/sprint6.wav"),
-	preload("res://audio/steps/sprint7.wav"), preload("res://audio/steps/sprint8.wav"),
-]
-const WOOD := [
-	preload("res://audio/steps/wood1.wav"), preload("res://audio/steps/wood2.wav"),
-	preload("res://audio/steps/wood3.wav"), preload("res://audio/steps/wood4.wav"),
-	preload("res://audio/steps/wood5.wav"), preload("res://audio/steps/wood6.wav"),
-	preload("res://audio/steps/wood7.wav"), preload("res://audio/steps/wood8.wav"),
-]
-const SLIDE := [
-	preload("res://audio/steps/slide.wav"), preload("res://audio/steps/slide2.wav"),
-	preload("res://audio/steps/slide3.wav"),
-]
-const JUMP := [
-	preload("res://audio/steps/takeoff.wav"), preload("res://audio/steps/takeoff2.wav"),
-	preload("res://audio/steps/takeoff3.wav"),
-]
-const LAND := [
-	preload("res://audio/steps/land.wav"), preload("res://audio/steps/land2.wav"),
-	preload("res://audio/steps/land3.wav"),
-]
-const DECK_LAND := [
-	preload("res://audio/steps/deck_land.wav"), preload("res://audio/steps/deck_land2.wav"),
-]
+const Bank := Mix.Bank
+const STONE := Bank.STONE
+const RUN := Bank.RUN
+const SPRINT := Bank.SPRINT
+const WOOD := Bank.WOOD
+const TILE := Bank.TILE
+const SLIDE := Bank.SLIDE
+const JUMP := Bank.JUMP
+const LAND := Bank.LAND
+const DECK_LAND := Bank.DECK_LAND
 const SHOE := {Gait.WALK: STONE, Gait.RUN: RUN, Gait.SPRINT: SPRINT}
-const MAGAZINE := preload("res://audio/combat/magazine.wav")
-const RELOAD := preload("res://fx/ibrahim/plug.wav")
-const REFILL := preload("res://fx/omar/refill.wav")
+const MAGAZINE := Bank.SFX[&"magazine"]
+const RELOAD := Bank.SFX[&"plug"]
+const REFILL := Bank.SFX[&"refill"]
 const RELOAD_BANK := {&"omar": REFILL, &"ibrahim": RELOAD}
-const SHOE_PITCH := {&"omar": .916, &"ibrahim": 1.025}
+const SHOE_PITCH := {&"omar": .955, &"ibrahim": 1.02}
 # Distance between plants derived from each half-cycle in the locomotion clips.
 const STRIDE := {Gait.WALK: .46 * 2.86, Gait.RUN: .30 * 5.5, Gait.SPRINT: .23 * 8.9}
 const RANGE := {Gait.WALK: 12., Gait.RUN: 22., Gait.SPRINT: 30.}
@@ -65,6 +36,7 @@ var _speed := 0.
 var _blocked := false
 var _previous := Vector3.ZERO
 var _on_floor := false
+var _tile := false
 var _fall_speed := 0.
 var _sliding := false
 var _phase := .82
@@ -117,6 +89,11 @@ func sync(state: PawnState, active: bool) -> void:
 		return
 	if not _live:
 		_weight = SHOE_PITCH.get(state.kit, 1.)
+		_tile = false
+		for arena: Node3D in get_tree().get_nodes_in_group(&"terrazzo_arena"):
+			if arena.get_world_3d() == get_world_3d():
+				_tile = true
+				break
 		_previous = global_position
 		_on_floor = grounded
 		_live = true
@@ -175,8 +152,8 @@ func _physics_process(delta: float) -> void:
 	if sliding and not _sliding:
 		_stop_scrape()
 		_scrape.stream = SLIDE[_draw(SLIDE)]
-		_scrape.volume_db = -5. + _movement_gain(_scrape, 23.)
-		_scrape.pitch_scale = _weight * _random.randf_range(.98, 1.02)
+		_scrape.volume_db = Mix.gain(-5.) + _movement_gain(_scrape, 23.)
+		_scrape.pitch_scale = Mix.pitch(_weight)
 		_scrape.play()
 	if _sliding and not sliding and _scrape.playing:
 		_fade = create_tween()
@@ -206,10 +183,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_phase = fmod(_phase, 1.)
 	_cooldown = .15
-	var bank: Array = WOOD if _on_wood() else SHOE[_gait]
+	var bank: Array = SHOE[_gait]
+	if _tile:
+		bank = TILE
+	elif _on_wood():
+		bank = WOOD
 	_last_index = _draw(bank)
 	_side *= -1.
-	var pitch := 1.06 if _gait == Gait.SPRINT else 1.
+	var pitch := 1.025 if _gait == Gait.SPRINT else 1.
 	_play(bank[_last_index], LEVEL[_gait], RANGE[_gait], pitch, .13 * _side)
 
 
@@ -260,5 +241,6 @@ func _play(stream: AudioStream, volume: float, reach: float, speed: float, side 
 	voice.position = Vector3(side, .09, 0.)
 	voice.stream = stream
 	voice.volume_db = volume + _movement_gain(voice, reach) + _random.randf_range(-.5, .45)
-	voice.pitch_scale = speed * _weight * _random.randf_range(.97, 1.03)
+	var bias := speed * _weight
+	voice.pitch_scale = _random.randf_range(maxf(.93, bias - .07), minf(1.07, bias + .07))
 	voice.play()

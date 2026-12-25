@@ -2,7 +2,7 @@ extends Node3D
 ## Short, local-only feedback triggered by the avatar's validated event input.
 
 const MIX := preload("res://fx/game_mix.gd")
-const CHARGE := preload("res://audio/combat/deploy.wav")
+const CHARGE := MIX.Bank.SFX[&"charge_tell"]
 var _gain := -8.
 var _ink := StandardMaterial3D.new()
 var _voice: AudioStreamPlayer3D
@@ -35,7 +35,9 @@ func play(kind: StringName, stream: AudioStream, muted: bool, personal := false)
         _voice.stream = stream
         MIX.position_voice(_voice, 25. if kind == &"dash" else 17., personal)
         _voice.bus = &"Effects"
-        _voice.pitch_scale = randf_range(.976, 1.024)
+        if kind in [&"impact", &"dash"]:
+            _voice.pitch_scale = MIX.pitch()
+            _gain = MIX.gain(_gain)
         add_child(_voice)
         set_muted(muted)
         _voice.play()

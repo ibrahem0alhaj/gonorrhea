@@ -23,4 +23,6 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 
 - [x] **A7** (6-12 h) · Sol Medium — Deliver the single-file Windows game with one main-menu Update button, signed stable releases, byte progress and automatic restart. Verify local signed upgrades, settings, failed transfers, tampering and launch recovery. Check the private-feed message and Desktop launch. [Owner instructions](../docs/08_UPDATES.md).
 
+- [x] **A17** · Rebuild game audio with OpenAI Sound. [Audit every trigger](../docs/AUDIO.md), replace the bank with preloaded stereo WAVs, mix separate channels with variation and voice limits, and verify the clips, loops, settings and recorded gameplay.
+
 For a later task use a fresh branch such as `codex/a1-peers`. If the prior PR is still open, respond to feedback there before starting dependent work.

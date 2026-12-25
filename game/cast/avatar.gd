@@ -12,11 +12,12 @@ const CLIPS := preload("res://cast/mannequin_animations.gd")
 const AIM := preload("res://cast/mannequin_aim.gd")
 const CUE := preload("res://fx/avatar_cue.gd")
 const MIX := preload("res://fx/game_mix.gd")
-const SHOVE := preload("res://audio/combat/shove.wav")
-const RUSH := preload("res://fx/omar/rush.wav")
+const Bank := MIX.Bank
+const SHOVE := Bank.SFX[&"shove"]
+const RUSH := Bank.SFX[&"rush"]
 const FOAM := [
-    preload("res://audio/combat/foam1.wav"), preload("res://audio/combat/foam2.wav"),
-    preload("res://audio/combat/foam3.wav"),
+    Bank.SFX[&"foam1"], Bank.SFX[&"foam2"],
+    Bank.SFX[&"foam3"],
 ]
 const SOCKETS := {
     "HandR": ["HandR", Vector3(0.011, -0.045, -0.002)],

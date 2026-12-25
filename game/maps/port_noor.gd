@@ -20,6 +20,7 @@ var rooms: Rooms
 var night := false
 var _evening: Evening
 var _lamps: PackedVector3Array
+var _room_frames: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -193,7 +194,7 @@ func _fort() -> void:
 		art.scatter(Vector3(12 * s, FORT + .032, -37.5), Vector3.RIGHT, 8)
 	art.arch(Vector3(0, 0, -22), 6, 4.3)
 	_screen(Vector3(-1.4, FORT, -22.8), Vector3(6.4, 1, 1.6), Art.TEAL)
-	rooms.build($Scenery, Vector3(0, FORT, -35), Vector3(9, 7.4, 6), Art.TEAL, 0, Rooms.Kind.PALACE)
+	_room(Vector3(0, FORT, -35), Vector3(9, 7.4, 6), Art.TEAL, 0, Rooms.Kind.PALACE)
 	art.palace(Vector3(0, FORT, -35))
 	art.signboard($Scenery, Vector3(0, 4.84, -21.88), "القلعة", Art.TEAL, 0., 3.44)
 	art.arcade()
@@ -285,7 +286,7 @@ func _harbor() -> void:
 	_screen(Vector3(19.91, 0, 31.74), Vector3(3.67, 2.93, 3.42), Art.COBALT)
 	art.garden(Vector3(18.39, 0, 33.96))
 	art.rug(Vector3(8.12, .021, 34.22), 3.74, 6.3, Art.RED, 1.33)
-	rooms.build($Scenery, Vector3(0, 0, 35), Vector3(6.5, 9.2, 6), Art.RED, 0, Rooms.Kind.LIGHTHOUSE)
+	_room(Vector3(0, 0, 35), Vector3(6.5, 9.2, 6), Art.RED, 0, Rooms.Kind.LIGHTHOUSE)
 	art.beacon(Vector3(0, 0, 35))
 	art.signboard($Scenery, Vector3(0, 4.08, 31.86), "الفنار", Art.TEAL, PI, 3.28)
 	art.signboard($Scenery, Vector3(0, DOCK + 2.3, 29.92), "ورشة المراكب", Art.COBALT, PI, 4.26)
@@ -316,9 +317,30 @@ func _edges() -> void:
 		_solid(Vector3(55 * s, 10, 0), Vector3(1.98, 23, 78))
 
 
+func _room(base: Vector3, size: Vector3, accent: Color, yaw: float, kind: Rooms.Kind) -> void:
+	rooms.build($Scenery, base, size, accent, yaw, kind)
+	# Map the walk-through floor into a unit box, including rotated shops.
+	var frame := Basis(Vector3.UP, yaw).scaled_local(Vector3(size.x, Rooms.HEIGHT, size.z))
+	_room_frames.append(Transform3D(frame, base).affine_inverse())
+
+
+func sound_zone(at: Vector3) -> StringName:
+	var ear := at + Vector3.UP * 1.45
+	for frame in _room_frames:
+		if AABB(Vector3(-.5, 0, -.5), Vector3.ONE).has_point(frame * ear):
+			return &"arcade"
+	if at.z < -22. and absf(at.x) < 24. and ear.y < FORT:
+		return &"arcade"
+	if at.z < -18. and at.y > 3.:
+		return &"citadel"
+	if at.z > -13. and at.z < 12. and absf(at.x) < 38.:
+		return &"souk"
+	return &""
+
+
 func _house(base: Vector3, size: Vector3, accent: Color, tower := false, yaw := 0.0,
 		kind := Rooms.Kind.SHOP) -> void:
-	rooms.build($Scenery, base, size, accent, yaw, kind)
+	_room(base, size, accent, yaw, kind)
 	var start := art.vertices.size()
 	art.roofline(base, size, accent, tower, kind == Rooms.Kind.GRILL)
 	art.turn(start, base, yaw)

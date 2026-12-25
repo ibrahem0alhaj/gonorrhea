@@ -29,17 +29,13 @@ var _tab_down := -1
 var _last_picks: Dictionary = {}
 var _repick := false
 var _shown_phase := PeerSession.Phase.LOBBY
-var _button_sound := AudioStreamPlayer.new()
+var _audio := preload("res://audio/audio_manager.gd").new()
 
 
 func _ready() -> void:
-	_button_sound.stream = preload("res://audio/select.wav")
-	_button_sound.bus = &"Effects"
-	_button_sound.volume_db = -12.
-	add_child(_button_sound)
-	for button in shell.find_children("*", "BaseButton", true, false):
-		_route_audio(button)
-	get_tree().node_added.connect(_route_audio)
+	_audio.name = "AudioManager"
+	add_child(_audio)
+	_audio.interface.bind(shell)
 	shell.settings.visibility_changed.connect(_settings_visibility)
 	var lobby = shell.party_lobby
 	lobby.name_requested.connect(session.set_lobby_name)
@@ -60,6 +56,7 @@ func _ready() -> void:
 	shell.return_requested.connect(session.request_lobby)
 	shell.resume_requested.connect(_resume)
 	session.status_changed.connect(_show_status)
+	session.connection_error.connect(_audio.play.bind(&"ui_error"))
 	session.local_pawn_changed.connect(_local_pawn_changed)
 	session.view_changed.connect(_render)
 	shell.host_requested.connect(session.host)
@@ -89,6 +86,7 @@ func _show_status(message: String) -> void:
 
 func _render() -> void:
 	if not session.local_pawn:
+		_audio.offline()
 		shell.show_connect()
 		shell.connect_panel.reconnect.visible = not session.last_address.is_empty()
 		if session.waiting_for_round:
@@ -101,6 +99,7 @@ func _render() -> void:
 	$Arena.set_night(view.lobby.get("night", false))
 	var phase: int = view.get("phase", Phase.LOBBY)
 	var local := session.local_pawn.read_state()
+	_audio.present(view, local, session.arena)
 	if phase == Phase.LOBBY:
 		if not shell.party_lobby.visible:
 			_capture_mouse(false)
@@ -212,17 +211,6 @@ func _settings_visibility() -> void:
 		_open_menu()
 
 
-func _route_audio(node: Node) -> void:
-	if node is AudioStreamPlayer3D and node.bus == &"Master" and is_ancestor_of(node):
-		node.bus = &"Effects"
-	elif node is BaseButton and shell.is_ancestor_of(node) and not node.pressed.is_connected(_click):
-		node.pressed.connect(_click)
-
-
-func _click() -> void:
-	_button_sound.play()
-
-
 func _apply_mouse_look(relative: Vector2) -> void:
 	var sensitivity: float = shell.settings.sensitivity
 	sensitivity *= lerpf(1.,shell.settings.aim_sensitivity, session.play_camera.focus)
@@ -241,6 +229,7 @@ func _input(event: InputEvent) -> void:
 		if shell.settings.visible:
 			shell.settings.hide()
 		elif _show_stats:
+			_audio.play(&"ui_back", -12., 65)
 			_clear_stats()
 		elif phase in [Phase.COUNTDOWN, Phase.LIVE]:
 			if shell.menu.visible:
@@ -261,6 +250,8 @@ func _input(event: InputEvent) -> void:
 			_tab_down = -1
 		else:
 			return
+		if _show_stats != shell.party_scoreboard.visible:
+			_audio.play(&"board" if _show_stats else &"ui_back", -12., 65)
 		_render_scoreboard(session.match_view, phase)
 		get_viewport().set_input_as_handled()
 
@@ -294,6 +285,7 @@ func _physics_process(_delta: float) -> void:
 		for action: StringName in ACTION_BINDINGS:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
+	_audio.controls(session.local_pawn._state, pressed, aiming)
 	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace, firing)
 
 func _process(delta: float) -> void:

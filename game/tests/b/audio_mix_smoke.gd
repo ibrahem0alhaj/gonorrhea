@@ -57,6 +57,9 @@ func _run() -> void:
 	session = main.get_node("Session")
 	var controls = main.get_node("HUD/Shell").settings
 	controls.config_path = "user://sound-test-%d.cfg" % OS.get_process_id()
+	# Isolate positional effects from the continuously playing background buses.
+	controls.set_volume(0., &"Music")
+	controls.set_volume(0., &"Ambience")
 	controls.set_volume(0., &"Voice")
 	controls.set_volume(1., &"Effects")
 	controls.set_volume(1., &"Own steps")
@@ -88,7 +91,8 @@ func _run() -> void:
 				_check(next != last and not used.has(next), "Each step once per shuffle, no adjacent repeats")
 				used[next] = true
 				last = next
-	await create_timer(.35).timeout
+	# Let the real join and start cues finish before measuring footsteps.
+	await create_timer(.85).timeout
 	session.set_local_input(Vector2.UP, 0., 0., 0, false, A.WALK)
 	var walk := await _listen("Walk", 1.)
 	_check(walk.x > -31. and walk.x < -23. and absf(walk.x - walk.y) < .5, "Clear centered walk")

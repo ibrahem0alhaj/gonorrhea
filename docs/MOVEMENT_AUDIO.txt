@@ -1,4 +1,14 @@
-10 Unread · Movement and equipment recordings
+10 Unread · Game audio
+
+All current effects, movement, environmental recordings, instrumental music
+and Arabic performances were generated for 10 Unread with OpenAI Sound.
+Two fictional voices perform the lines for Ibrahim and Omer. The recordings
+were edited, filtered, levelled and prepared for stereo WAV playback.
+See docs/AUDIO.md for the trigger list and mix checks.
+
+Historical credits through v1.6.1
+
+These older recordings were removed from the current game bank.
 
 The following field and studio recordings were distributed under CC0 1.0.
 https://creativecommons.org/publicdomain/zero/1.0/

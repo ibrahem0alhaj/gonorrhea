@@ -3,7 +3,7 @@ extends Panel
 signal preferences_changed(sensitivity: float, reduced_shake: bool)
 
 const DEFAULT_SENSITIVITY := 0.0025
-const AUDIO_BUSES := [&"Music", &"Effects", &"Voice", &"Own steps"]
+const AUDIO_BUSES := [&"Music", &"Ambience", &"Effects", &"Voice", &"Own steps"]
 const DISPLAY := preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
 const BODY := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
 const AQUA := Color("#58efe4")
@@ -16,7 +16,7 @@ var config_path := "user://accessibility.cfg"
 var sensitivity := DEFAULT_SENSITIVITY
 var aim_sensitivity := .68
 var reduced_shake := false
-var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Effects": 1.0, &"Voice": 1.0, &"Own steps": 1.0}
+var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Ambience": 1.0, &"Effects": 1.0, &"Voice": 1.0, &"Own steps": 1.0}
 
 
 func _ready() -> void:
@@ -26,14 +26,15 @@ func _ready() -> void:
 	theme.default_font_size = 18
 	add_theme_stylebox_override("panel", UI.surface(UI.INK, UI.EDGE, 14, 2))
 	UI.label(self, Rect2(28,10,340,58), "SETTINGS", 37, UI.PAPER, true)
-	UI.panel(self, Rect2(22,77,350,366), UI.PANEL, UI.EDGE)
-	UI.panel(self, Rect2(388,77,358,366), UI.PANEL, UI.EDGE)
+	UI.panel(self, Rect2(22,77,350,373), UI.PANEL, UI.EDGE)
+	var controls := UI.panel(self, Rect2(388,77,358,373), UI.PANEL, UI.EDGE)
+	controls.name = "ControlsAudio"
 	UI.place(self, display, Rect2(42,92,310,332))
 	load_preferences()
-	UI.label(self, Rect2(408,92,310,36), "CONTROLS & AUDIO", 24, UI.AQUA, true)
+	UI.label(controls, Rect2(20,15,310,36), "CONTROLS & AUDIO", 24, UI.AQUA, true)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
-	UI.place(self, column, Rect2(407,133,316,298))
+	column.add_theme_constant_override("separation", 1)
+	UI.place(controls, column, Rect2(19,51,316,310))
 	_toggle(column, "Reduced camera shake", reduced_shake, set_reduced_shake)
 	_slider(column, "Mouse sensitivity", 0.25, 4.0, 0.05, sensitivity / DEFAULT_SENSITIVITY,
 			func(value: float): set_sensitivity(value * DEFAULT_SENSITIVITY))
@@ -148,7 +149,9 @@ func load_preferences() -> void:
 	sensitivity = clampf(float(config.get_value("accessibility", "sensitivity", DEFAULT_SENSITIVITY)),
 			DEFAULT_SENSITIVITY * 0.25, DEFAULT_SENSITIVITY * 4.0)
 	for bus in AUDIO_BUSES:
-		volume[bus] = clampf(float(config.get_value("volume", bus, 1.0)), 0.0, _volume_limit(bus))
+		# Quay sound previously followed Effects. Carry a saved mute across the upgrade.
+		var initial: float = config.get_value("volume", "Effects", 1.) if bus == &"Ambience" else 1.
+		volume[bus] = clampf(float(config.get_value("volume", bus, initial)), 0.0, _volume_limit(bus))
 		_apply_bus(bus)
 
 
