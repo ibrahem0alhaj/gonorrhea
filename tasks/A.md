@@ -25,4 +25,6 @@ Own game/core/, game/net/, game/shared/, game/project.godot, game/export_presets
 
 - [x] **A17** · Rebuild game audio with OpenAI Sound. [Audit every trigger](../docs/AUDIO.md), replace the bank with preloaded stereo WAVs, mix separate channels with variation and voice limits, and verify the clips, loops, settings and recorded gameplay.
 
+- [x] **A18** · Prepare the approved v1.8.0 Windows build 14, check the exported game and verify the signed update with build 13 and build 14.
+
 For a later task use a fresh branch such as `codex/a1-peers`. If the prior PR is still open, respond to feedback there before starting dependent work.
