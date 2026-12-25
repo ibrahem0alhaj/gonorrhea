@@ -239,6 +239,11 @@ def export_glb(destination=OUTPUT, label="Mannequin", uvs=None):
             "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": .9}}],
         "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
     }
+    write_glb(destination, data)
+    print(f"{destination.name}: {len(bones)} joints, {len(positions)} vertices, {len(indices)//3} triangles")
+
+
+def write_glb(destination, data):
     encoded = json.dumps(data, separators=(",", ":")).encode("utf-8")
     encoded += b" " * (-len(encoded)%4)
     blob.extend(b"\0" * (-len(blob)%4))
@@ -249,7 +254,6 @@ def export_glb(destination=OUTPUT, label="Mannequin", uvs=None):
         stream.write(encoded)
         stream.write(struct.pack("<I4s", len(blob), b"BIN\0"))
         stream.write(blob)
-    print(f"{destination.name}: {len(bones)} joints, {len(positions)} vertices, {len(indices)//3} triangles")
 
 
 if __name__ == "__main__":

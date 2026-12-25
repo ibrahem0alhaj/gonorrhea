@@ -2,6 +2,11 @@ extends "res://cast/router_model.gd"
 ## The board tracks the chest. Two-bone IK seats both hands on the same animated pose.
 const Kit := preload("res://combat/ibrahim_kit.gd")
 const BACK_OFFSET := Vector3(0.,.035,.14)
+const PARTS := preload("res://cast/ibrahim_parts.glb")
+const LENGTHS := [1., .86, .66, .68]
+static var _parts: Dictionary[StringName, Mesh] = {}
+static var _finish: ShaderMaterial
+static var _glass: ShaderMaterial
 var board: Node3D
 var router: Node3D
 var emitter: Node3D
@@ -45,47 +50,55 @@ func build(_kit: StringName, avatar: Node3D) -> void:
 	effects.local_player = avatar._audio.local_player
 	add_child(effects)
 	effects.muted = avatar._muted
-	visor(avatar.get_socket(&"Head"))
+	var visor := mounted(avatar.get_socket(&"Head"), Vector3(0., -.19, -.154))
+	visor.name = "Visor"
+	_part(visor, &"Frame")
+	_part(visor, &"Lens")
 	var back := avatar.get_socket(&"Back") as Node3D
-	router = backpack(back)
+	router = mounted(back, Vector3(0., -.102, .063))
+	router.name = "SpiderRouter"
+	_part(router, &"Router")
 	for s: int in [-1,1]:
 		for i in 4:
-			arms.append(router.get_node("Spine%d_%d" % [s,i]))
-	core = group(router, Vector3(0.,0.,.157))
+			var x := s * (.09 if i in [0,3] else .159)
+			var arm := group(router, Vector3(x, [.157, .083, -.048, -.138][i], .06))
+			arm.name = "Spine%d_%d" % [s,i]
+			_part(arm, &"Aerial").scale.y = LENGTHS[i]
+			arms.append(arm)
+	core = group(router, Vector3(0., 0., .157))
 	for i in 3:
-		var bar := group(core)
-		for j in 8:
-			var a := -.78 + j * .195
-			var b := a + .195
-			var radius := .029 + i*.023
-			strip(bar,Vector3(sin(a)*radius,cos(a)*radius-.035,0.),
-					Vector3(sin(b)*radius,cos(b)*radius-.035,0.),.011,AQUA,true)
-		signal_bars.append(bar)
-	panel(core,Vector3(0.,-.039,0.),Vector3(.017,.017,.01),SUN,.005,true)
+		signal_bars.append(_part(core, StringName("Arc%d" % i)))
 	board = mounted(back)
 	board.name = "PacketLoss"
 	_keyboard()
 	animate(.01)
 
 
+# Share the imported geometry and finishes. Only the animated pivots are per avatar.
+func _part(parent: Node3D, id: StringName) -> MeshInstance3D:
+	if _parts.is_empty():
+		var template := PARTS.instantiate()
+		for piece_node: MeshInstance3D in template.find_children("*", "MeshInstance3D", true, false):
+			_parts[piece_node.name] = piece_node.mesh
+		template.free()
+		_finish = ShaderMaterial.new()
+		_finish.shader = preload("res://cast/carbon.gdshader")
+		_finish.set_shader_parameter(&"panels", preload("res://cast/ibrahim_materials.png"))
+		_glass = ShaderMaterial.new()
+		_glass.shader = preload("res://cast/visor.gdshader")
+	var node := MeshInstance3D.new()
+	node.name = id
+	node.mesh = _parts[id]
+	node.material_override = _glass if id == &"Lens" else _finish
+	if id in [&"Frame", &"Lens"] or id.begins_with("Arc"):
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	return node
+
+
 func _keyboard() -> void:
-	panel(board,Vector3.ZERO,Vector3(.522,.071,.207),ONYX,.02)
-	panel(board,Vector3(0.,.008,0.),Vector3(.516,.036,.21),TEAL,.013)
-	panel(board,Vector3(0.,.02,0.),Vector3(.512,.044,.201),CARBON,.01)
-	panel(board,Vector3(0.,.038,0.),Vector3(.493,.011,.178),ONYX)
-	for i in 11:
-		panel(board,Vector3(.019*i-.097,.009,-.107),Vector3(.01,.024,.01),PLATE,.003)
-	panel(board,Vector3(-.17,.008,-.107),Vector3(.075,.023,.011),ONYX)
-	panel(board,Vector3(-.17,.008,-.114),Vector3(.055,.007,.004),AQUA,.002,true)
-	for s: int in [-1,1]:
-		panel(board,Vector3(.192*s,-.035,.01),Vector3(.067,.022,.11),CARBON,.02)
-		panel(board,Vector3(.225*s,-.041,.013),Vector3(.013,.016,.089),PLATE,.006)
-		for i in 4:
-			panel(board,Vector3(.259*s,.001,.056-.037*i),Vector3(.007,.024,.02),STEEL,.002)
+	_part(board, &"Deck")
 	emitter = group(board, Vector3(.186,.001,-.133))
-	panel(emitter,Vector3(0.,0.,.031),Vector3(.129,.084,.059),PLATE,.018)
-	panel(emitter,Vector3.ZERO,Vector3(.1,.053,.015),ONYX,.012)
-	panel(emitter,Vector3(0.,0.,-.012),Vector3(.083,.023,.011),AQUA,.006,true)
 	var batch := MultiMeshInstance3D.new()
 	_keys = MultiMesh.new()
 	_keys.transform_format = MultiMesh.TRANSFORM_3D

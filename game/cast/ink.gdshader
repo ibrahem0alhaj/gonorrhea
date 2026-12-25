@@ -14,15 +14,15 @@ void fragment() {
 	} else if (UV.x > .001) {
 		vec3 cloth = texture(fabric, UV).rgb;
 		if (UV.y > .5) {
-			base = mix(COLOR.rgb * .56, cloth * .80, .70);
+			base = nylon ? mix(base * .56, cloth * .80, .70) : mix(base, cloth * .74, .24);
 		} else if (UV.x < .5) {
 			if (nylon) {
 				base = mix(base, cloth, .55);
 			} else {
-				base *= clamp(cloth * vec3(24., 8.4, 8.7) + vec3(.26,.16,.16), vec3(.29), vec3(1.47));
+				base *= clamp(.76 + cloth.g * 2.0, .82, 1.15);
 			}
 		} else {
-			base = mix(COLOR.rgb * .67,cloth * 1.04, .50);
+			base = nylon ? mix(base * .67, cloth * 1.04, .50) : base * clamp(.84 + cloth.r * 1.9, .86, 1.12);
 		}
 	}
 	ALBEDO = mix(base, team_tint.rgb, stripe * team_tint.a);

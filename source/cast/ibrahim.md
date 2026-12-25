@@ -1,8 +1,19 @@
-# Ibrahim · asset notes
+# Ibrahim · Blender character
 
-Run `python -B source/cast/build_ibrahim.py` from the repository root to rebuild `game/cast/ibrahim.glb`. The script uses the Python standard library and imports the existing mannequin exporter. Keep the same 20 joints and bind transforms so the base locomotion, slide and hit clips continue to work.
+| Port Said | Fakeeh | Port Said at night |
+| --- | --- | --- |
+| ![Ibrahim in the tiled courtyard](ibrahim_portrait.jpg) | ![Full outfit with the blue team bands](ibrahim_fakeeh_full.jpg) | ![Router with the battery at full charge](ibrahim_night.jpg) |
 
-The character uses a sculpted mesh and two texture images. The face UVs address the front sheet, with U offset by one. The remaining UVs index the four materials or the solid palette. The ink pass combines warm highlights with a teal edge. `router_model.gd` and `ibrahim_gear.gd` assemble the visor, keyboard and original eight-antenna router. Both the lobby and the arena instantiate the same avatar. The bright sleeve stripe takes the team color during play.
+Ibrahim keeps his original painted face, beard and teal silhouette. The cream shoulder panels and sun compass pick up Port Said’s stone and arch motifs. Dark cuffs, navy trousers and the smoke-tinted visor keep their outlines against Fakeeh’s bright walls. Team bands wrap the sleeves, with matching accents on the harness and heels.
+
+## Edit and rebuild
+
+1. Open [ibrahim.blend](ibrahim.blend) in Blender 5.3. Keep the two linked PNGs in `game/cast/`. Timeline markers at frames 1, 25 and 49 show character select, in-match grip and rest pose. The first two use the game’s post-IK bone transforms. The studio, sample keys and cable are preview props.
+2. Edit the meshes in **Ibrahim • skin** or the direct children of the named pivots in **Ibrahim • equipment**. The seven extra aerials are linked previews of **Aerial**. Keep its origin at the hinge. Keep the 20 rest joints and bind transforms unchanged.
+3. Save, then run `python -B source/cast/build_ibrahim.py` from the repository root. Set `BLENDER` to the executable if Blender is outside the default Windows 5.3 folder and absent from PATH. The launcher opens the saved scene in background mode and runs [export_ibrahim.py](export_ibrahim.py).
+4. Let Godot reimport `game/cast/ibrahim.glb` and `game/cast/ibrahim_parts.glb`. Run `godot --headless --path game --script res://tests/c/c2_smoke.gd` to check the skin, part names, sockets, battery arcs and kit swap.
+
+The body uses one skinned surface. The exporter offsets portrait U by one and packs team regions in vertex alpha. The equipment file stores eight meshes in pivot-local coordinates. Their vertex alpha identifies lights and graphite. `ibrahim_gear.gd` shares the meshes, attaches them to the existing sockets and animates the antenna pivots, charge arcs, keys, USB lead and emitter.
 
 ## Art direction
 
