@@ -3,7 +3,10 @@ extends RefCounted
 
 const RECEIPTS := &"receipts"
 const LEFT_ON_READ := &"left_on_read"
+const PORT := &"port_said"
+const COLLEGE := &"fakeeh"
 
+var arena_id: StringName = PORT
 var night := false
 var mode: StringName = RECEIPTS
 var players: Dictionary[int, Dictionary] = {}
@@ -48,13 +51,25 @@ func rename(slot: int, value: String) -> bool:
 	return true
 
 
+func set_arena(choice: StringName) -> bool:
+	if choice not in [PORT, COLLEGE] or choice == arena_id:
+		return false
+	arena_id = choice
+	_clear_ready()
+	return true
+
+
 func set_night(value: bool) -> bool:
 	if value == night:
 		return false
 	night = value
+	_clear_ready()
+	return true
+
+
+func _clear_ready() -> void:
 	for row in players.values():
 		row.ready = false
-	return true
 
 
 func set_mode(choice: StringName) -> bool:
@@ -154,6 +169,7 @@ func view() -> Dictionary:
 		"players": players.duplicate(true),
 		"mode": mode,
 		"night": night,
+		"arena_id": arena_id,
 		"needs_confirmation": needs_confirmation(),
 		"uneven_confirmed": uneven_confirmed,
 		"can_start": can_start(),

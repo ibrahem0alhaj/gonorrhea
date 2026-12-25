@@ -54,6 +54,32 @@ func _run() -> void:
 	_check(sky.environment != bright and sky.environment.glow_enabled, "Private night sky and glow")
 	panel._lighting[0].pressed.emit()
 	_check(sky.environment == bright and not arena.night, "Day restores original light")
+	var sun: DirectionalLight3D = main.get_node("DirectionalLight3D")
+	var angle := sun.rotation
+	_check(sun.shadow_enabled and sun.light_angular_distance > 0., "Soft directional shadows")
+	_check(bright.tonemap_mode == Environment.TONE_MAPPER_ACES and bright.ssao_enabled
+			and bright.volumetric_fog_enabled and bright.glow_enabled, "Port daytime lighting")
+	panel._ready_pick.pressed.emit()
+	session.set_lobby_arena(&"invalid")
+	_check(session.arena == arena and session.match_view.can_start, "Unknown map refused without unreadying")
+	panel._maps[Lobby.COLLEGE].pressed.emit()
+	var college := session.arena
+	_check(panel._start.disabled and college != arena and not arena.is_inside_tree(), "Map resets Ready and removes old collision")
+	_check(session.hotspot == college.get_node("Hotspot") and panel._map_arabic.text == "فقيه", "College capture and title")
+	_check(session.local_pawn.position == college.get_node("Spawns/Team0/Start1").position, "Move host before Start")
+	var inside := sky.environment
+	_check(inside != bright and inside.ssao_enabled and inside.glow_enabled and inside.volumetric_fog_enabled
+			and inside.tonemap_mode == Environment.TONE_MAPPER_ACES, "Indoor daytime lighting")
+	panel._lighting[1].pressed.emit()
+	_check(session.arena == college and college.night and panel._photo.texture == panel.COLLEGE_NIGHT
+			and sky.environment.volumetric_fog_density > inside.volumetric_fog_density * 2., "Indoor night and denser fog")
+	panel._maps[Lobby.PORT].pressed.emit()
+	_check(session.arena.night and panel._photo.texture == panel.NIGHT_MAP
+			and sky.environment.volumetric_fog_density > bright.volumetric_fog_density * 2., "Preserve night across maps")
+	panel._lighting[0].pressed.emit()
+	_check(sky.environment == bright and sun.rotation.is_equal_approx(angle), "Port lighting fully restored")
+	panel._maps[Lobby.COLLEGE].pressed.emit()
+	_check(panel._photo.texture == panel.COLLEGE_DAY and not session.arena.night, "College daytime card")
 	panel._picks[&"omar"].pressed.emit()
 	_check(panel._inspect.visible and panel._portrait.texture == panel.Pick.OMER, "Omer portrait")
 	panel._inspect.pressed.emit()
@@ -70,6 +96,9 @@ func _run() -> void:
 	panel._start.pressed.emit()
 	await physics_frame
 	_check(shell.instruments.visible and not panel.visible, "Match HUD replaces the roster")
+	_check(session.local_pawn.position.distance_to(session.arena.get_node("Spawns/FFA/Start1").position)<.05, "College FFA")
+	session.set_lobby_arena(Lobby.PORT)
+	_check(session.match_view.lobby.arena_id == Lobby.COLLEGE, "No map changes while playing")
 	_check(shell.instruments._local.kit == &"akeel", "Selected character on HUD")
 	_check(shell.instruments._hint_left > 0., "Entry controls visible on join")
 	shell.instruments._process(4.6)
@@ -108,6 +137,10 @@ func _run() -> void:
 	_check(panel.visible and not shell.instruments.visible and not shell.menu.visible, "Return to lobby")
 	panel.leave_requested.emit()
 	_check(shell.connect_panel.visible and not shell.party_scoreboard.visible, "Leave cleanly")
+	_check(session.host(17541) == OK and session.match_view.lobby.arena_id == Lobby.PORT
+			and sky.environment == bright, "A fresh room starts on Port Said day")
+	session.leave()
+	await create_timer(.3).timeout
 	print("Match UI smoke failures ", failures)
 	quit(int(failures > 0))
 

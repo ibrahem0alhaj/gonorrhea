@@ -3,6 +3,7 @@ extends Node3D
 ## The same dimensions generate both visible solids and authoritative collision.
 
 const Evening := preload("res://maps/port_evening.gd")
+const ContactShadow := preload("res://maps/contact_shadow.gd")
 const Art := preload("res://maps/street_life.gd")
 const Finish := Art.Finish
 const TukTuk := preload("res://maps/tuk_tuk.gd")
@@ -29,6 +30,8 @@ func _ready() -> void:
 	art.bake($Scenery, "Citadel", PORT_MATERIAL)
 	_harbor()
 	art.bake($Scenery, "Docks", PORT_MATERIAL)
+	for mesh: MeshInstance3D in [$Scenery/Souk, $Scenery/Citadel, $Scenery/Docks]:
+		mesh.layers |= ContactShadow.GROUND
 	_edges()
 	art.bake($Scenery, "SeaWalls", PORT_MATERIAL)
 	art.skyline($Scenery, PORT_MATERIAL)
@@ -395,7 +398,6 @@ func _ramp(low: Vector3, high: Vector3, width: float, color: Color) -> void:
 		for i in 9:
 			var at := low.lerp(high, (i + .5) / 9) + offset + Vector3.UP * .043
 			art.beam(at - side * .18, at + side * .18, .126, Art.SAFFRON, .012)
-	art.route(low.lerp(high, .22) + Vector3.UP * .025, (high - low).normalized(), Art.INK)
 
 
 func _dust() -> void:

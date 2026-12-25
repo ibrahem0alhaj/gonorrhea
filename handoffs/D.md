@@ -1,9 +1,9 @@
-# D · Party interface and Port Said
-- D10 on `codex/d10-lobby-hud`, follow-up to `d8d43c8` in #29. Windows build 6, v1.3.1. Earlier map work in #28.
-- Lobby, picks, ready, host controls, Tab stats and display modes remain. Port Said (بور صعيد) has Arabic street signs in Aref Ruqaa.
-- Health, ammo, actions and cooldowns share a small row. Item and ultimate are unbound placeholders. The entry hint expires at 4.5 seconds.
-- Closed ramp ends, supported both quay screens and built a three-wheel taxi with open side sightlines. The new map build ID separates older peers.
-- Godot 4.8 passed UI, Hotspot, art/rematch and arena checks including 22 starts, gallery faces and dock cover. Display recovery passed on the unchanged build 5 settings.
-- The Windows pack rendered at 1080p. Two local ENet peers agreed on 36 damage, 1 kill and 1 death. The pinned RSA key verified the signed descriptor and EXE hash.
-- No known code blocker. Human ten-player play, WAN conditions and the live Update button were not exercised for this revision.
-- Next review a dock approach, try firing through the cab, then compare Tab with a guest.
+# D15 · Fakeeh and Port Said
+- Branch `codex/d15-jeddah-campus` from `62aec61` (#33). Windows v1.7.0, build 12, wire 13.
+- Added [Fakeeh](../source/maps/FAKEEH.md) (فقيه), an indoor Jeddah map with a library, simulation lab, bilingual signs, four ramps and a heartbeat inlay.
+- Host selects the arena and time. Both maps share the objective, soft shadows, volumetric fog, ambient occlusion, ACES, reflections, caustics and bloom. Removed ramp arrows.
+- Bedside aisles fit Omer. Wall monitors leave the headboards clear. Both arenas, party, Hotspot, rematch and production UI checks passed on Godot 4.8.
+- Two local peers on each Windows pack map agreed on 1 kill, 1 death and 36 damage. Builds 11 and 12 refused mixed matches in both directions.
+- Forward+ rendered both times on both maps at 1080p. Both game versions verified the signed build 12 descriptor and EXE hash.
+- All nine update cases passed twice after one invalid-launch timeout. No known blocker. WAN and ten human players remain untested.
+- Next, update both peers, choose Fakeeh Night and contest the atrium from the library gallery.

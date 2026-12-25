@@ -46,6 +46,7 @@ func _ready() -> void:
 	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
 	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
 	lobby.mode_requested.connect(session.set_lobby_mode)
+	lobby.arena_requested.connect(session.set_lobby_arena)
 	lobby.night_requested.connect(session.set_lobby_night)
 	lobby.uneven_requested.connect(session.set_lobby_uneven)
 	lobby.rotation_requested.connect(func(_slot: int, consent: bool): session.set_lobby_rotation(consent))

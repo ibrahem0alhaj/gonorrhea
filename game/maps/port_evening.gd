@@ -66,8 +66,13 @@ func _make_environment() -> Environment:
 	env.sky.sky_material = skymat
 	env.ambient_light_color = Color("#778eed")
 	env.ambient_light_energy = .41
+	env.tonemap_exposure = 1.03
 	env.fog_light_color = Color("#56548c")
-	env.fog_density = .0045
+	env.fog_density = .0022
+	env.volumetric_fog_density = .0063
+	env.volumetric_fog_emission = Color("8ca6c5")
+	env.volumetric_fog_emission_energy = .18
+	env.volumetric_fog_sky_affect = .12
 	env.glow_enabled = true
 	env.glow_intensity = .68
 	env.glow_strength = 1.03
