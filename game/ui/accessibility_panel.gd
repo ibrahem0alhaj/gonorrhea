@@ -3,7 +3,7 @@ extends Panel
 signal preferences_changed(sensitivity: float, reduced_shake: bool)
 
 const DEFAULT_SENSITIVITY := 0.0025
-const AUDIO_BUSES := [&"Music", &"Effects", &"Voice"]
+const AUDIO_BUSES := [&"Music", &"Effects", &"Voice", &"Own steps"]
 const DISPLAY := preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
 const BODY := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
 const AQUA := Color("#58efe4")
@@ -16,7 +16,7 @@ var config_path := "user://accessibility.cfg"
 var sensitivity := DEFAULT_SENSITIVITY
 var aim_sensitivity := .68
 var reduced_shake := false
-var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Effects": 1.0, &"Voice": 1.0}
+var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Effects": 1.0, &"Voice": 1.0, &"Own steps": 1.0}
 
 
 func _ready() -> void:
@@ -32,14 +32,15 @@ func _ready() -> void:
 	load_preferences()
 	UI.label(self, Rect2(408,92,310,36), "CONTROLS & AUDIO", 24, UI.AQUA, true)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	UI.place(self, column, Rect2(407,140,316,277))
+	column.add_theme_constant_override("separation", 2)
+	UI.place(self, column, Rect2(407,133,316,298))
 	_toggle(column, "Reduced camera shake", reduced_shake, set_reduced_shake)
 	_slider(column, "Mouse sensitivity", 0.25, 4.0, 0.05, sensitivity / DEFAULT_SENSITIVITY,
 			func(value: float): set_sensitivity(value * DEFAULT_SENSITIVITY))
 	_slider(column, "Aim sensitivity", .25, 1., .01, aim_sensitivity, set_aim_sensitivity)
 	for bus in AUDIO_BUSES:
-		_slider(column, str(bus) + " volume", 0.0, 1.0, 0.01, volume[bus], set_volume.bind(bus))
+		var title := "Own footsteps" if bus == &"Own steps" else str(bus) + " volume"
+		_slider(column, title, 0.0, _volume_limit(bus), 0.01, volume[bus], set_volume.bind(bus))
 	UI.label(self, Rect2(29,462,465,49), "Audio and control changes save automatically.", 17, UI.DIM)
 	done = UI.button(self, Rect2(512,464,234,49), "DONE", UI.GOLD, 23)
 	done.pressed.connect(hide)
@@ -114,10 +115,14 @@ func set_aim_sensitivity(value: float) -> void:
 	_save()
 
 
+func _volume_limit(bus: StringName) -> float:
+	return 1.5 if bus == &"Own steps" else 1.
+
+
 func set_volume(value: float, bus: StringName) -> void:
 	if bus not in AUDIO_BUSES:
 		return
-	volume[bus] = clampf(value, 0.0, 1.0)
+	volume[bus] = clampf(value, 0.0, _volume_limit(bus))
 	_apply_bus(bus)
 	_save()
 
@@ -128,6 +133,8 @@ func _apply_bus(bus: StringName) -> void:
 		AudioServer.add_bus()
 		index = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(index, bus)
+	if bus == &"Own steps":
+		AudioServer.set_bus_send(index, &"Effects")
 	AudioServer.set_bus_mute(index, volume[bus] == 0.0)
 	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume[bus], 0.0001)))
 
@@ -141,7 +148,7 @@ func load_preferences() -> void:
 	sensitivity = clampf(float(config.get_value("accessibility", "sensitivity", DEFAULT_SENSITIVITY)),
 			DEFAULT_SENSITIVITY * 0.25, DEFAULT_SENSITIVITY * 4.0)
 	for bus in AUDIO_BUSES:
-		volume[bus] = clampf(float(config.get_value("volume", bus, 1.0)), 0.0, 1.0)
+		volume[bus] = clampf(float(config.get_value("volume", bus, 1.0)), 0.0, _volume_limit(bus))
 		_apply_bus(bus)
 
 

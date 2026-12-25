@@ -42,6 +42,7 @@ var _aim: SkeletonModifier3D
 func build(_kit: StringName, avatar: Node3D) -> void:
 	_aim = avatar._aim
 	_body = avatar._meshes[0]
+	effects.local_player = avatar._audio.local_player
 	add_child(effects)
 	effects.muted = avatar._muted
 	visor(avatar.get_socket(&"Head"))

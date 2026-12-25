@@ -26,4 +26,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **B14** · Build Omer’s heavy kit, team healing, sauce trails, bucket finisher and Open Buffet. Retune Ibrahim, footsteps and cooldowns. Revise aiming, bar-only health, icons, kit selection and host-selected night lighting for Port Said. Check both heroes with delayed peers, the rendered HUD and a signed Windows build.
 
+- [x] **B14 follow-up** · Restore audible footsteps, replace jumps, slides and dashes, overhaul the effects mix and add personal footstep volume. Check stereo output, distance, cover, mutes, both heroes under delay and the signed Windows build.
+
 For a later task use a fresh branch such as `codex/b1-combat`. If the prior PR is still open, respond to feedback there before starting dependent work.

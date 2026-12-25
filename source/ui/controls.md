@@ -65,6 +65,6 @@ In King of the Hill, hold the marked Wi-Fi circle without opponents inside to sc
 
 Open **Settings** from the main menu, lobby or match menu. **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
 
-Listen for quieter steps when walking and louder steps when sprinting. Wood sounds different from stone. Adjust **Effects** for movement, weapons and abilities.
+Walk for quieter steps or sprint for louder ones. Listen for the change from stone to wood on the jetty. **Own footsteps** adjusts your steps, slide, jump and landing from silent to 1.50× without changing other players’ sounds. **Effects** controls both players’ movement, weapons, abilities, menu clicks and water. Dash and Blink stay on Effects.
 
-Mouse sensitivity, aim sensitivity, reduced camera shake and the Music, Effects and Voice sliders save locally as you adjust them. **Aim sensitivity** controls the fraction of normal sensitivity used while focusing. Dialogue plays through **Voice**.
+Mouse sensitivity, aim sensitivity, reduced camera shake and the Music, Effects, Own footsteps and Voice sliders save locally as you adjust them. **Aim sensitivity** controls the fraction of normal sensitivity used while focusing. Dialogue plays through **Voice**.

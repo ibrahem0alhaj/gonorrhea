@@ -23,6 +23,10 @@ signal local_impact(eliminated: bool, healed: bool)
 const Bar := preload("res://ui/vital_bar.gd")
 const OmerFX := preload("res://fx/omar_fx.gd")
 const Lines := preload("res://fx/ibrahim_lines.gd")
+const Mix := preload("res://fx/game_mix.gd")
+const DEPLOY := preload("res://audio/combat/deploy.wav")
+const PULSE := preload("res://audio/combat/pulse.wav")
+const SHOVE := preload("res://audio/combat/shove.wav")
 const PracticeTarget := preload("res://combat/practice_target.gd")
 const WIRE_VERSION := 12
 # Bump for incompatible gameplay builds, independently of the wire schema.
@@ -109,10 +113,13 @@ var _round_entities: Node3D
 var _blink_epochs: Dictionary[int, int] = {}
 var _dummy: PracticeTarget
 var _lines := Lines.new()
+var _feedback := preload("res://fx/hit_feedback.gd").new()
 
 
 func _ready() -> void:
 	add_child(_lines)
+	add_child(_feedback)
+	local_impact.connect(_feedback.confirm)
 	play_camera = PlayCamera.new()
 	play_camera.near = 0.05
 	add_child(play_camera)
@@ -173,6 +180,7 @@ func reconnect() -> void:
 
 func leave() -> void:
 	_lines.clear()
+	_feedback.stop()
 	_clear_round_entities()
 	_late_joins.clear()
 	_blink_epochs.clear()
@@ -441,6 +449,7 @@ func request_lobby() -> void:
 ## D's current set rules keep fixed slot/team history for the lifetime of a set.
 func _return_to_lobby() -> void:
 	_lines.clear()
+	_feedback.stop()
 	_clear_round_entities()
 	_clear_round_cues()
 	_clear_scan()
@@ -501,6 +510,7 @@ func _spawn_pawn(id: int, state: PawnState) -> void:
 	pawn.apply_state(state)
 	var avatar := AVATAR.instantiate() as Node3D
 	avatar.name = "Avatar"
+	avatar.set_local_player(id == multiplayer.get_unique_id())
 	pawn.get_node("VisualRoot").add_child(avatar)
 	pawn.get_node("VisualRoot").add_child(Bar.new())
 	if avatar.has_method("configure"):
@@ -591,6 +601,7 @@ func activate_play_camera(yaw: float, pitch: float) -> void:
 	if local_pawn:
 		play_camera.update_view(local_pawn, yaw, pitch, false, 0.0)
 		play_camera.make_current()
+		play_camera.listener.make_current()
 
 
 func _clear_prediction() -> void:
@@ -1210,6 +1221,7 @@ func _present_event(event: GameEvent) -> void:
 		if not effects:
 			effects = OmerFX.new()
 			effects.name = key
+			effects.local_player = pawn == local_pawn
 			_round_entities.add_child(effects)
 		effects.react(event.value, pawn)
 		if local_pawn == pawn:
@@ -1258,6 +1270,8 @@ func _present_field_cue(event: GameEvent) -> void:
 	cue.name = key
 	if add_round_entity(cue):
 		cue.show_event(event)
+		var clip := PULSE if phase in [&"pulse", &"land"] else DEPLOY
+		Mix.one_shot(cue, clip, cue.global_position, -7.)
 	else:
 		cue.free()
 
@@ -1314,6 +1328,9 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 		return
 	if phase != &"cast" and phase != &"kick":
 		return
+	if kit != &"akeel":
+		Mix.one_shot(_round_entities, SHOVE if phase == &"kick" else PULSE,
+				avatar.global_position + Vector3.UP, -6., pawn_for_slot(event.source) == local_pawn)
 	var target := pawn_for_slot(event.target)
 	if label:
 		label.queue_free()
@@ -1403,6 +1420,7 @@ func _start_set() -> void:
 func _reset_round() -> void:
 	_round += 1
 	_lines.clear()
+	_feedback.stop()
 	_clear_round_entities()
 	_clear_round_cues()
 	_clear_scan()

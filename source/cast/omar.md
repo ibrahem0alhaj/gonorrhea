@@ -24,7 +24,7 @@ OpenAI Sound generated the effects and one fictional Egyptian Arabic voice for t
 | Throw, impact, heal and glaze | `toss.wav`, `crunch.wav`, `share.wav`, `sizzle.wav` |
 | Bucket windup, impact, ultimate and refill | `bucket.wav`, `bonk.wav`, `buffet.wav`, `refill.wav` |
 
-[Movement cues](../../game/audio/steps) use new shoe contacts mixed with existing surface detail. The edit trims bass and levels the transients. Playback varies with stride, surface and distance. The source recordings and voice profile stay outside the game.
+[Movement cues](../../game/audio/steps) use recorded footfalls, cloth and a separate shoulder rush. Omer’s lower stride pitch and slower cadence distinguish him from Ibrahim. See the [mix notes and playback checks](movement-audio.md) and [recording credits](../../docs/MOVEMENT_AUDIO.txt).
 
 ## Image generation
 

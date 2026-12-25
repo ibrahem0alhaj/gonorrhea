@@ -29,9 +29,16 @@ var _tab_down := -1
 var _last_picks: Dictionary = {}
 var _repick := false
 var _shown_phase := PeerSession.Phase.LOBBY
+var _button_sound := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	_button_sound.stream = preload("res://audio/select.wav")
+	_button_sound.bus = &"Effects"
+	_button_sound.volume_db = -12.
+	add_child(_button_sound)
+	for button in shell.find_children("*", "BaseButton", true, false):
+		_route_audio(button)
 	get_tree().node_added.connect(_route_audio)
 	shell.settings.visibility_changed.connect(_settings_visibility)
 	var lobby = shell.party_lobby
@@ -96,6 +103,7 @@ func _render() -> void:
 	if phase == Phase.LOBBY:
 		if not shell.party_lobby.visible:
 			_capture_mouse(false)
+		session.play_camera.listener.clear_current()
 		overview.make_current()
 		shell.render_party_lobby(view.lobby, local.slot, session.is_host())
 		_shown_phase = phase
@@ -166,6 +174,7 @@ func _render_scoreboard(view: Dictionary, phase: int) -> void:
 
 func _local_pawn_changed(pawn: CharacterBody3D) -> void:
 	if pawn == null:
+		session.play_camera.listener.clear_current()
 		overview.make_current()
 		_capture_mouse(false)
 		return
@@ -203,8 +212,14 @@ func _settings_visibility() -> void:
 
 
 func _route_audio(node: Node) -> void:
-	if node is AudioStreamPlayer3D and is_ancestor_of(node):
+	if node is AudioStreamPlayer3D and node.bus == &"Master" and is_ancestor_of(node):
 		node.bus = &"Effects"
+	elif node is BaseButton and shell.is_ancestor_of(node) and not node.pressed.is_connected(_click):
+		node.pressed.connect(_click)
+
+
+func _click() -> void:
+	_button_sound.play()
 
 
 func _apply_mouse_look(relative: Vector2) -> void:

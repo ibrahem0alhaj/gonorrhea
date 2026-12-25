@@ -4,8 +4,13 @@ extends "res://cast/router_model.gd"
 const Food := preload("res://cast/bucket_model.gd")
 const Kit := preload("res://combat/omar_kit.gd")
 const Aim := preload("res://combat/aim.gd")
+const Mix := preload("res://fx/game_mix.gd")
+const THROWS := [
+	preload("res://fx/omar/toss.wav"), preload("res://fx/omar/toss2.wav"),
+	preload("res://fx/omar/toss3.wav"),
+]
 const AUDIO := {
-	&"toss": preload("res://fx/omar/toss.wav"), &"splat": preload("res://fx/omar/crunch.wav"),
+	&"splat": preload("res://fx/omar/crunch.wav"),
 	&"share": preload("res://fx/omar/share.wav"), &"hot": preload("res://fx/omar/sizzle.wav"),
 	&"windup": preload("res://fx/omar/bucket.wav"), &"bucket": preload("res://fx/omar/bonk.wav"),
 	&"buffet": preload("res://fx/omar/buffet.wav")
@@ -17,6 +22,8 @@ class Toss:
 	var v: Vector3
 	var age := 0.
 
+var local_player := false
+var _last_toss := 0
 var flying: Dictionary[int, Toss] = {}
 var _danger: Node3D
 var _thrower: Node3D
@@ -29,18 +36,13 @@ func _ready() -> void:
 	set_process(false)
 
 
-func _sample(key: StringName, at: Vector3, gain := -8.) -> void:
-	var voice := AudioStreamPlayer3D.new()
-	voice.bus = &"Effects"
-	voice.stream = AUDIO[key]
-	voice.volume_db = gain
-	voice.unit_size = 5.5
-	voice.max_distance = 28.
-	voice.pitch_scale = randf_range(.94,1.04)
-	add_child(voice)
-	voice.global_position = at
-	voice.finished.connect(voice.queue_free)
-	voice.play()
+func _sample(key: StringName, at: Vector3, gain: float) -> void:
+	var own := local_player and key in [&"toss", &"windup", &"hot", &"buffet"]
+	if key == &"toss":
+		_last_toss = (_last_toss + randi_range(1, THROWS.size() - 1)) % THROWS.size()
+		Mix.one_shot(self, THROWS[_last_toss], at, gain, own, 28.)
+	else:
+		Mix.one_shot(self, AUDIO[key], at, gain, own, 28.)
 
 
 func _prop(parent: Node3D, kind: StringName) -> MeshInstance3D:
@@ -51,7 +53,7 @@ func _prop(parent: Node3D, kind: StringName) -> MeshInstance3D:
 
 
 func _launch(data: Dictionary) -> void:
-	_sample(&"toss", data.start, -8.)
+	_sample(&"toss", data.start, -4.)
 	for i in (3 if data.fan else 1):
 		var toss := Toss.new()
 		toss.from = data.start
@@ -132,7 +134,7 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 				return
 			var now := Time.get_ticks_msec()
 			if now - _last_crunch > 85:
-				_sample(&"share" if data.heal else &"splat", data.at, -8.)
+				_sample(&"share" if data.heal else &"splat", data.at, -5.)
 				_last_crunch = now
 			_pop(data.at, data.heal, data.hot)
 		&"sauce":
@@ -153,7 +155,7 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 			flight.tween_property(pail,"global_position",data.end,.075)
 			flight.tween_property(pail,"rotation:x",-3.4,.075)
 			flight.chain().tween_callback(_pop.bind(data.end,false,false,13))
-			flight.chain().tween_callback(_sample.bind(&"bucket",data.end,-6. if data.landed else -12.))
+			flight.chain().tween_callback(_sample.bind(&"bucket",data.end,-3. if data.landed else -7.))
 			flight.chain().tween_callback(pail.queue_free)
 		&"windup":
 			_sample(&"windup",at,-5.)

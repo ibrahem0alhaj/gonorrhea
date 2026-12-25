@@ -1,10 +1,13 @@
 extends Node3D
 ## Short, local-only feedback triggered by the avatar's validated event input.
 
+const MIX := preload("res://fx/game_mix.gd")
+const CHARGE := preload("res://audio/combat/deploy.wav")
+var _gain := -8.
 var _ink := StandardMaterial3D.new()
 var _voice: AudioStreamPlayer3D
 
-func play(kind: StringName, stream: AudioStream, muted: bool) -> void:
+func play(kind: StringName, stream: AudioStream, muted: bool, personal := false) -> void:
     _ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     _ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     var duration := 0.28
@@ -12,12 +15,15 @@ func play(kind: StringName, stream: AudioStream, muted: bool) -> void:
     match kind:
         &"impact":
             _impact()
+            _gain = -10.
         &"dash":
             _dash()
+            _gain = -4.
             duration = 0.32
             expansion = Vector3(1.24, 1.15, 1.75)
         &"charge_tell":
             _charge_tell()
+            stream = CHARGE
             duration = 0.35
             expansion = Vector3.ONE
         &"shield":
@@ -27,7 +33,9 @@ func play(kind: StringName, stream: AudioStream, muted: bool) -> void:
     if stream != null:
         _voice = AudioStreamPlayer3D.new()
         _voice.stream = stream
-        _voice.max_distance = 14.0
+        MIX.position_voice(_voice, 25. if kind == &"dash" else 17., personal)
+        _voice.bus = &"Effects"
+        _voice.pitch_scale = randf_range(.976, 1.024)
         add_child(_voice)
         set_muted(muted)
         _voice.play()
@@ -36,13 +44,13 @@ func play(kind: StringName, stream: AudioStream, muted: bool) -> void:
     tween.tween_property(self, "scale", expansion, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
     tween.tween_property(_ink, "albedo_color:a", 0.0, duration).from(_ink.albedo_color.a)
     tween.chain().tween_callback(hide)
-    if stream != null and stream.get_length() > duration:
-        tween.chain().tween_interval(stream.get_length() - duration)
+    if _voice and stream.get_length() / _voice.pitch_scale > duration:
+        tween.chain().tween_interval(stream.get_length() / _voice.pitch_scale - duration)
     tween.chain().tween_callback(queue_free)
 
 func set_muted(muted: bool) -> void:
     if _voice != null:
-        _voice.volume_db = -80.0 if muted else -8.0
+        _voice.volume_db = -80.0 if muted else _gain
 
 func _impact() -> void:
     _ink.albedo_color = Color(1.0, 0.64, 0.18, 1.0)

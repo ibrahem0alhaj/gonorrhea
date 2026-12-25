@@ -19,10 +19,13 @@ var _range := 10.
 var _arm := Vector3.ZERO
 var _is_close := false
 var _last: WeakRef
+var listener := AudioListener3D.new()
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(listener)
+	listener.top_level = true
 
 
 func inspect(pawn: Pawn) -> void:
@@ -80,6 +83,8 @@ func update_view(pawn: Pawn, yaw: float, pitch: float, aiming: bool, delta: floa
 	var pose := pawn.get_global_transform_interpolated()
 	var look := Basis.from_euler(Vector3(pitch, yaw, 0.))
 	var pivot := pawn.camera_pivot.position.y
+	# Sounds are relative to the player, even when a wall pushes the camera forward.
+	listener.global_transform = Transform3D(Basis(Vector3.UP, yaw), pose.origin + Vector3.UP * pivot)
 	var goal := pawn.camera.position
 	if snap:
 		_last = weakref(pawn)

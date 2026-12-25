@@ -22,7 +22,7 @@ var _quiet_until := 0
 
 func _ready() -> void:
 	_voice.bus = &"Voice"
-	_voice.volume_db = -3.
+	_voice.volume_db = -5.
 	add_child(_voice)
 
 
