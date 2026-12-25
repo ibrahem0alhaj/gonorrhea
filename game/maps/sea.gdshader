@@ -6,6 +6,7 @@ uniform sampler2D swell : filter_linear_mipmap, repeat_enable;
 uniform vec4 fleet[6];
 uniform float tide_time;
 uniform float sea_level;
+uniform bool night = false;
 varying vec3 at;
 varying vec2 grad;
 
@@ -88,5 +89,19 @@ void fragment() {
 	foam += (1. - smoothstep(.16,1.18,trail)) * smoothstep(-5.,1.,along)
 		* (1. - smoothstep(5.,29.,along)) * smoothstep(.2,.69,ripple);
 	water = mix(water, vec3(.84,.985,.956), min(.9,foam));
-	ALBEDO = mix(water, vec3(.89,.793,.657), smoothstep(68.,285.,range));
+	if (night) {
+		vec3 moon = normalize(vec3(.29,.332,1.));
+		float shine = max(0., dot(bounce, moon));
+		float tremor = (chop - .5) * 3.2 + tilt.x * 4.6;
+		// Lanterns at the end of each quay, broken up by the wind.
+		float lamps = exp(-.48 * abs(abs(p.x + tremor) - 19.));
+		lamps += .84 * exp(-.37 * abs(p.x - tremor * 1.7));
+		lamps *= smoothstep(.45,.78,ripple) * (1. - smoothstep(1.,28.,shore));
+		water *= vec3(.071, .115, .257);
+		water += vec3(.009,.019,.045) + vec3(.88,.318,.046) * lamps;
+		water += vec3(.48,.72,1.) * (.24 * pow(shine, 34.) + 1.46 * pow(shine, 385.));
+		ALBEDO = mix(water, vec3(.119,.115,.242), smoothstep(74.,265.,range));
+	} else {
+		ALBEDO = mix(water, vec3(.89,.793,.657), smoothstep(68.,285.,range));
+	}
 }

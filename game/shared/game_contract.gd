@@ -18,3 +18,17 @@ const ZONE_LAYER: int = 1 << 2
 const CAPSULE_HEIGHT: float = 1.8
 const CAPSULE_RADIUS: float = 0.38
 const CAPSULE_CENTER_Y: float = 0.9
+
+
+static func max_health(kit: StringName) -> float:
+	match kit:
+		&"omar": return 300.
+		&"ibrahim": return 175.
+		_: return 100.
+
+
+static func dash_time(kit: StringName) -> float:
+	match kit:
+		&"omar": return 10.
+		&"ibrahim": return 8.
+		_: return 7.

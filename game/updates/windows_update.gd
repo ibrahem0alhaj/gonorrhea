@@ -3,7 +3,7 @@ extends VBoxContainer
 
 signal busy_changed(value: bool)
 
-const BUILD := 9
+const BUILD := 11
 const FEED := "https://github.com/ibrahem0alhaj/gonorrhea/releases/latest/download/10-Unread-Windows-x64"
 const PRODUCT := "10-unread/windows-x64/stable"
 const MAX_BYTES := 512 * 1024 * 1024

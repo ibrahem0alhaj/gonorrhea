@@ -26,8 +26,6 @@ var _previous_focus: Control
 
 const AccessibilityPanel := preload("res://ui/accessibility_panel.gd")
 var settings := AccessibilityPanel.new()
-var caption := Label.new()
-var _caption_timer := Timer.new()
 
 @onready var connect_panel = %Connect
 @onready var updates = %Updates
@@ -160,11 +158,6 @@ func _layout() -> void:
 	var factor := maxf(.01, minf(size.x / 1280., size.y / 720.))
 	_menu_box.scale = Vector2.ONE * factor
 	_menu_box.position = ((size - _menu_box.size * factor) * .5).round()
-	caption.scale = Vector2.ONE * factor
-	caption.offset_left = -380 * factor
-	caption.offset_right = caption.offset_left + 760
-	caption.offset_top = -219 * factor
-	caption.offset_bottom = caption.offset_top + 50
 	settings.scale = Vector2.ONE * factor
 	settings.position = ((size - settings.size * factor) * .5).round()
 
@@ -193,31 +186,3 @@ func _setup_accessibility() -> void:
 			%MenuSettings.grab_focus()
 		elif menu.visible:
 			_resume.grab_focus())
-	settings.caption_enabled_changed.connect(func(enabled: bool):
-		if not enabled:
-			caption.hide()
-			_caption_timer.stop())
-	add_child(caption)
-	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE)
-	caption.offset_left = -380
-	caption.offset_right = 380
-	caption.offset_top = -219
-	caption.offset_bottom = -169
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.text_direction = Control.TEXT_DIRECTION_AUTO
-	caption.add_theme_font_size_override("font_size", 26)
-	caption.add_theme_constant_override("outline_size", 10)
-	caption.add_theme_color_override("font_outline_color", Color.BLACK)
-	caption.hide()
-	add_child(_caption_timer)
-	_caption_timer.one_shot = true
-	_caption_timer.timeout.connect(caption.hide)
-
-
-func show_caption(message: String, duration := 3.0) -> void:
-	if not settings.captions_enabled or message.is_empty():
-		return
-	caption.text = message
-	caption.show()
-	_caption_timer.start(maxf(0.1, duration))

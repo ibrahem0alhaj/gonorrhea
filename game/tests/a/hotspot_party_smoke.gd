@@ -46,8 +46,9 @@ func _run() -> void:
 		await _finish()
 		return
 	_check(host.match_view.mode == &"hotspot" and host.match_view.limit == 35, "D3 configured 35-point mode")
-	_settings(party[1])
 	await _objective(host)
+	# Measure smoothing in the open zone. At spawn the wall can retract the arm.
+	_settings(party[1])
 	await _skills(host)
 	host._rules.seconds_left = 0.001
 	await _until(func(): return party[3].match_view.repick, "Hotspot round closes")
@@ -56,7 +57,8 @@ func _run() -> void:
 	await _until(func(): return party[3].match_view.number == 2, "Hotspot starts next round")
 	_check(party[3].match_view.scores == [0, 0] and party[3].match_view.objective == Vector2.ZERO,
 		"New round clears objective score and occupancy")
-	await create_timer(0.4).timeout
+	# Allow the second-round hero greeting to finish before audio teardown.
+	await create_timer(2.6).timeout
 	await _finish()
 
 
@@ -73,7 +75,9 @@ func _objective(host: PeerSession) -> void:
 	_check(party.all(func(peer: PeerSession): return peer.match_view.scores == [1, 0]),
 		"Contested zone awards neither team")
 	var shell = _main(party[2]).get_node("HUD/Shell")
-	_check("Contested" in shell.get_node("%Players").text and "Contested" in party[2].hotspot.get_node("ObjectiveLabel").text,
+	var zone: Vector2 = shell.instruments._view.objective
+	_check(shell.instruments.visible and shell.instruments.ZONES[int(zone.x)] == "CONTESTED"
+			and "صراع على الشبكة" in party[2].hotspot.get_node("ObjectiveLabel").text,
 		"Client HUD and world ring show contested")
 	_place(host, 0, Vector3(-4, 0, -8))
 	await _until(func(): return party[3].match_view.scores[1] == 1 and party[3].match_view.objective.x == 2,
@@ -91,7 +95,8 @@ func _skills(host: PeerSession) -> void:
 	_cast(party[2])
 	await _until(func(): return _hp(party[3], 0) == 95.0, "Muath restores 35 HP to same-team Akeel")
 	_check(_hp(party[3], 1) == 50.0, "Muath leaves enemy HP unchanged")
-	_check("+35 HP" in _cue_text(party[3], 0), "Muath's recovery cue appears at the patient")
+	var cue := _cue_text(party[3], 0)
+	_check("Healed" in cue and "HP" not in cue, "Muath's recovery cue omits health numbers")
 	_cast(party[0])
 	await _until(func(): return party[2].pawn_for_slot(0).read_state().shield == 30.0, "Akeel shield replicates")
 	_check("Shield" in _cue_text(party[2], 0), "Akeel has a readable shield tell")
@@ -102,8 +107,8 @@ func _skills(host: PeerSession) -> void:
 	else:
 		_check(false, "Akeel reuses the existing shield effect")
 	_cast(party[1])
-	await _until(func(): return _hp(party[2], 1) == 55.0, "Omar's first meal tick replicates")
-	_check("Healing" in _cue_text(party[2], 1), "Omar's healing has a visible tell")
+	await _until(func(): return party[2].pawn_for_slot(1)._state.cooldowns.get(&"hot",0.) > 0., "Omer's Hot Sauce replicates")
+	_check(party[2].pawn_for_slot(1).get_node("VisualRoot/Avatar")._looks._hot, "Teammates see glazed drumsticks")
 	_place(host, 2, Vector3(0, 0, -12))
 	_place(host, 1, Vector3(4, 0, -8), 55)
 	var start := host.pawn_for_slot(2).global_position
@@ -135,15 +140,15 @@ func _settings(peer: PeerSession) -> void:
 	settings.set_reduced_shake(true)
 	peer.play_camera.correction = Vector3.RIGHT
 	main._process(0.05)
-	_check(is_equal_approx(peer.play_camera.correction.x, 0.7), "Reduced shake softens correction decay")
+	var soft := peer.play_camera.correction.x
+	settings.set_reduced_shake(false)
+	peer.play_camera.correction = Vector3.RIGHT
+	main._process(.05)
+	_check(soft > peer.play_camera.correction.x and soft < 1., "Reduced shake softens correction decay")
+	settings.set_reduced_shake(true)
 	settings.show()
 	_check(not main.get_node("HUD/Reticle").visible, "Settings releases game input")
 	settings.hide()
-	settings.set_captions(true)
-	shell.show_caption("Test caption")
-	_check(shell.caption.visible, "Caption path")
-	settings.set_captions(false)
-	_check(not shell.caption.visible, "Caption preference hides captions")
 	settings.set_volume(0.0, &"Effects")
 	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Effects")), "Effects slider controls existing audio")
 	settings.set_volume(1.0, &"Effects")

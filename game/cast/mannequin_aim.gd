@@ -14,6 +14,13 @@ const SLIDE_ARMS := {
     "UpperArmL": Vector3(-8, 0, -22), "ForearmL": Vector3(20, 0, 0),
 }
 
+var heavy := false
+var bucket_grip := Transform3D.IDENTITY
+var chicken_grip := Transform3D.IDENTITY
+var heavy_speed := 0.
+var hurl := 0.
+var heave := 0.
+var rushing := 0.
 var keyboard := false
 var hip_ready := 0.
 var braced := 0.
@@ -77,6 +84,19 @@ func _process_modification() -> void:
     if not is_zero_approx(pitch):
         var pose := rig.get_bone_pose_rotation(chest)
         rig.set_bone_pose_rotation(chest, pose * Quaternion(Vector3.RIGHT, pitch))
+    if heavy:
+        for side: String in ["L","R"]:
+            var sign_x := 1. if side == "R" else -1.
+            for part: String in ["Shoulder", "Thigh"]:
+                var joint := rig.find_bone(part + side)
+                var shift := .135 if part == "Shoulder" else .045
+                rig.set_bone_pose_position(joint,rig.get_bone_rest(joint).origin + Vector3.RIGHT*shift*sign_x)
+        _rotate(rig,spine,Vector3.RIGHT,heave - rushing*.17)
+        _rotate(rig,chest,Vector3.UP,hurl)
+        _rotate(rig,rig.find_bone("Head"),Vector3.UP,-hurl*.85)
+        var base_pose := rig.get_bone_global_pose(chest)
+        _arm(rig,"L",base_pose * bucket_grip,Vector3.ZERO,-1.)
+        _arm(rig,"R",base_pose * chicken_grip,Vector3.ZERO,1.)
     if keyboard:
         if hip_ready > .0:
             var base := rig.get_bone_pose_position(hips)

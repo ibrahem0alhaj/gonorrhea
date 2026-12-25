@@ -30,6 +30,8 @@ func _run() -> void:
 		var baseline: Profile = Profile.for_kit(kit)
 		if kit == &"ibrahim":
 			_check(baseline.run == 7.65 and baseline.sprint == 10.15, "Ibrahim takes the light profile")
+		elif kit == &"omar":
+			_check(baseline.run == 6.15 and baseline.sprint == 8.35, "Omer uses heavy movement")
 		else:
 			_check(baseline.run == 7. and baseline.sprint == 9.45, "Common roster pace")
 	for weight in [Profile.Weight.STANDARD, Profile.Weight.HEAVY, Profile.Weight.LIGHT]:

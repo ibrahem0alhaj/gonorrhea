@@ -2,7 +2,7 @@ extends RefCounted
 ## Static low-poly scenery. Batch by district instead of allocating a node for
 ## every stone, shutter or pennant. Faces are specified counterclockwise here.
 
-enum Finish { PAINT, STONE, PAVING, TIMBER, STUCCO, TILE, CLOTH, GULL, FROND, LAMP }
+enum Finish { PAINT, STONE, PAVING, TIMBER, STUCCO, TILE, CLOTH, GULL, FROND, LAMP, WINDOW, BULB }
 
 var vertices := PackedVector3Array()
 var normals := PackedVector3Array()

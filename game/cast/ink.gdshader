@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 uniform sampler2D portrait : source_color, filter_linear_mipmap_anisotropic;
+uniform bool nylon = false;
 uniform sampler2D fabric : source_color, filter_linear_mipmap_anisotropic;
 instance uniform vec4 team_tint : source_color = vec4(0.0);
 
@@ -15,7 +16,11 @@ void fragment() {
 		if (UV.y > .5) {
 			base = mix(COLOR.rgb * .56, cloth * .80, .70);
 		} else if (UV.x < .5) {
-			base *= clamp(cloth * vec3(24., 8.4, 8.7) + vec3(.26,.16,.16), vec3(.29), vec3(1.47));
+			if (nylon) {
+				base = mix(base, cloth, .55);
+			} else {
+				base *= clamp(cloth * vec3(24., 8.4, 8.7) + vec3(.26,.16,.16), vec3(.29), vec3(1.47));
+			}
 		} else {
 			base = mix(COLOR.rgb * .67,cloth * 1.04, .50);
 		}

@@ -15,6 +15,10 @@ const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
 const ZONES := ["OPEN", "BLUE HOLDS", "ORANGE HOLDS", "CONTESTED"]
 
+const PlayCamera := preload("res://core/play_camera.gd")
+const Chef := preload("res://combat/omar_kit.gd")
+var sight: PlayCamera
+var _hit_tint := UI.GOLD
 var _view: Dictionary
 var _local: PawnState
 var _flash := 0.
@@ -55,6 +59,12 @@ func _layout() -> void:
 	size = bounds / factor
 
 
+func impact(eliminated: bool, healed: bool) -> void:
+	_flash = .23 if eliminated else .135
+	_hit_tint = UI.AQUA if healed else UI.RED if eliminated else UI.GOLD
+	queue_redraw()
+
+
 func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 	_view = view
 	_local = state
@@ -63,8 +73,8 @@ func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 	if _last_round < 0:
 		_hint_left = HINT_SECONDS
 	if _last_round == view.round:
-		if damage > _last_damage:
-			_flash = .18
+		if damage > _last_damage and _flash <= 0.:
+			impact(false,false)
 		if state.hp < _last_hp:
 			_lost_hp = maxf(_lost_hp, _last_hp)
 	else:
@@ -77,10 +87,10 @@ func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if visible and (_flash > 0. or _lost_hp > 0. or _hint_left > 0.):
+	if visible and _local:
 		_hint_left = maxf(0., _hint_left - delta)
 		_flash = maxf(0., _flash - delta)
-		_lost_hp = move_toward(_lost_hp, _last_hp, delta * 41.)
+		_lost_hp = move_toward(_lost_hp, _last_hp, delta * GameContract.max_health(_local.kit)*.85)
 		if _lost_hp <= _last_hp:
 			_lost_hp = 0.
 		queue_redraw()
@@ -92,20 +102,24 @@ func _draw() -> void:
 	_match_strip()
 	var center := Vector2(size.x * .5, size.y - 42.)
 	draw_texture_rect(_shade, Rect2(center - Vector2(376, 70), Vector2(752, 196)), false)
-	_health(center + Vector2(-218, 2))
-	_weapon(center + Vector2(145, 2))
+	_health(center + Vector2(-270, 3))
+	_weapon(center + Vector2(152, 2))
 	for side: int in [-1, 1]:
-		var x := center.x + 125 * side
+		var x := center.x + 136 * side
 		draw_line(Vector2(x+2, center.y-12), Vector2(x-2, center.y+18), Color("#ffffff51"), 1., true)
-	var personal := _local.kit == &"ibrahim"
-	if personal:
-		_router(center)
+	var router := _local.kit == &"ibrahim"
+	var chef := _local.kit == &"omar"
+	if router or chef:
+		_specials(center, chef)
 	else:
-		_reserved(center + Vector2(-94, 0), &"item", "ITEM")
-		_reserved(center + Vector2(94, 0), &"ultimate", "ULT")
-	_meter(center + Vector2(-47, 0), &"blink" if personal else &"dash", "C", &"dash", Pawn.DASH_COOLDOWN)
-	_meter(center, &"hotspot" if personal else &"skill", "E", &"skill", Info.cooldown(_local.kit))
-	_meter(center + Vector2(47, 0), &"keyboard" if personal else &"shove", "F", &"melee", Combat.MELEE_COOLDOWN)
+		_reserved(center + Vector2(-103, 0), &"item", "ITEM")
+		_reserved(center + Vector2(103, 0), &"ultimate", "ULT")
+	var dash := &"phase" if router else &"rush" if chef else &"dash"
+	var skill := &"radar" if router else &"sauce" if chef else &"skill"
+	var melee := &"slap" if router else &"bucket" if chef else &"shove"
+	_meter(center + Vector2(-51, 0), dash, "C", &"dash", GameContract.dash_time(_local.kit))
+	_meter(center, skill, "E", &"skill", Info.cooldown(_local.kit))
+	_meter(center + Vector2(51, 0), melee, "F", &"melee", Chef.BUCKET_COOLDOWN if chef else Combat.MELEE_COOLDOWN)
 	if _local.hp <= 0.:
 		var left := ceili(_view.respawn[_local.slot])
 		_banner("RESPAWNING IN %d" % left, UI.PAPER)
@@ -115,29 +129,49 @@ func _draw() -> void:
 		_reticle()
 
 
+func _slug(p: Vector2, w: float, h: float, ink: Color) -> void:
+	if w <= .01:
+		return
+	var rake := h * .32
+	draw_colored_polygon(PackedVector2Array([p+Vector2(rake,0.),p+Vector2(w+rake,0.),
+			p+Vector2(w,h),p+Vector2(0,h)]),ink)
+
+
 func _health(p: Vector2) -> void:
-	var hp := _local.hp
-	var ink := UI.RED if hp <= Combat.MAX_HP * .3 else UI.AQUA
-	Symbol.paint(self, &"cross", p + Vector2(9, 0), 17, ink)
-	UI.text(self, str(ceili(hp)), p.x + 22, p.y - 1, 28, UI.PAPER, true)
-	var line := p + Vector2(1, 14)
-	draw_rect(Rect2(line, Vector2(65, 2.5)), Color("#ffffff44"))
-	if not _reduced and _lost_hp > hp:
-		draw_rect(Rect2(line, Vector2(65 * _lost_hp / Combat.MAX_HP, 2.5)), UI.RED)
-	draw_rect(Rect2(line, Vector2(65 * clampf(hp / Combat.MAX_HP, 0., 1.), 2.5)), ink)
+	var cap := GameContract.max_health(_local.kit)
+	var ratio := clampf(_local.hp / cap,0.,1.)
+	var ink := UI.RED if ratio <= .28 else Color("#ffce69") if ratio <= .48 else Color("#69f7d3")
+	Symbol.paint(self, &"cross", p + Vector2(8, 0), 15, ink)
+	var start := p + Vector2(21,-5)
+	_slug(start-Vector2(2,2), 104.,14.,Color("#121328df"))
+	_slug(start, 100.,10.,Color("#57576c"))
+	if not _reduced and _lost_hp > _local.hp:
+		_slug(start,100.*minf(1.,_lost_hp/cap),10.,UI.RED)
+	_slug(start, 100.*ratio,10.,ink)
+	_slug(start+Vector2(2.6,0),100.*ratio,1.6,ink.lightened(.55))
+	for i in range(1,5):
+		var cut := start + Vector2(20*i,0)
+		draw_line(cut+Vector2(3,0),cut+Vector2(0,10),Color("#14142d99"),1.,true)
 	var shield := _local.shield
 	var y := p.y - 31
 	if shield > 0.:
-		Symbol.paint(self, &"shield", p + Vector2(10,-22), 14, UI.BLUE)
-		UI.text(self, "+%d" % ceili(shield), p.x + 23, p.y - 22, 16, UI.BLUE, true)
-		y -= 15
-	for timer in [&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
+		_slug(start + Vector2(4,-7),100.*clampf(shield/30.,0.,1.),3., UI.BLUE)
+	for timer in [&"hot",&"buffet",&"scorch",&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
 		var left: float = _local.cooldowns.get(timer, 0.)
 		if left <= 0.:
 			continue
 		var text := ""
 		var tint := UI.AQUA
 		match timer:
+			&"hot":
+				text = "HOT SAUCE   %.1fs" % left
+				tint = UI.ORANGE
+			&"buffet":
+				text = "OPEN BUFFET   %.1fs" % left
+				tint = UI.GOLD
+			&"scorch":
+				text = "BURNING"
+				tint = UI.RED
 			&"outage":
 				text = "EMP   %.1fs   ·   Gadgets offline" % left
 				tint = UI.RED
@@ -166,13 +200,21 @@ func _health(p: Vector2) -> void:
 func _weapon(p: Vector2) -> void:
 	var ammo := _local.ammo
 	var remaining: float = _local.cooldowns.get(&"reload", 0.)
-	var ink := UI.AQUA if remaining > 0. else UI.RED if ammo <= 4 else UI.PAPER
-	Symbol.paint(self, &"beam" if _local.kit == &"ibrahim" else &"gun", p + Vector2(10, 1), 21, UI.PAPER)
-	UI.text(self, str(ammo), p.x + 53, p.y - 1, 27, ink, true, RIGHT)
-	UI.text(self, "/ %d" % Combat.capacity(_local.kit), p.x + 57, p.y + 3, 15, Color("#e6e4ef"))
-	if remaining > 0. or ammo <= 4:
+	var capacity := Combat.capacity(_local.kit)
+	var low := ammo <= ceili(capacity*.18)
+	var infinite: bool = _local.cooldowns.get(&"buffet",0.) > 0.
+	var ink := UI.AQUA if remaining > 0. else UI.RED if low else UI.PAPER
+	var icon := &"packet" if _local.kit == &"ibrahim" else &"drumstick" if _local.kit == &"omar" else &"gun"
+	Symbol.paint(self, icon, p + Vector2(15, 0), 30, UI.ORANGE if _local.cooldowns.get(&"hot",0.) > 0. else UI.PAPER)
+	if infinite:
+		for s in [-1,1]:
+			draw_arc(p+Vector2(59+s*7,0),7.,0.,TAU,24,UI.GOLD,3.,true)
+		return
+	UI.text(self, str(ammo), p.x + 68, p.y - 1, 28, ink, true, RIGHT)
+	UI.text(self, "/ %d" % capacity, p.x + 72, p.y + 2, 16, Color("#e6e4ef"))
+	if remaining > 0. or low:
 		var hint := "Reload  %.1fs" % remaining if remaining > 0. else "R   RELOAD"
-		UI.text(self, hint, p.x + 40, p.y + 20, 13, UI.AQUA if remaining > 0. else UI.GOLD, false, CENTER)
+		UI.text(self, hint, p.x + 54, p.y + 20, 13, UI.AQUA if remaining > 0. else UI.GOLD, false, CENTER)
 
 
 func _reserved(at: Vector2, icon: StringName, label: String) -> void:
@@ -184,13 +226,17 @@ func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, durat
 	var seconds: float = _local.cooldowns.get(timer, 0.)
 	var signature := timer == &"skill"
 	var ink := UI.GOLD if signature else UI.AQUA
-	if _local.cooldowns.get(&"outage", 0.) > 0. and (signature or icon == &"blink"):
+	if icon == &"bucket" and seconds <= 0. and not Chef.bucket_ready(_local):
+		Symbol.paint(self,icon,at,23.,RESERVED)
+		UI.text(self,key,at.x,at.y+23,12,RESERVED,false,CENTER)
+		return
+	if _local.cooldowns.get(&"outage", 0.) > 0. and (signature or icon == &"phase"):
 		Symbol.paint(self,&"lock",at,17.,UI.RED)
 		UI.text(self,key,at.x,at.y+23,12,UI.RED,false,CENTER)
 		return
 	if seconds <= 0.:
-		Symbol.paint(self, icon, at, 22. if signature else 19., ink if signature else UI.PAPER)
-		draw_arc(at, 14., PI * .27, PI * .73, 18, ink, 1.8, true)
+		Symbol.paint(self, icon, at, 26. if signature else 24., ink if signature else UI.PAPER)
+		draw_arc(at, 15., PI * .27, PI * .73, 18, ink, 1.8, true)
 	else:
 		var progress := clampf(1. - seconds / maxf(.001, duration), 0., 1.)
 		draw_arc(at, 15., 0., TAU, 48, Color("#ffffff44"), 1.5, true)
@@ -270,37 +316,105 @@ func _banner(message: String, ink: Color) -> void:
 	UI.text(self, message, p.x,p.y,30,ink,true,CENTER)
 
 
+func _tick(at: Vector2, axis: Vector2, start: float, length: float, color: Color, width := 1.55) -> void:
+	var a := at + axis*start
+	var b := a + axis*length
+	draw_line(a-axis*.65,b+axis*.65,Color("#101126ee"),width+1.55,true)
+	draw_line(a,b,color,width,true)
+
+
 func _reticle() -> void:
 	var at := size * .5
-	draw_circle(at, 2.6, UI.INK)
-	draw_circle(at, 1.55, UI.PAPER)
-	for i in 4:
-		var dir := Vector2.RIGHT.rotated(i * PI * .5)
-		draw_line(at + dir * 5., at + dir * 11., Color("#130f28cc"), 3.7, true)
-		draw_line(at + dir * 5., at + dir * 11., UI.PAPER, 1.8, true)
-		if _flash > 0.:
-			var diagonal := dir.rotated(PI*.25)
-			draw_line(at + diagonal * 9., at + diagonal * 17., UI.INK, 4., true)
-			draw_line(at + diagonal * 9., at + diagonal * 17., UI.GOLD, 2.5, true)
-
-
-func _router(center: Vector2) -> void:
-	var at := center + Vector2(94,0)
-	var power: float = _local.cooldowns.get(&"battery",0.)
-	var ready: bool = power >= 100. and _local.cooldowns.get(&"outage",0.) <= 0.
-	var ink := UI.GOLD if ready else UI.AQUA
-	draw_arc(at,16.,0.,TAU,48,Color("#ffffff44"),1.6,true)
-	if power > 0.:
-		draw_arc(at,16.,-PI*.5,power*TAU/100.-PI*.5,48,ink,2.2,true)
-	if ready:
-		Symbol.paint(self,&"outage",at,23.,UI.GOLD)
+	var aimed := sight.focus if sight else 0.
+	var target := sight.target if sight else PlayCamera.Target.CLEAR
+	var chef := _local.kit == &"omar"
+	var ink := UI.PAPER
+	match target:
+		PlayCamera.Target.ENEMY: ink = Color("#ff7372")
+		PlayCamera.Target.HEAL: ink = Color("#74ffc4")
+		PlayCamera.Target.FRIEND: ink = UI.BLUE
+		PlayCamera.Target.BLOCKED: ink = UI.ORANGE
+		PlayCamera.Target.FAR: ink = Color("#cec8da")
+	var move := clampf(Vector2(_local.velocity.x,_local.velocity.z).length()*.1,0.,1.)
+	var recover := clampf(float(_local.cooldowns.get(&"fire",0.))/.4,0.,1.)
+	var gap := lerpf(5.4 + move*1.4,3.5,aimed) + (2.9*recover if chef else 0.)
+	if chef and sight and aimed > .18:
+		var prev := Vector2.INF
+		for pt in sight.arc:
+			if sight.is_position_behind(pt):
+				continue
+			var pix := sight.unproject_position(pt) / scale
+			if pix.distance_to(at) > 12. and pix.distance_to(prev) > 5.:
+				draw_circle(pix,1.85,Color(UI.INK,.64*aimed))
+				draw_circle(pix,1.12,Color(ink,.90*aimed))
+				prev = pix
+	if target == PlayCamera.Target.HEAL:
+		Symbol.paint(self,&"cross",at,9.,UI.INK)
+		Symbol.paint(self,&"cross",at,7.,ink)
 	else:
-		UI.text(self,"%d%%" % floori(power),at.x,at.y,13,UI.PAPER,false,CENTER)
-	UI.text(self,"V",at.x,at.y+23,12,UI.GOLD if ready else UI.PAPER,false,CENTER)
-	var refunded: bool = _local.cooldowns.get(&"full_bars",0.) > 0.
-	var contacts: int = int(_local.cooldowns.get(&"link",0.))
-	for i in 3:
-		var h := 6.+5.*i
-		var tint := UI.GOLD if refunded else UI.AQUA if contacts>i else Color("#d3d3dfaa")
-		draw_rect(Rect2(center.x-104+i*7,center.y+8-h,4,h),tint)
-	UI.text(self,"PASSIVE",center.x-94,center.y+23,10,UI.AQUA if refunded else RESERVED,false,CENTER)
+		draw_circle(at,2.0,UI.INK,true,-1.,true)
+		draw_circle(at,1.16,ink,true,-1.,true)
+	if chef:
+		for i in 3:
+			var a := -PI*.5 + i*TAU/3.
+			draw_arc(at, gap+1.5,a-.43,a+.43,14,UI.INK,3.35,true)
+			draw_arc(at, gap+1.5,a-.43,a+.43,14,ink,1.55,true)
+	elif _local.kit == &"ibrahim":
+		for s in [-1,1]:
+			var a := 0. if s == 1 else PI
+			draw_arc(at,gap+.5,a-.76,a+.76,15,UI.INK,3.,true)
+			draw_arc(at,gap+.5,a-.76,a+.76,15,ink,1.45,true)
+			_tick(at,Vector2.UP*s,gap,lerpf(4.,2.5,aimed),ink,1.35)
+	else:
+		for i in 4:
+			_tick(at,Vector2.RIGHT.rotated(i*PI*.5),gap,4.,ink)
+	if chef and sight and sight.bucket_close:
+		var hint := at + Vector2(0.,24.)
+		draw_circle(hint,8.,UI.INK)
+		draw_arc(hint,8.,0.,TAU,24,UI.GOLD,1.35,true)
+		UI.text(self,"F",hint.x,hint.y,12,UI.GOLD,true,CENTER)
+	if target == PlayCamera.Target.BLOCKED:
+		_tick(at,Vector2(1,-1).normalized(),-9.,18.,UI.ORANGE,2.)
+	elif target == PlayCamera.Target.FAR:
+		_tick(at,Vector2.RIGHT,-3.,6.,ink,1.)
+	var reload_left: float = _local.cooldowns.get(&"reload",0.)
+	var wind: float = _local.cooldowns.get(&"melee_windup",0.) if chef else 0.
+	if reload_left > 0. or wind > 0.:
+		var amount := 1. - (wind/Chef.BUCKET_TIME if wind>0. else reload_left/Combat.reload_time(_local.kit))
+		draw_arc(at,14.,0.,TAU,42,Color("#130f28aa"),3.8,true)
+		draw_arc(at,14.,-PI*.5,TAU*amount-PI*.5,42,UI.ORANGE if wind>0. else UI.AQUA,2.,true)
+	if _flash > 0.:
+		for i in 4:
+			_tick(at, Vector2.RIGHT.rotated(i*PI*.5+PI*.25),10.+_flash*12.,5.,_hit_tint,2.)
+
+
+func _specials(center: Vector2, chef: bool) -> void:
+	var at := center + Vector2(103,0)
+	var cd := _local.cooldowns
+	var power: float = cd.get(&"battery",0.)
+	var lock: float = cd.get(&"ult_lock",0.)
+	var active: bool = cd.get(&"buffet",0.) > 0. or cd.get(&"emp_boot",0.) > 0.
+	var ready: bool = power >= 100. and lock <= 0. and cd.get(&"outage",0.) <= 0.
+	var ink := UI.GOLD if ready or active else UI.AQUA
+	draw_arc(at,18.,0.,TAU,48,Color("#ffffff44"),1.5,true)
+	if power > 0.:
+		draw_arc(at,18.,-PI*.5,power*TAU/100.-PI*.5,48,ink,2.2,true)
+	Symbol.paint(self,&"buffet" if chef else &"blackout",at,26.,UI.GOLD if ready or active else UI.PAPER)
+	var hint := "V"
+	if not ready and not active:
+		hint = "V  %ds" % ceili(lock) if lock>0. and power>=100. else "V  %d%%" % floori(power)
+	UI.text(self,hint,at.x,at.y+26,12,ink,false,CENTER)
+	var passive := center + Vector2(-103,0)
+	var meal: float = cd.get(&"meal_lock",0.)
+	if chef:
+		Symbol.paint(self,&"meal",passive,24.,UI.AQUA if meal<=0. else RESERVED)
+		if meal > 0.:
+			draw_arc(passive,15.,-PI*.5,TAU*(1.-meal/Chef.MEAL_COOLDOWN)-PI*.5,44,UI.AQUA,1.6,true)
+	else:
+		var contacts := int(cd.get(&"link",0.))
+		Symbol.paint(self,&"signal",passive,21.,RESERVED)
+		for i in contacts:
+			var h := 4.+4.*i
+			draw_rect(Rect2(passive.x-8+i*5,passive.y+8-h,3,h),UI.AQUA)
+	var status := "PASSIVE" if meal<=0. else "%ds" % ceili(meal)
+	UI.text(self,status,passive.x,passive.y+23,10,RESERVED,false,CENTER)

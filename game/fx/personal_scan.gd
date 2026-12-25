@@ -1,5 +1,6 @@
 extends Node3D
 ## A fixed, private 3D ping. It never reads the target's live position.
+const Mix := preload("res://fx/game_mix.gd")
 const SONAR := preload("res://fx/ibrahim/ping.wav")
 
 
@@ -10,10 +11,9 @@ func show_snapshot(world_position: Vector3) -> void:
 	var sound := AudioStreamPlayer3D.new()
 	sound.stream = SONAR
 	sound.bus = &"Effects"
-	sound.unit_size = 15.
-	sound.volume_db = -4.
-	sound.max_db = -2.
-	sound.panning_strength = 2.0
+	# Team-only marker already has a gameplay range. Keep it audible from any teammate.
+	Mix.position_voice(sound, 0., false)
+	sound.volume_db = -6.
 	marker.add_child(sound)
 	sound.position.y = 1.
 	sound.play()
@@ -37,16 +37,13 @@ func show_snapshot(world_position: Vector3) -> void:
 		var ring_tween := mesh.create_tween().set_parallel()
 		ring_tween.tween_property(material, "albedo_color:a", 0., .72).set_delay(.2)
 		ring_tween.tween_property(mesh, "scale", Vector3.ONE * (1.6 + i * 1.7), 1.)
-	var label := Label3D.new()
-	label.text = "PING"
+	var label := Sprite3D.new()
+	label.texture = preload("res://ui/icons/radar.svg")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.fixed_size = true
-	label.position.y = 1.08
-	label.pixel_size = .00124
-	label.font = preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
-	label.font_size = 24
-	label.outline_size = 9
+	label.position.y = 2.46
+	label.pixel_size = .00038
 	label.modulate = Color("#70fff3")
 	marker.add_child(label)
 	var tween := marker.create_tween()

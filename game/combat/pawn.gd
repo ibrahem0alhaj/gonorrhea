@@ -12,13 +12,13 @@ const GRAVITY := 24.0
 const JUMP_SPEED := 7.4
 const DASH_SPEED := 20.0
 const DASH_DURATION := 0.2
-const DASH_COOLDOWN := 5.0
+const DASH_COOLDOWN := 7.0
 const BLINK_RANGE := 5.0
 const PITCH_LIMIT := deg_to_rad(75.0)
 const CAMERA_DISTANCE := 3.8
 const SHOULDER_OFFSET := 0.72
-const HIP_FOV := 75.0
-const AIM_FOV := 55.0
+const HIP_FOV := 71.0
+const AIM_FOV := 51.0
 const SHOVE_DURATION := 0.2
 const SHOVE_TIME_EPSILON := 0.00001
 const SHOVE_DISTANCE := 3.0
@@ -86,7 +86,8 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	var blocked := low and not _room_to_stand()
 	var grounded := is_on_floor() and velocity.y <= .01
 	var current := Vector3(velocity.x, 0., velocity.z)
-	if not locked and not blocked and pressed & InputFrame.Action.DASH and cooldown <= 0.0:
+	if not locked and not blocked and pressed & InputFrame.Action.DASH and cooldown <= 0.0 \
+			and timers.get(&"melee_windup", 0.) <= 0.:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
 		if _state.kit == &"ibrahim":
 			# Sweep the full standing capsule along the route, even out of a slide.
@@ -96,12 +97,12 @@ func step(input_frame: InputFrame, delta: float) -> void:
 				_cancel_movement()
 				sweep_charge(_dash_direction, BLINK_RANGE)
 				if start.distance_squared_to(global_position) > .0004:
-					cooldown = DASH_COOLDOWN
+					cooldown = GameContract.dash_time(_state.kit)
 					dashed_this_step = true
 					reset_physics_interpolation()
 		else:
-			active = DASH_DURATION
-			cooldown = DASH_COOLDOWN
+			active = .30 if _state.kit == &"omar" else DASH_DURATION
+			cooldown = GameContract.dash_time(_state.kit)
 	if locked:
 		active = 0.
 	var dashing := active > SHOVE_TIME_EPSILON
@@ -135,7 +136,7 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		horizontal = Vector3.ZERO
 	elif dashing:
 		dashed_this_step = true
-		horizontal = _dash_direction * DASH_SPEED
+		horizontal = _dash_direction * (18. if _state.kit == &"omar" else DASH_SPEED)
 		active = maxf(0.0, active - delta)
 	elif locked:
 		gait = Gait.IDLE
@@ -321,6 +322,8 @@ func apply_shove(direction: Vector3, distance: float = SHOVE_DISTANCE) -> void:
 	if _state.cooldowns.get(&"shove_immunity", 0.0) > 0.0:
 		return
 	var horizontal := Vector3(direction.x, 0.0, direction.z).normalized()
+	if _state.kit == &"omar":
+		distance *= .65
 	var initial_velocity := horizontal * (2.0 * clampf(distance, 0.0, MAX_SHOVE_DISTANCE) / SHOVE_DURATION)
 	velocity.x = initial_velocity.x
 	velocity.z = initial_velocity.z
@@ -355,10 +358,15 @@ func blink(direction: Vector3, distance: float) -> void:
 	reset_physics_interpolation()
 
 
+func boom_length() -> float:
+	return 4.22 if _state.kit == &"omar" else CAMERA_DISTANCE
+
+
 func _update_camera(delta: float) -> void:
 	camera_pivot.rotation.x = aim_pitch
 	camera.fov = AIM_FOV if aiming else HIP_FOV
-	var offset := Vector3(shoulder_sign * SHOULDER_OFFSET, 0.0, CAMERA_DISTANCE)
+	var width := .93 if _state.kit == &"omar" else SHOULDER_OFFSET
+	var offset := Vector3(shoulder_sign * width, 0., boom_length())
 	# Sweep the entire offset, including the shoulder, so side walls also block the camera.
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _camera_shape
@@ -366,13 +374,14 @@ func _update_camera(delta: float) -> void:
 	query.motion = camera_pivot.global_basis * offset
 	query.collision_mask = GameContract.WORLD_LAYER
 	var safe := get_world_3d().direct_space_state.cast_motion(query)[0]
-	_camera_fraction = minf(safe, move_toward(_camera_fraction, 1.0, 4.0 * delta))
+	_camera_fraction = minf(safe, lerpf(_camera_fraction, 1., 1. - exp(-10. * delta)))
 	camera.position = offset * _camera_fraction
 
 
 func apply_state(state: PawnState) -> void:
 	if _state.kit != state.kit:
 		profile = Profile.for_kit(state.kit)
+		(collider.shape as CapsuleShape3D).radius = .53 if state.kit == &"omar" else GameContract.CAPSULE_RADIUS
 	_set_gait(state.gait)
 	global_position = state.position
 	velocity = state.velocity

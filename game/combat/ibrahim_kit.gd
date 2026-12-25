@@ -7,10 +7,11 @@ const CELL_TIME := .10
 const DAMAGE := 6.75
 const RELOAD := 1.5
 const REACH := 20.
-const PING_COOLDOWN := 12.
+const PING_COOLDOWN := 18.
 const PING_LIFE := 4.
 const INTERVAL := 1.5
-const CHARGE_TIME := 60.
+const CHARGE_TIME := 105.
+const MIN_ULT_TIME := 65.
 const BOOT := .85
 const RADIUS := 18.
 const DISABLE := 4.
@@ -101,10 +102,11 @@ func contact(host, pawn: Pawn, hit: Pawn) -> void:
 
 func begin_emp(host, pawn: Pawn) -> bool:
 	var cd := pawn._state.cooldowns
-	if cd.get(&"battery", 0.) < 100. or cd.get(&"outage", 0.) > 0. or cd.get(&"emp_boot", 0.) > 0.:
+	if cd.get(&"ult_lock", 0.) > 0. or cd.get(&"battery", 0.) < 100. or cd.get(&"outage", 0.) > 0. or cd.get(&"emp_boot", 0.) > 0.:
 		return false
 	contact(host, pawn, null)
 	cd[&"battery"] = 0.
+	cd[&"ult_lock"] = 12. if host.practice else MIN_ULT_TIME
 	cd[&"emp_boot"] = BOOT
 	cd.erase(&"reload")
 	_event(host, pawn, &"boot")
@@ -132,7 +134,7 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 			cd.erase(&"emp_boot")
 			_discharge(host, pawn)
 		return true
-	var time := 10. if host.practice else CHARGE_TIME
+	var time := 16. if host.practice else CHARGE_TIME
 	cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + delta * 100. / time)
 	return false
 

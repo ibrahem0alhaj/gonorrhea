@@ -1,9 +1,9 @@
-# B · Movement audio and Ibrahim
-- B13 on `codex/b13-sound` follows `fbf95d5`. Windows build 9, v1.5.1.
-- All kits get positional footsteps on stone and wood, gait-dependent volume and range, slide, jump, landing and reload cues.
-- Replaced dash and Ibrahim’s effects. Matched the USB plug to the reload and added press and release sounds to the beam.
-- Ibrahim holds 50 cells at 6.75 damage each. Melee stays at 24. The new build ID requires matching clients on wire 11.
-- Godot 4.8 passed combat, movement, props, match UI and motion audio checks. Three local peers passed with 65–75 ms one-way guest delay, including remote footsteps and interrupted reload.
-- Forward+ launched the Windows EXE. Its pack passed the audio drill. Verified SHA-256 and the pinned RSA-3072 update signature.
-- No blockers. Live internet matches and ten-player balance are untested. The owner will update the Desktop copy.
-- Review in Solo Practice by walking onto the jetty, sprinting, sliding, jumping, then firing and reloading.
+# B · Omer and Port Said audio
+- B14 follow-up on `codex/b14-omar` from `5369e16`, PR #33. Windows build 11, v1.6.1, wire 12.
+- Retains Omer, night, aim, HUD and both kits. Replaces movement recordings, revises combat, water, menu and confirmed hit audio.
+- Own footsteps feeds Effects. Listener follows the head. Remote movement pans, fades by gait and softens through cover.
+- Godot 4.8 movement, avatar, settings and both delayed three-peer kit tests passed.
+- Native Windows launch and packed stereo checks passed. Measured walk, sprint, jump, Blink, left/right, range, a wall and mutes.
+- Captured both heroes with voices and ultimates plus Meshari’s shared weapon. No clipping. RSA-3072 descriptor and SHA-256 verified.
+- No blockers. Owner hardware playback, ten-player stress and Desktop replacement untested.
+- Review Solo Practice on stone and the timber jetty, then adjust Own footsteps. See source/cast/movement-audio.md.

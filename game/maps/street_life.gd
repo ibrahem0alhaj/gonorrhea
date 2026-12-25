@@ -10,14 +10,26 @@ const LIME := Color("93ac3c")
 const LINEN := Color("f0d29e")
 
 var rng := RandomNumberGenerator.new()
+var lamps := PackedVector3Array()
+var _hooks: Dictionary[int, Vector3] = {}
 
 
 func _init() -> void:
 	rng.seed = 91274
 
 
+func bake(parent: Node3D, title: String, material: Material) -> void:
+	for location in _hooks.values():
+		lamps.append(location)
+	_hooks.clear()
+	super.bake(parent, title, material)
+
+
 func turn(start: int, pivot: Vector3, yaw: float) -> void:
 	var basis := Basis(Vector3.UP, yaw)
+	for hook in _hooks:
+		if hook >= start:
+			_hooks[hook] = pivot + basis * (_hooks[hook] - pivot)
 	for i in range(start, vertices.size()):
 		vertices[i] = pivot + basis * (vertices[i] - pivot)
 		normals[i] = basis * normals[i]
@@ -68,8 +80,10 @@ func leaves(at: Vector3, size: float, count := 14) -> void:
 			quad(joint, tip, mid, at, green.darkened(.14))
 
 
-func lantern(at: Vector3, length: float) -> void:
+func lantern(at: Vector3, length: float, outside := true) -> void:
 	var hook := at - Vector3.UP * length
+	if outside:
+		_hooks[vertices.size()] = hook - Vector3.UP * .37
 	beam(at, hook, .028, WOOD)
 	drum(hook - Vector3.UP * .18, .23, .044, .18, INK, 6)
 	drum(hook - Vector3.UP * .55, .21, .21, .37, Color("ffbe45"), 6, Finish.LAMP)

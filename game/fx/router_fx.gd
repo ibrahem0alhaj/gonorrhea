@@ -1,6 +1,7 @@
 extends Node3D
 ## Render-only effects. Host hit tests determine the endpoint and all damage.
 const Kit := preload("res://combat/ibrahim_kit.gd")
+const Mix := preload("res://fx/game_mix.gd")
 const AUDIO := {
 	&"blink": preload("res://fx/ibrahim/blink.wav"),
 	&"emp": preload("res://fx/ibrahim/emp.wav"),
@@ -16,6 +17,7 @@ const BLUE := Color("#0c98e8")
 const GOLD := Color("#ffce32")
 const WHITE := Color("#edfffd")
 var muted := false
+var local_player := false
 var _ray := Node3D.new()
 var _stream := AudioStreamPlayer3D.new()
 var _loops: Array[MeshInstance3D] = []
@@ -38,8 +40,7 @@ func _ready() -> void:
 	_ray.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_ray.hide()
 	_stream.stream = AUDIO[&"beam"]
-	_stream.unit_size = 4.
-	_stream.max_distance = 36.
+	Mix.position_voice(_stream, 36., local_player)
 	_stream.bus = &"Effects"
 	_stream.volume_db = -60.
 	_ray.add_child(_stream)
@@ -107,8 +108,9 @@ func _sample(key: StringName, origin: Node3D, volume := -6.) -> AudioStreamPlaye
 	var sound := AudioStreamPlayer3D.new()
 	sound.stream = AUDIO[key]
 	sound.bus = &"Effects"
-	sound.unit_size = 8.
-	sound.max_distance = 40.
+	Mix.position_voice(sound, 40. if key in [&"boot", &"emp"] else 28., local_player)
+	if key == &"blink":
+		sound.pitch_scale = randf_range(.96, 1.04)
 	sound.volume_db = -80. if muted else volume
 	origin.add_child(sound)
 	sound.finished.connect(sound.queue_free)
@@ -123,14 +125,14 @@ func sync(active: bool, goal: Vector3, remaining: float, live: bool, emitter: No
 		_beam_fade = create_tween()
 		if active:
 			_to = goal
-			_sample(&"key_down", emitter, -7.)
+			_sample(&"key_down", emitter, -4.5)
 			if not _stream.playing:
 				_stream.volume_db = -60.
 				_stream.play()
-			_beam_fade.tween_property(_stream, "volume_db", -80. if muted else -10., .024)
+			_beam_fade.tween_property(_stream, "volume_db", -80. if muted else -8., .024)
 		else:
 			if live:
-				_sample(&"key_up", emitter, -11.)
+				_sample(&"key_up", emitter, -7.)
 			_beam_fade.tween_property(_stream, "volume_db", -60., .045)
 			_beam_fade.tween_callback(_stream.stop)
 	_on = active
@@ -193,7 +195,7 @@ func react(event: GameEvent, core: Node3D, emitter: Node3D, body: MeshInstance3D
 
 func _caps(emitter: Node3D) -> void:
 	var prop := _at(emitter.global_position,.66)
-	_sample(&"clack",prop,-2.)
+	_sample(&"clack",prop,-5.)
 	for i in 8:
 		var cap := _mesh(prop,_shards,GOLD if i==1 else WHITE if i%2 else BLUE)
 		var motion := Vector3(sin(2.4*i),.36+.09*i,cos(2.4*i))
@@ -206,7 +208,7 @@ func _caps(emitter: Node3D) -> void:
 
 func _blink(origin: Vector3, target: Vector3, body: MeshInstance3D) -> void:
 	var prop := _at(origin,.7)
-	_sample(&"blink",prop,-2.)
+	_sample(&"blink",prop,-4.)
 	if DisplayServer.get_name() != "headless":
 		var frozen := body.bake_mesh_from_current_skeleton_pose()
 		if frozen:
@@ -258,7 +260,7 @@ func _close() -> void:
 func _pulse(origin: Vector3) -> void:
 	_close()
 	var wave := _at(origin,1.48)
-	_sample(&"emp",wave,-5.)
+	_sample(&"emp",wave,-2.5)
 	for i in 4:
 		var ring := _ring(wave,1.,.008 if i!=2 else .018,[CYAN,WHITE,BLUE,CYAN][i])
 		ring.scale = Vector3.ONE*.14

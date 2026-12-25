@@ -2,6 +2,8 @@ extends Node3D
 ## Visual consumer. The caller routes validated events to their source or target avatar.
 
 const CEL_MATERIAL := preload("res://cast/mannequin_material.tres")
+const Bucket := preload("res://cast/omar_gear.gd")
+const OMER := preload("res://cast/omar.glb")
 const Gear := preload("res://cast/ibrahim_gear.gd")
 const HERO := preload("res://cast/ibrahim.glb")
 const HERO_SHADER := preload("res://cast/ink.gdshader")
@@ -9,6 +11,13 @@ const EDGE_SHADER := preload("res://cast/outline.gdshader")
 const CLIPS := preload("res://cast/mannequin_animations.gd")
 const AIM := preload("res://cast/mannequin_aim.gd")
 const CUE := preload("res://fx/avatar_cue.gd")
+const MIX := preload("res://fx/game_mix.gd")
+const SHOVE := preload("res://audio/combat/shove.wav")
+const RUSH := preload("res://fx/omar/rush.wav")
+const FOAM := [
+    preload("res://audio/combat/foam1.wav"), preload("res://audio/combat/foam2.wav"),
+    preload("res://audio/combat/foam3.wav"),
+]
 const SOCKETS := {
     "HandR": ["HandR", Vector3(0.011, -0.045, -0.002)],
     "HandL": ["HandL", Vector3(-0.011, -0.045, -0.002)],
@@ -34,6 +43,8 @@ var _looks: Node3D
 var _base_mesh: Mesh
 var _team := -1
 var _muted := false
+var _shot := 0
+var _next_impact := 0
 var _audio := preload("res://fx/motion_audio.gd").new()
 var _locomotion: StringName = &"idle"
 var _run_rate := 1.0
@@ -71,6 +82,9 @@ func get_socket(socket_name: StringName) -> Marker3D:
         return null
     return skeleton.get_node(NodePath("%sAttachment/%s" % [socket_name, socket_name])) as Marker3D
 
+func set_local_player(value: bool) -> void:
+    _audio.local_player = value
+
 func configure(kit_id: StringName, team: int) -> void:
     var changed := _kit != kit_id
     _kit = kit_id
@@ -82,7 +96,13 @@ func configure(kit_id: StringName, team: int) -> void:
 
 func _apply_look() -> void:
     _audio.reset()
+    _next_impact = 0
     _aim.keyboard = false
+    if _aim.heavy:
+        for bone in ["ShoulderL", "ShoulderR", "ThighL", "ThighR"]:
+            var joint := skeleton.find_bone(bone)
+            skeleton.set_bone_pose_position(joint, skeleton.get_bone_rest(joint).origin)
+    _aim.heavy = false
     if _looks != null:
         # Socket-mounted parts belong to the same look even when parented to the rig.
         for socket_name: String in SOCKETS:
@@ -92,15 +112,20 @@ func _apply_look() -> void:
         _looks.queue_free()
         _looks = null
     var body := _meshes[0] as MeshInstance3D
-    if _kit == &"ibrahim":
+    if _kit in [&"ibrahim", &"omar"]:
         # The identical joint order and bind pose let us reuse the live rig and all clips.
-        var template := HERO.instantiate()
+        var template := OMER.instantiate() if _kit == &"omar" else HERO.instantiate()
         body.mesh = template.find_children("*", "MeshInstance3D", true, false)[0].mesh
         template.free()
         var ink := ShaderMaterial.new()
         ink.shader = HERO_SHADER
-        ink.set_shader_parameter(&"portrait",preload("res://cast/ibrahim_face.png"))
-        ink.set_shader_parameter(&"fabric",preload("res://cast/ibrahim_materials.png"))
+        if _kit == &"omar":
+            ink.set_shader_parameter(&"portrait",preload("res://cast/omar_face.png"))
+            ink.set_shader_parameter(&"fabric",preload("res://cast/omar_materials.png"))
+            ink.set_shader_parameter(&"nylon",true)
+        else:
+            ink.set_shader_parameter(&"portrait",preload("res://cast/ibrahim_face.png"))
+            ink.set_shader_parameter(&"fabric",preload("res://cast/ibrahim_materials.png"))
         var outline := ShaderMaterial.new()
         outline.shader = EDGE_SHADER
         ink.next_pass = outline
@@ -109,9 +134,11 @@ func _apply_look() -> void:
         body.mesh = _base_mesh
         body.material_override = CEL_MATERIAL
     _apply_team()
-    if _kit != &"ibrahim" and _kit != &"meshari":
-        return
-    _looks = Gear.new() if _kit == &"ibrahim" else preload("res://cast/duel_looks.gd").new()
+    match _kit:
+        &"ibrahim": _looks = Gear.new()
+        &"omar": _looks = Bucket.new()
+        &"meshari": _looks = preload("res://cast/duel_looks.gd").new()
+        _: return
     add_child(_looks)
     _looks.build(_kit, self)
 
@@ -124,6 +151,7 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
     if grounded and not _grounded and not _aim.sliding:
         _aim.land()
     _grounded = grounded
+    _aim.heavy_speed = speed
     _audio.motion(grounded, gait, speed, local_velocity.y)
     var moving := speed > .35
     var backwards := moving and local_velocity.z > speed * .5
@@ -155,22 +183,33 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
 
 func _process(delta: float) -> void:
     _aim.advance_pose(delta, _action)
-    if _looks is Gear:
+    if _looks is Gear or _looks is Bucket:
         _looks.animate(delta)
 
 
 func play_event(event: GameEvent) -> void:
-    if _looks is Gear:
+    if _looks is Gear or _looks is Bucket:
         _looks.react(event)
     match event.kind:
         &"fire", &"melee":
             _play_action(event.kind)
+            if not _muted and _kit not in [&"ibrahim", &"omar"]:
+                var shot := event.kind == &"fire"
+                if shot:
+                    _shot = (_shot + randi_range(1, FOAM.size() - 1)) % FOAM.size()
+                MIX.one_shot(_effects, FOAM[_shot] if shot else SHOVE, global_position + Vector3.UP,
+                    -3. if shot else -6., _audio.local_player, 36. if shot else 18.)
         &"hit":
             _play_action(&"hit")
-            _play_cue(&"impact", impact_audio, event.position)
+            # Preserve every flash, but do not stack a second click on each beam tick.
+            var now := Time.get_ticks_msec()
+            var audible := now >= _next_impact
+            if audible:
+                _next_impact = now + 215
+            _play_cue(&"impact", impact_audio if audible else null, event.position)
         &"dash":
             if not _looks is Gear:
-                _play_cue(&"dash", dash_audio, global_position)
+                _play_cue(&"dash", RUSH if _kit == &"omar" else dash_audio, global_position)
         &"charge_tell":
             if _kit == &"meshari":
                 _play_cue(&"charge_tell", null, global_position)
@@ -185,7 +224,9 @@ func set_cues_muted(muted: bool) -> void:
     if _looks is Gear:
         _looks.effects.muted = muted
     for cue in _effects.get_children():
-        if cue.has_method("set_muted"):
+        if muted and cue is AudioStreamPlayer3D:
+            cue.queue_free()
+        elif cue.has_method("set_muted"):
             cue.set_muted(muted)
 
 func _apply_team() -> void:
@@ -225,7 +266,7 @@ func _play_cue(kind: StringName, stream: AudioStream, origin: Vector3) -> void:
     cue.top_level = kind != &"shield"
     _effects.add_child(cue)
     cue.global_transform = Transform3D(global_basis.orthonormalized(), origin)
-    cue.play(kind, stream, _muted)
+    cue.play(kind, stream, _muted, _audio.local_player)
 
 
 func sync_presentation(state: PawnState, live: bool) -> void:
@@ -234,5 +275,5 @@ func sync_presentation(state: PawnState, live: bool) -> void:
 
 
 func sync_router(state: PawnState, live: bool) -> void:
-    if _looks is Gear:
+    if _looks is Gear or _looks is Bucket:
         _looks.sync(state,live)

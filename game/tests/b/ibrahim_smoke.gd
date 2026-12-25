@@ -7,6 +7,7 @@ func _scan_check() -> void:
 	await _set_lane(&"ibrahim", Vector3(-4,0,0), Vector3(-3.28,0,-8), Vector3(-4,0,-10))
 	await _ticks(1, SKILL)
 	_check(recipients == [0] and private_events[0].target == 1, "Nearest opposing target")
+	_check(caster._state.hp == 175., "Ibrahim spawns at 175 HP")
 	caster._state.cooldowns[&"dash"] = 5.
 	rules.hold_fire(0, true)
 	await _ticks(13)
@@ -40,7 +41,7 @@ func _scan_check() -> void:
 	var height := caster.position.y
 	await _ticks(1, InputFrame.Action.DASH)
 	_check(absf(caster.position.z + 5.) < .02 and caster.position.y > height, "Air blink preserves jump")
-	_check(caster._state.cooldowns.dash == 5. and not caster._state.cooldowns.dash_active, "Blink uses a single cooldown")
+	_check(caster._state.cooldowns.dash == 8. and not caster._state.cooldowns.dash_active, "Blink uses a single cooldown")
 	await _ticks(1, ULT)
 	_check(not caster._state.cooldowns.has(&"emp_boot"), "Insufficient charge blocks EMP")
 	first._state.kit = &"akeel"

@@ -6,6 +6,8 @@ const Art := preload("res://maps/street_life.gd")
 const Finish := Art.Finish
 const STONE := preload("res://maps/port_material.tres")
 const LEVEL := -2.46
+const PlayCamera := preload("res://core/play_camera.gd")
+const Mix := preload("res://fx/game_mix.gd")
 const MOORINGS := [
 	Vector4(-58, 72, -.64, .93), Vector4(-21, 57, .33, .76),
 	Vector4(11, 72, -.72, 1.14), Vector4(38, 58, .66, .81),
@@ -15,6 +17,7 @@ const MOORINGS := [
 var hulls: Array[MeshInstance3D] = []
 var water := ShaderMaterial.new()
 var clock := 0.
+var _wash: AudioStreamPlayer3D
 var fleet := PackedVector4Array(MOORINGS)
 
 
@@ -22,6 +25,13 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
+	_wash = AudioStreamPlayer3D.new()
+	_wash.stream = preload("res://audio/quay.wav")
+	_wash.bus = &"Effects"
+	Mix.position_voice(_wash, 27., false)
+	_wash.panning_strength = .55
+	_wash.volume_db = -19.
+	add_child(_wash)
 	var sea := MeshInstance3D.new()
 	sea.name = "Tide"
 	var surface := PlaneMesh.new()
@@ -52,8 +62,23 @@ func _ready() -> void:
 	_process(0.)
 
 
+func _shoreline() -> void:
+	# The nearest point on the water's edge follows the listener along the quay.
+	# No global ambience in the menus or across the dry side of the map.
+	var camera := get_viewport().get_camera_3d() as PlayCamera
+	if not camera:
+		if _wash.playing:
+			_wash.stop()
+		return
+	var ear := camera.listener.global_position
+	_wash.global_position = Vector3(ear.x, LEVEL, 40.)
+	if not _wash.playing:
+		_wash.play(fposmod(clock, _wash.stream.get_length()))
+
+
 func _process(delta: float) -> void:
 	clock += delta
+	_shoreline()
 	for i in hulls.size():
 		var anchor: Vector4 = MOORINGS[i]
 		var pos := Vector2(anchor.x, anchor.y)
@@ -127,7 +152,7 @@ func _dhow(b: Art, trim: Color, cabin: bool) -> void:
 		b.cornice(Vector3(-3.42,3.36,0), Vector3(3.52,.21,3.32), .18, trim)
 		for s: int in [-1,1]:
 			for i in 3:
-				b.box(Vector3(-4.32 + i * .9, 2.83, 1.43 * s), Vector3(.68,.58,.086), Art.INK)
+				b.box(Vector3(-4.32 + i * .9, 2.83, 1.43 * s), Vector3(.68,.58,.086), Art.INK, Finish.WINDOW)
 	else:
 		b.barrels(Vector3(-3.7,1.77,0), 4)
 	var head := Vector3(.27, 15.32, 0)

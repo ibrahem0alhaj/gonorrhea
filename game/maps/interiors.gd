@@ -230,7 +230,7 @@ func _inside(parent: Node3D) -> void:
 		art.box(p + Vector3.UP * 3.618, Vector3(width, .195, .144), Art.WOOD, Finish.TIMBER, frame)
 	for i in (2 if length > 7 else 1):
 		var p := base + frame.z * ((i - .5) * length * .47 if length > 7 else 0.)
-		art.lantern(p + Vector3.UP * 3.72, .19)
+		art.lantern(p + Vector3.UP * 3.72, .19, false)
 		var light := OmniLight3D.new()
 		light.position = base + (p - base).rotated(Vector3.UP, yaw) + Vector3.UP * 2.79
 		light.light_color = Color("ffbb71")

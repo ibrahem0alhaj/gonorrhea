@@ -29,23 +29,31 @@ var _tab_down := -1
 var _last_picks: Dictionary = {}
 var _repick := false
 var _shown_phase := PeerSession.Phase.LOBBY
+var _button_sound := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
+	_button_sound.stream = preload("res://audio/select.wav")
+	_button_sound.bus = &"Effects"
+	_button_sound.volume_db = -12.
+	add_child(_button_sound)
+	for button in shell.find_children("*", "BaseButton", true, false):
+		_route_audio(button)
 	get_tree().node_added.connect(_route_audio)
 	shell.settings.visibility_changed.connect(_settings_visibility)
-	session.set_captions(shell.settings.captions_enabled)
-	shell.settings.caption_enabled_changed.connect(session.set_captions)
 	var lobby = shell.party_lobby
 	lobby.name_requested.connect(session.set_lobby_name)
 	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
 	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
 	lobby.mode_requested.connect(session.set_lobby_mode)
+	lobby.night_requested.connect(session.set_lobby_night)
 	lobby.uneven_requested.connect(session.set_lobby_uneven)
 	lobby.rotation_requested.connect(func(_slot: int, consent: bool): session.set_lobby_rotation(consent))
 	lobby.swap_requested.connect(func(_slot: int, other: int): session.swap_lobby_team(other))
 	lobby.start_requested.connect(session.request_start)
 	lobby.leave_requested.connect(session.leave)
+	shell.instruments.sight = session.play_camera
+	session.local_impact.connect(shell.instruments.impact)
 	status.hide()
 	reticle.text = ""
 	shell.return_requested.connect(session.request_lobby)
@@ -89,11 +97,13 @@ func _render() -> void:
 		_clear_stats()
 		return
 	var view := session.match_view
+	$Arena.set_night(view.lobby.get("night", false))
 	var phase: int = view.get("phase", Phase.LOBBY)
 	var local := session.local_pawn.read_state()
 	if phase == Phase.LOBBY:
 		if not shell.party_lobby.visible:
 			_capture_mouse(false)
+		session.play_camera.listener.clear_current()
 		overview.make_current()
 		shell.render_party_lobby(view.lobby, local.slot, session.is_host())
 		_shown_phase = phase
@@ -164,6 +174,7 @@ func _render_scoreboard(view: Dictionary, phase: int) -> void:
 
 func _local_pawn_changed(pawn: CharacterBody3D) -> void:
 	if pawn == null:
+		session.play_camera.listener.clear_current()
 		overview.make_current()
 		_capture_mouse(false)
 		return
@@ -201,12 +212,19 @@ func _settings_visibility() -> void:
 
 
 func _route_audio(node: Node) -> void:
-	if node is AudioStreamPlayer3D and is_ancestor_of(node):
+	if node is AudioStreamPlayer3D and node.bus == &"Master" and is_ancestor_of(node):
 		node.bus = &"Effects"
+	elif node is BaseButton and shell.is_ancestor_of(node) and not node.pressed.is_connected(_click):
+		node.pressed.connect(_click)
+
+
+func _click() -> void:
+	_button_sound.play()
 
 
 func _apply_mouse_look(relative: Vector2) -> void:
 	var sensitivity: float = shell.settings.sensitivity
+	sensitivity *= lerpf(1.,shell.settings.aim_sensitivity, session.play_camera.focus)
 	_yaw = wrapf(_yaw - relative.x * sensitivity, -PI, PI)
 	_pitch = clampf(_pitch - relative.y * sensitivity, -PeerSession.PITCH_LIMIT, PeerSession.PITCH_LIMIT)
 

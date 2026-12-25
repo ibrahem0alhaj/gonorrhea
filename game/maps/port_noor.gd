@@ -2,6 +2,7 @@ extends Node3D
 ## Port Said • X is the team axis. Heights are metres relative to the star.
 ## The same dimensions generate both visible solids and authoritative collision.
 
+const Evening := preload("res://maps/port_evening.gd")
 const Art := preload("res://maps/street_life.gd")
 const Finish := Art.Finish
 const TukTuk := preload("res://maps/tuk_tuk.gd")
@@ -15,6 +16,9 @@ const PORT_MATERIAL := preload("res://maps/port_material.tres")
 
 var art := Art.new()
 var rooms: Rooms
+var night := false
+var _evening: Evening
+var _lamps: PackedVector3Array
 
 
 func _ready() -> void:
@@ -38,7 +42,20 @@ func _ready() -> void:
 	arches.set_faces(rooms.arch_faces)
 	_body(Vector3.ZERO, arches, "DoorArches")
 	rooms = null
+	_lamps = art.lamps
 	art = null
+
+
+func set_night(value: bool) -> void:
+	if night == value:
+		return
+	night = value
+	if not _evening:
+		_evening = Evening.new()
+		_evening.name = "Evening"
+		$Scenery.add_child(_evening)
+		_evening.prepare($Scenery, _lamps, PORT_MATERIAL)
+	_evening.switch(value)
 
 
 func _starts() -> void:

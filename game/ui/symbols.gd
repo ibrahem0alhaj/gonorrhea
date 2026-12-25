@@ -1,6 +1,22 @@
 extends Control
 ## Crisp single-ink markings shared by the lobby, match HUD and scoreboard.
 
+const GLYPHS := {
+	&"drumstick": preload("res://ui/icons/drumstick.svg"),
+	&"rush": preload("res://ui/icons/rush.svg"),
+	&"sauce": preload("res://ui/icons/sauce.svg"),
+	&"bucket": preload("res://ui/icons/bucket.svg"),
+	&"buffet": preload("res://ui/icons/buffet.svg"),
+	&"meal": preload("res://ui/icons/meal.svg"),
+	&"packet": preload("res://ui/icons/packet.svg"),
+	&"phase": preload("res://ui/icons/phase.svg"),
+	&"radar": preload("res://ui/icons/radar.svg"),
+	&"slap": preload("res://ui/icons/slap.svg"),
+	&"blackout": preload("res://ui/icons/blackout.svg"),
+	&"signal": preload("res://ui/icons/signal.svg"),
+	&"moon": preload("res://ui/icons/moon.svg"),
+}
+
 var kind: StringName
 var ink: Color
 
@@ -21,6 +37,9 @@ func _draw() -> void:
 
 
 static func paint(c: CanvasItem, symbol: StringName, at: Vector2, width: float, color: Color) -> void:
+	if GLYPHS.has(symbol):
+		c.draw_texture_rect(GLYPHS[symbol],Rect2(at - Vector2.ONE*width*.5,Vector2.ONE*width),false,color)
+		return
 	c.draw_set_transform(at, 0., Vector2.ONE * width / 24.)
 	match symbol:
 		&"sun":

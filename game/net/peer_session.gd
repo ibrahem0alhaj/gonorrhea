@@ -18,11 +18,19 @@ const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
+signal local_impact(eliminated: bool, healed: bool)
+
+const Bar := preload("res://ui/vital_bar.gd")
+const OmerFX := preload("res://fx/omar_fx.gd")
 const Lines := preload("res://fx/ibrahim_lines.gd")
+const Mix := preload("res://fx/game_mix.gd")
+const DEPLOY := preload("res://audio/combat/deploy.wav")
+const PULSE := preload("res://audio/combat/pulse.wav")
+const SHOVE := preload("res://audio/combat/shove.wav")
 const PracticeTarget := preload("res://combat/practice_target.gd")
-const WIRE_VERSION := 11
+const WIRE_VERSION := 12
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-footsteps"
+const BUILD_ID := "10-unread-open-buffet"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
@@ -36,8 +44,9 @@ const SNAP_DISTANCE := 2.0
 const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
 const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
 	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate", &"ayran_slow", &"melee",
-	&"outage", &"pinged"]
-const ROUTER_TIMERS := [&"battery", &"emp_boot", &"full_bars", &"no_signal", &"link"]
+	&"outage", &"pinged", &"scorch", &"fire"]
+const ROUTER_TIMERS := [&"battery", &"emp_boot", &"full_bars", &"no_signal", &"link", &"ult_lock"]
+const CHEF_TIMERS := [&"battery", &"hot", &"buffet", &"meal_lock", &"melee_windup", &"ult_lock"]
 const Phase = Rules.Phase
 
 @onready var arena: Node3D = $"../Arena"
@@ -48,7 +57,6 @@ var last_action_ack := 0
 var match_view: Dictionary = {}
 const SUPPORT_LABELS := {
 	&"akeel": "Credit Limit · Shield",
-	&"omar": "Chicken Meal · Healing",
 	&"muath": "Rescue · Healed",
 	&"weezly": "Sole Mate · Speed boost",
 }
@@ -105,10 +113,13 @@ var _round_entities: Node3D
 var _blink_epochs: Dictionary[int, int] = {}
 var _dummy: PracticeTarget
 var _lines := Lines.new()
+var _feedback := preload("res://fx/hit_feedback.gd").new()
 
 
 func _ready() -> void:
 	add_child(_lines)
+	add_child(_feedback)
+	local_impact.connect(_feedback.confirm)
 	play_camera = PlayCamera.new()
 	play_camera.near = 0.05
 	add_child(play_camera)
@@ -169,6 +180,7 @@ func reconnect() -> void:
 
 func leave() -> void:
 	_lines.clear()
+	_feedback.stop()
 	_clear_round_entities()
 	_late_joins.clear()
 	_blink_epochs.clear()
@@ -340,6 +352,10 @@ func set_lobby_ready(ready: bool) -> void:
 	_lobby_intent(&"ready", ready)
 
 
+func set_lobby_night(value: bool) -> void:
+	_lobby_intent(&"night", value)
+
+
 func set_lobby_mode(mode: StringName) -> void:
 	_lobby_intent(&"mode", mode)
 
@@ -401,6 +417,8 @@ func _apply_lobby_intent(peer_id: int, command: StringName, value: Variant) -> v
 			changed = value is StringName and _lobby.set_kit(peer_id, value)
 		&"ready":
 			changed = value is bool and _lobby.set_ready(peer_id, value)
+		&"night":
+			changed = peer_id == SERVER and value is bool and _lobby.model.set_night(value)
 		&"mode":
 			changed = value is StringName and _lobby.set_mode(peer_id, value)
 		&"uneven":
@@ -431,6 +449,7 @@ func request_lobby() -> void:
 ## D's current set rules keep fixed slot/team history for the lifetime of a set.
 func _return_to_lobby() -> void:
 	_lines.clear()
+	_feedback.stop()
 	_clear_round_entities()
 	_clear_round_cues()
 	_clear_scan()
@@ -477,6 +496,8 @@ func _spawn_state(peer_id: int) -> PawnState:
 	state.slot = slot
 	state.team = team
 	state.kit = row.kit
+	state.hp = GameContract.max_health(state.kit)
+	state.ammo = Combat.capacity(state.kit)
 	state.position = marker.global_position
 	state.yaw = marker.global_rotation.y
 	return state
@@ -489,7 +510,9 @@ func _spawn_pawn(id: int, state: PawnState) -> void:
 	pawn.apply_state(state)
 	var avatar := AVATAR.instantiate() as Node3D
 	avatar.name = "Avatar"
+	avatar.set_local_player(id == multiplayer.get_unique_id())
 	pawn.get_node("VisualRoot").add_child(avatar)
+	pawn.get_node("VisualRoot").add_child(Bar.new())
 	if avatar.has_method("configure"):
 		avatar.call("configure", state.kit, _cast_team(state.team))
 	pawns[id] = pawn
@@ -511,6 +534,9 @@ func _remove_pawn(id: int) -> void:
 	if _combat:
 		_combat.unregister_pawn(pawn.read_state().slot)
 	_clear_field_cues(pawn.read_state().slot)
+	var delivery := _round_entities.get_node_or_null("Kitchen%d" % pawn._state.slot)
+	if delivery:
+		delivery.queue_free()
 	_blink_epochs.erase(id)
 	pawns.erase(id)
 	_tracks.erase(id)
@@ -556,6 +582,8 @@ func _physics_process(delta: float) -> void:
 		_reconcile(delta)
 		if match_view.get("phase") != Phase.LOBBY:
 			_predict_and_send(delta)
+	if local_pawn and match_view.get("phase") == Phase.LIVE:
+		play_camera.inspect(local_pawn)
 
 
 func _process(delta: float) -> void:
@@ -573,6 +601,7 @@ func activate_play_camera(yaw: float, pitch: float) -> void:
 	if local_pawn:
 		play_camera.update_view(local_pawn, yaw, pitch, false, 0.0)
 		play_camera.make_current()
+		play_camera.listener.make_current()
 
 
 func _clear_prediction() -> void:
@@ -819,8 +848,12 @@ func _collect_event(event: GameEvent) -> void:
 	if event.host_tick == _tick:
 		if _dummy and is_instance_valid(_dummy.pawn) and event.target == _dummy.pawn._state.slot and event.kind in [&"hit", &"ko"]:
 			_dummy.impact(event)
+			local_impact.emit(event.kind == &"ko",false)
 			if event.kind == &"ko":
-				_lines.say(&"task")
+				if local_pawn._state.kit == &"ibrahim":
+					_lines.say(&"task")
+				elif local_pawn._state.kit == &"omar":
+					_lines.say(&"fresh")
 			return
 		_events.append(event)
 		if event.kind == &"skill" and event.value.kit == &"osama" and event.value.phase == &"land":
@@ -949,6 +982,9 @@ func _motion_snapshot() -> Dictionary:
 				row.append(state.cooldowns.get(key, 0.))
 			if state.transmitting:
 				row.append_array(PackedFloat32Array([state.beam_end.x, state.beam_end.y, state.beam_end.z]))
+		elif state.kit == &"omar":
+			for key in CHEF_TIMERS:
+				row.append(state.cooldowns.get(key, 0.))
 		states[id] = row
 	return states
 
@@ -988,6 +1024,9 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 			state.transmitting = data.size() == offset + 3
 			if state.transmitting:
 				state.beam_end = Vector3(data[offset], data[offset+1], data[offset+2])
+		elif state.kit == &"omar":
+			for i in CHEF_TIMERS.size():
+				state.cooldowns[CHEF_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
 		var pose := int(data[8])
 		state.gait = (pose >> 1) as PawnState.Gait
 		if pawn == local_pawn:
@@ -1148,6 +1187,8 @@ func _present_event(event: GameEvent) -> void:
 	if not pawn:
 		return
 	var avatar := pawn.get_node("VisualRoot/Avatar")
+	if local_pawn and event.source == local_pawn._state.slot and event.kind in [&"hit",&"ko"]:
+		local_impact.emit(event.kind == &"ko",false)
 	if local_pawn and local_pawn._state.kit == &"ibrahim":
 		var own := local_pawn._state.slot
 		if event.kind == &"skill" and event.source == own and event.value.kit == &"ibrahim":
@@ -1160,12 +1201,38 @@ func _present_event(event: GameEvent) -> void:
 				_lines.say(&"lag")
 			elif event.source == own:
 				_lines.say(&"task")
+	if local_pawn == pawn and pawn._state.kit == &"omar":
+		if event.kind == &"dash":
+			_lines.say(&"move")
+		elif event.kind == &"reload" and pawn._state.ammo == 0:
+			_lines.say(&"empty")
 	if event.kind != &"skill":
 		if event.kind == &"ko":
 			_clear_field_cues(event.target)
 		avatar.play_event(event)
 	elif event.value.kit == &"ibrahim":
 		avatar.play_event(event)
+	elif event.value.kit == &"omar":
+		if match_view.get("phase") != Phase.LIVE:
+			return
+		avatar.play_event(event)
+		var key := "Kitchen%d" % event.source
+		var effects := _round_entities.get_node_or_null(key) as OmerFX
+		if not effects:
+			effects = OmerFX.new()
+			effects.name = key
+			effects.local_player = pawn == local_pawn
+			_round_entities.add_child(effects)
+		effects.react(event.value, pawn)
+		if local_pawn == pawn:
+			match event.value.phase:
+				&"buffet": _lines.say(&"open")
+				&"hot": _lines.say(&"spicy")
+				&"bucket": _lines.say(&"catch")
+				&"splat":
+					if event.value.heal:
+						local_impact.emit(false,true)
+						_lines.say(&"enjoy")
 	elif FieldCue.LABELS.has(event.value.kit):
 		_present_field_cue(event)
 	elif event.value.kit == &"meshari":
@@ -1203,6 +1270,8 @@ func _present_field_cue(event: GameEvent) -> void:
 	cue.name = key
 	if add_round_entity(cue):
 		cue.show_event(event)
+		var clip := PULSE if phase in [&"pulse", &"land"] else DEPLOY
+		Mix.one_shot(cue, clip, cue.global_position, -7.)
 	else:
 		cue.free()
 
@@ -1259,6 +1328,9 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 		return
 	if phase != &"cast" and phase != &"kick":
 		return
+	if kit != &"akeel":
+		Mix.one_shot(_round_entities, SHOVE if phase == &"kick" else PULSE,
+				avatar.global_position + Vector3.UP, -6., pawn_for_slot(event.source) == local_pawn)
 	var target := pawn_for_slot(event.target)
 	if label:
 		label.queue_free()
@@ -1273,7 +1345,7 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 	var destination := avatar
 	if kit == &"muath" and target:
 		destination = target.get_node("VisualRoot/Avatar")
-		label.text += " +%d HP" % roundi(event.value.amount)
+		label.modulate = Color("#69f7d3")
 	elif phase == &"kick":
 		label.text = "Sole Mate · Kick"
 	var cues := destination.get_node("Cues")
@@ -1300,7 +1372,15 @@ func pawn_for_slot(slot: int) -> PawnController:
 
 
 func _update_alive(pawn: PawnController) -> void:
-	var alive := pawn.read_state().hp > 0.0
+	var alive := pawn._state.hp > 0.0
+	var bar := pawn.get_node("VisualRoot/Vitals") as Bar
+	if alive and local_pawn and pawn != local_pawn and local_pawn._state.kit == &"omar" \
+			and local_pawn._state.hp > 0. and match_view.get("phase") == Phase.LIVE \
+			and pawn._state.team != GameContract.TEAM_FFA and local_pawn._state.team == pawn._state.team \
+			and pawn.global_position.distance_squared_to(local_pawn.global_position) < 32.*32.:
+		bar.present(pawn._state, true)
+	else:
+		bar.hide()
 	pawn.collision_layer = GameContract.PAWN_LAYER if alive else 0
 	if not alive:
 		_clear_field_cues(pawn.read_state().slot)
@@ -1340,6 +1420,7 @@ func _start_set() -> void:
 func _reset_round() -> void:
 	_round += 1
 	_lines.clear()
+	_feedback.stop()
 	_clear_round_entities()
 	_clear_round_cues()
 	_clear_scan()
@@ -1365,18 +1446,24 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	if respawning:
 		state.yaw = pawn.rotation.y
 		state.cooldowns[&"skill"] = pawn.read_state().cooldowns.get(&"skill", 0.0)
-		if state.kit == &"ibrahim":
-			state.cooldowns[&"battery"] = pawn._state.cooldowns.get(&"battery", 0.)
+		if state.kit == &"omar":
+			state.cooldowns[&"melee"] = pawn._state.cooldowns.get(&"melee", 0.)
+		if state.kit in [&"ibrahim", &"omar"]:
+			for timer in [&"battery", &"ult_lock", &"meal_lock"]:
+				state.cooldowns[timer] = pawn._state.cooldowns.get(timer, 0.)
 	elif id == SERVER:
 		_local_input.yaw = state.yaw
 	else:
 		_inputs[id].frame.yaw = state.yaw
 		_inputs[id].frame.move = Vector2.ZERO
-	if state.kit == &"ibrahim" and _rules.is_practice() and _rules.phase == Phase.LIVE:
+	if state.kit in [&"ibrahim", &"omar"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
 		state.cooldowns[&"battery"] = 100.
 	_combat.unregister_pawn(state.slot)
 	_apply_pawn_state(pawn, state)
 	_combat.register_pawn(pawn)
+	# Registration clears ordinary melee timers. This finisher has a long cooldown.
+	if respawning and state.kit == &"omar":
+		pawn._state.cooldowns[&"melee"] = state.cooldowns[&"melee"]
 	_update_alive(pawn)
 	pawn.reset_physics_interpolation()
 	if pawn == local_pawn:
@@ -1463,10 +1550,6 @@ func _update_avatar(pawn: PawnController, grounded: bool, pitch: float) -> void:
 				grounded, pitch, pawn._state.gait, local_speed, pawn.basis.inverse() * floor_up)
 
 
-func set_captions(enabled: bool) -> void:
-	_lines.visible = enabled
-
-
 func place_target() -> void:
 	if not _hosting or not local_pawn or not match_view.get("practice", false) or _inputs.size() > 0:
 		return
@@ -1476,10 +1559,12 @@ func place_target() -> void:
 		local_pawn._state.cooldowns[&"target_blocked"] = .95
 	elif local_pawn._state.kit == &"ibrahim":
 		_lines.say(&"accept")
+	elif local_pawn._state.kit == &"omar":
+		_lines.say(&"fresh")
 
 
 func _win_line() -> void:
-	if local_pawn and local_pawn._state.kit == &"ibrahim":
+	if local_pawn and local_pawn._state.kit in [&"ibrahim", &"omar"]:
 		var side := local_pawn._state.slot if match_view.mode == &"left_on_read" else local_pawn._state.team
 		if side in match_view.set_winners:
-			_lines.say(&"win")
+			_lines.say(&"win" if local_pawn._state.kit == &"ibrahim" else &"fresh")

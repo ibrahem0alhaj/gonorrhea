@@ -61,16 +61,6 @@ func _run() -> void:
 	_check_sudden_death()
 
 	var settings = shell.settings
-	settings.set_captions(true)
-	preview.get_node("%CaptionSample").pressed.emit()
-	check(shell.caption.visible and shell.caption.text_direction == Control.TEXT_DIRECTION_AUTO
-			and shell.caption.text == "Hotspot — الشبكة تحت السيطرة (Blue)", "Caption displays the mixed Arabic/English string in automatic direction")
-	if DisplayServer.get_name() != "headless" and "--capture" in OS.get_cmdline_user_args():
-		await RenderingServer.frame_post_draw
-		var image := root.get_texture().get_image()
-		check(image.save_png(ProjectSettings.globalize_path("res://../local/d3-caption.png")) == OK, "Capture rendered subtitle")
-	settings.set_captions(false)
-	check(not shell.caption.visible, "Disabling captions hides the active subtitle")
 	settings.set_volume(0.0, &"Music")
 	settings.set_volume(0.5, &"Voice")
 	settings.set_volume(1.0, &"Effects")
@@ -78,9 +68,11 @@ func _run() -> void:
 			and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Effects"))
 			and is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Voice")), linear_to_db(0.5)), "Volume controls are independent")
 	settings.set_sensitivity(0.004)
+	settings.set_aim_sensitivity(.57)
 	settings.set_reduced_shake(true)
 	settings.load_preferences()
-	check(not settings.captions_enabled and settings.reduced_shake and is_equal_approx(settings.sensitivity, 0.004), "Settings round-trip")
+	check(settings.reduced_shake and is_equal_approx(settings.sensitivity, 0.004)
+			and is_equal_approx(settings.aim_sensitivity, .57), "Settings round-trip")
 	DirAccess.remove_absolute(settings.config_path)
 	print("D3 Hotspot smoke: %d failures" % failures)
 	quit(1 if failures else 0)

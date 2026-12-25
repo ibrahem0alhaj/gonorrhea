@@ -4,6 +4,7 @@ extends RefCounted
 const RECEIPTS := &"receipts"
 const LEFT_ON_READ := &"left_on_read"
 
+var night := false
 var mode: StringName = RECEIPTS
 var players: Dictionary[int, Dictionary] = {}
 var uneven_confirmed := false
@@ -44,6 +45,15 @@ func rename(slot: int, value: String) -> bool:
 	if not players.has(slot) or not name_error(players, slot, value).is_empty():
 		return false
 	players[slot].name = value
+	return true
+
+
+func set_night(value: bool) -> bool:
+	if value == night:
+		return false
+	night = value
+	for row in players.values():
+		row.ready = false
 	return true
 
 
@@ -143,6 +153,7 @@ func view() -> Dictionary:
 	return {
 		"players": players.duplicate(true),
 		"mode": mode,
+		"night": night,
 		"needs_confirmation": needs_confirmation(),
 		"uneven_confirmed": uneven_confirmed,
 		"can_start": can_start(),
