@@ -8,6 +8,7 @@ const DAY := preload("res://maps/daylight.tres")
 const NIGHT := preload("res://maps/night_sky.gdshader")
 const VAPOR := preload("res://maps/breeze.tres")
 const Reflection := preload("res://maps/planar_reflection.gd")
+const ContactShadow := preload("res://maps/contact_shadow.gd")
 const SIDES := [-1, 1]
 
 var night := false
@@ -43,6 +44,8 @@ func _ready() -> void:
 	_floor = _finish.duplicate()
 	floor_mesh.material_override = _floor
 	Reflection.attach(floor_mesh, _floor, 0., false)
+	for mesh: MeshInstance3D in [floor_mesh, $Scenery/NorthGallery, $Scenery/SouthGallery]:
+		mesh.layers |= ContactShadow.GROUND
 	_starts()
 	_lighting()
 

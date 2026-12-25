@@ -2,8 +2,7 @@ extends "res://maps/college/kit.gd"
 ## Both wings have a zigzag route around full-height partitions and low
 ## props. The library's outer aisle and the simulation bays play differently.
 
-const Reflection := preload("res://maps/planar_reflection.gd")
-var _contact: GradientTexture2D
+const ContactShadow := preload("res://maps/contact_shadow.gd")
 
 
 func build() -> void:
@@ -202,10 +201,7 @@ func _vitals(wall: Vector3, facing: int) -> void:
 
 
 func _bed(at: Vector3, tint: Color) -> void:
-	# The ceiling blocks direct sun. Give the wheeled frame a soft shadow
-	# under the broad lab lights, restricted to the floor beneath it.
-	if DisplayServer.get_name() != "headless":
-		_bed_shadow(at)
+	ContactShadow.attach(scenery,at,true)
 	for z: int in SIDES:
 		box(at+Vector3(0,.24,.95*z),Vector3(1.11,.14,.2),SLATE,Finish.TILE)
 		for x: int in SIDES:
@@ -228,7 +224,7 @@ func _bed(at: Vector3, tint: Color) -> void:
 	var pole := at+Vector3(-.6,.88,-1.25)
 	box(pole,Vector3(.13,.11,.17),SLATE)
 	pole.y += .24
-	rod(pole,pole+Vector3.UP*1.2,.038,SLATE)
+	rod(pole-Vector3.UP*.24,pole+Vector3.UP*1.2,.038,SLATE)
 	rod(pole+Vector3.UP*1.2,pole+Vector3(.26,1.2,0),.033,SLATE)
 	rod(pole+Vector3(.21,1.2,0),pole+Vector3(.21,1.15,0),.022,SLATE)
 	box(pole+Vector3(.21,.99,0),Vector3(.17,.35,.08),GLASS)
@@ -237,24 +233,3 @@ func _bed(at: Vector3, tint: Color) -> void:
 	rod(lamp,at+Vector3.UP*5,.07,SLATE)
 	drum(lamp,.53,.27,.24,WHITE,12)
 	drum(lamp-Vector3.UP*.04,.48,.48,.05,ICE,12,Finish.LAMP)
-
-
-func _bed_shadow(at: Vector3) -> void:
-	if not _contact:
-		_contact = GradientTexture2D.new()
-		_contact.fill = GradientTexture2D.FILL_RADIAL
-		_contact.fill_from = Vector2(.5,.5)
-		_contact.fill_to = Vector2(1.,.5)
-		_contact.gradient = Gradient.new()
-		_contact.gradient.offsets = PackedFloat32Array([0.,.47,.81,1.])
-		_contact.gradient.colors = PackedColorArray([Color("0d2335a0"),Color("14324791"),
-				Color("14324726"),Color("14324700")])
-	var shade := Decal.new()
-	shade.texture_albedo = _contact
-	shade.cull_mask = Reflection.RECEIVER
-	shade.size = Vector3(2.68,.12,4.69)
-	shade.position = at
-	shade.distance_fade_enabled = true
-	shade.distance_fade_begin = 24.
-	shade.distance_fade_length = 10.
-	scenery.add_child(shade)

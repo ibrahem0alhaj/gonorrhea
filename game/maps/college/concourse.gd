@@ -47,8 +47,9 @@ func _inlay() -> void:
 		drum(p,.19,.19,.019,WHITE,24)
 	for s: int in SIDES:
 		for z: int in SIDES:
-			box(Vector3(15.65*s,.006,3.48*z), Vector3(24,.012,.115), TEAL)
-			box(Vector3(15.65*s,.006,3.63*z), Vector3(24,.012,.043), BRASS)
+			# Stop at the front of the lift wall, before the spawn corridor.
+			box(Vector3(14.825*s,.006,3.48*z), Vector3(22.35,.012,.115), TEAL)
+			box(Vector3(14.825*s,.006,3.63*z), Vector3(22.35,.012,.043), BRASS)
 			box(Vector3(8.1*s,.006,8.14*z), Vector3(.09,.012,7.85), BRASS)
 
 

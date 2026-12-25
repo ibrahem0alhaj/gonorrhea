@@ -12,7 +12,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var preview = Preview.instantiate()
-	preview.get_node("Overlay/Shell").settings.config_path = ProjectSettings.globalize_path("res://../local/d3-test-settings.cfg")
+	preview.get_node("Overlay/Shell").settings.config_path = ProjectSettings.globalize_path(
+			"user://hotspot-test-%d.cfg" % OS.get_process_id())
 	root.add_child(preview)
 	preview.set_physics_process(false)
 	var shell = preview.shell

@@ -15,6 +15,7 @@ const Combat := preload("res://combat/combat_rules.gd")
 const Rules := preload("res://modes/round_rules.gd")
 const Lobby := preload("res://net/lobby_state.gd")
 const Arenas := preload("res://maps/arenas.gd")
+const ContactShadow := preload("res://maps/contact_shadow.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
@@ -530,6 +531,7 @@ func _spawn_pawn(id: int, state: PawnState) -> void:
 	avatar.name = "Avatar"
 	avatar.set_local_player(id == multiplayer.get_unique_id())
 	pawn.get_node("VisualRoot").add_child(avatar)
+	ContactShadow.attach(avatar)
 	pawn.get_node("VisualRoot").add_child(Bar.new())
 	if avatar.has_method("configure"):
 		avatar.call("configure", state.kit, _cast_team(state.team))
