@@ -3,6 +3,9 @@ extends SceneTree
 const AVATAR := preload("res://cast/avatar.tscn")
 const SCAN := preload("res://fx/personal_scan.gd")
 const Gear := preload("res://cast/ibrahim_gear.gd")
+const Delivery := preload("res://cast/omar_gear.gd")
+const Food := preload("res://cast/bucket_model.gd")
+const Kitchen := preload("res://combat/omar_kit.gd")
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -17,7 +20,9 @@ func _run() -> void:
     assert(ibrahim.get_socket(&"Head").has_node("Visor"))
     assert(ibrahim.get_socket(&"Back").has_node("SpiderRouter"))
     assert(ibrahim._looks.arms.size() == 8 and ibrahim._looks.board.name == "PacketLoss")
+    _check_skin(ibrahim, preload("res://cast/ibrahim.glb"))
     _check_ibrahim(ibrahim)
+    _check_omer()
     assert(meshari.get_socket(&"HandR").get_child_count() == 2)
     assert(meshari.get_socket(&"Back").get_child_count() == 1)
     meshari.set_cues_muted(true)
@@ -47,8 +52,8 @@ func _run() -> void:
     quit()
 
 
-func _check_ibrahim(avatar: Node3D) -> void:
-    var source := preload("res://cast/ibrahim.glb").instantiate()
+func _check_skin(avatar: Node3D, template: PackedScene) -> void:
+    var source := template.instantiate()
     var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
     var body := avatar._meshes[0] as MeshInstance3D
     assert(body.mesh == model.mesh and body.mesh.get_surface_count() == 1)
@@ -57,6 +62,9 @@ func _check_ibrahim(avatar: Node3D) -> void:
         assert(body.skin.get_bind_name(index) == model.skin.get_bind_name(index))
         assert(body.skin.get_bind_pose(index).is_equal_approx(model.skin.get_bind_pose(index)))
     source.free()
+
+
+func _check_ibrahim(avatar: Node3D) -> void:
     var gear := avatar._looks as Gear
     var visor := avatar.get_socket(&"Head").get_node("Visor") as Node3D
     assert(visor.get_node("Frame").mesh and visor.get_node("Lens").mesh)
@@ -73,3 +81,42 @@ func _check_ibrahim(avatar: Node3D) -> void:
         for i in 3:
             assert(gear.signal_bars[i].mesh and gear.signal_bars[i].visible == (i <= level))
     print("Ibrahim skin, sockets, shared antennas and battery display PASS")
+
+
+func _check_omer() -> void:
+    var avatar := AVATAR.instantiate()
+    avatar.configure(&"omar", 1)
+    root.add_child(avatar)
+    avatar.set_cues_muted(true)
+    _check_skin(avatar, preload("res://cast/omar.glb"))
+    var gear := avatar._looks as Delivery
+    assert(avatar.get_socket(&"Back").has_node("Delivery"))
+    assert(avatar.get_socket(&"HandL").has_node("FamilyBucket"))
+    assert(gear._bag.get_child(0).mesh == Food.mesh(&"pack"))
+    assert(gear._lid.get_child(0).mesh == Food.mesh(&"lid"))
+    assert(gear._jar.get_child(0).mesh == Food.mesh(&"flask"))
+    assert(gear._pail.get_child(0).mesh == Food.mesh(&"bucket"))
+    assert(gear._drum.mesh == Food.mesh(&"drum") and gear._pieces.size() == Kitchen.PORTIONS)
+    assert(Food.mesh(&"spill").get_surface_count() == 1)
+    var order := PawnState.new()
+    order.kit = &"omar"
+    for amount in range(Kitchen.PORTIONS + 1):
+        order.ammo = amount
+        gear.sync(order, true)
+        gear.animate(.016)
+        var visible := int(gear._drum.visible)
+        for drum in gear._pieces:
+            visible += int(drum.visible)
+        assert(visible == amount)
+    order.cooldowns.hot = 2.
+    order.cooldowns.buffet = 1.
+    gear.sync(order, true)
+    gear.animate(.2)
+    assert(gear._lid.rotation.x < -.6 and gear._drum.mesh == Food.mesh(&"spicy"))
+    for drum in gear._pieces:
+        assert(drum.mesh == gear._drum.mesh)
+    gear.sync(order, false)
+    gear.animate(.4)
+    assert(absf(gear._lid.rotation.x) < .01 and gear._drum.mesh == Food.mesh(&"drum"))
+    avatar.free()
+    print("Omer skin, mount points, shared food, ammo counts, lid and sauce PASS")

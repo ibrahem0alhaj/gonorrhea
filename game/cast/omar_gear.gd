@@ -3,8 +3,6 @@ extends "res://cast/router_model.gd"
 ## in the open bucket follows the actual clip, including an empty reload.
 const Kit := preload("res://combat/omar_kit.gd")
 const Food := preload("res://cast/bucket_model.gd")
-const PACK := Color("#992532")
-const RIM := Color("#471f30")
 var _aim: SkeletonModifier3D
 var _bag: Node3D
 var _lid: Node3D
@@ -41,38 +39,21 @@ func build(_kit: StringName, avatar: Node3D) -> void:
 	_aim.heavy = true
 	_bag = mounted(avatar.get_socket(&"Back"), Vector3(0.,-.165,.19))
 	_bag.name = "Delivery"
-	# Hinged lid, insulating trim, buckles and a raised chicken shop emblem.
-	_lid = group(_bag,Vector3(0.,.196,-.104))
-	panel(_lid,Vector3(0.,0.,.103),Vector3(.53,.091,.287),PACK,.041)
-	panel(_lid,Vector3(0.,-.035,.105),Vector3(.533,.018,.29),SUN)
-	for s: int in [-1,1]:
-		strip(_lid,Vector3(s*.085,.033,.11),Vector3(s*.085,.103,.11),.027,ONYX)
-		panel(_bag,Vector3(s*.193,-.004,.128),Vector3(.043,.354,.019),RIM)
-		panel(_bag,Vector3(s*.193,.102,.144),Vector3(.063,.062,.025),PEARL,.01)
-		panel(_bag,Vector3(s*.193,.104,.159),Vector3(.046,.037,.012),ONYX)
-		_lights.append(panel(_bag,Vector3(s*.193,.104,.168),Vector3(.03,.014,.005),SUN,.003,true))
-	strip(_lid,Vector3(-.085,.103,.11),Vector3(.085,.103,.11),.032,ONYX)
-	panel(_bag,Vector3(0.,-.166,.003),Vector3(.51,.06,.277),RIM,.023)
-	panel(_bag,Vector3(0.,-.154,.139),Vector3(.488,.011,.009),PEARL)
-	var badge := panel(_bag,Vector3(0.,.006,.132),Vector3(.211,.211,.023),SUN,.048)
-	badge.rotation.z = PI*.25
-	var face := panel(_bag,Vector3(0.,.006,.146),Vector3(.18,.18,.024),RIM,.043)
-	face.rotation.z = PI*.25
-	var crest := _food(_bag,&"medal",Vector3(0.,.011,.165))
-	crest.rotation.z = -.71
-	crest.scale = Vector3(.59,.59,.29)
-	_jar = group(_bag, Vector3(.297,-.006,.016))
-	_food(_jar,&"flask",Vector3.ZERO)
-	for k in [-1,1]:
-		panel(_jar,Vector3(0.,k*.067,0.),Vector3(.123,.025,.124),RIM,.035)
-	panel(_bag,Vector3(-.278,-.013,.015),Vector3(.101,.233,.157),PACK,.039)
-	panel(_bag,Vector3(-.281,.06,.015),Vector3(.105,.016,.162),SUN)
+	_food(_bag, &"pack", Vector3.ZERO)
+	_lid = group(_bag, Vector3(0., .196, -.104))
+	_food(_lid, &"lid", Vector3.ZERO)
+	for side in [-1., 1.]:
+		var led := panel(_bag, Vector3(side * .206, .081, .202),
+				Vector3(.041, .018, .006), AQUA, .005, true)
+		_lights.append(led)
+	_jar = group(_bag, Vector3(.312, -.006, .016))
+	_food(_jar, &"flask", Vector3.ZERO)
 	_pail = mounted(avatar.get_socket(&"HandL"),Vector3(.042,-.071,-.208))
 	_pail.name = "FamilyBucket"
 	_food(_pail,&"bucket",Vector3.ZERO)
 	for i in Kit.PORTIONS:
 		var t := TAU*i/Kit.PORTIONS
-		var leg := _food(_pail,&"drum",Vector3(.115*cos(t),.125+i%3*.021,.115*sin(t)))
+		var leg := _food(_pail,&"drum",Vector3(.113*cos(t),.126+i%3*.021,.113*sin(t)))
 		leg.rotation = Vector3(.42*sin(t),-.24*i,-.42*cos(t))
 		leg.scale = Vector3.ONE*.72
 		_pieces.append(leg)

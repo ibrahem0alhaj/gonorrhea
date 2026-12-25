@@ -1,6 +1,6 @@
-"""Export the rest skin and socket-local parts from ibrahim.blend with Blender.
+"""Export the rest skin and socket-local parts from a cast scene with Blender.
 
-Run from the repository root as documented in ibrahim.md. The mannequin packer
+Run from the repository root using the character's build script. The mannequin packer
 preserves the joint indices expected by avatar.gd, which swaps just the mesh.
 """
 from pathlib import Path
@@ -13,8 +13,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_mannequin as glb
 
 OUT = glb.OUTPUT.parent
-SKIN = "Ibrahim • skin"
-GEAR = "Ibrahim • equipment"
+KIT = Path(bpy.data.filepath).stem
+LABEL, PARTS = {
+    "ibrahim": ("Ibrahim", {"Router", "Frame", "Lens", "Aerial", "Deck", "Arc0", "Arc1", "Arc2"}),
+    "omar": ("Omer", {"Pack", "Lid", "Flask", "Drum", "Spicy", "Bucket", "Spill"}),
+}[KIT]
+SKIN = f"{LABEL} • skin"
+GEAR = f"{LABEL} • equipment"
 
 
 def game(v):
@@ -84,14 +89,13 @@ def body(rig):
             raise ValueError(f"Unexpected bind pose for {name}")
     fields, glb.indices = geometry(bpy.data.collections[SKIN].all_objects, rig, True)
     glb.positions, glb.normals, glb.colors, glb.joints, glb.weights, uv = fields
-    glb.export_glb(OUT / 'ibrahim.glb', 'Ibrahim', uv)
+    glb.export_glb(OUT / f"{KIT}.glb", LABEL, uv)
 
 
 def equipment():
     # The local pivot, not the display pose in Blender, drives each animated part.
     pivots = [o for o in bpy.data.collections[GEAR].all_objects if "piece" in o]
-    required = {"Router", "Frame", "Lens", "Aerial", "Deck", "Arc0", "Arc1", "Arc2"}
-    if len(pivots) != len(required) or {o["piece"] for o in pivots} != required:
+    if len(pivots) != len(PARTS) or {o["piece"] for o in pivots} != PARTS:
         raise ValueError("Check the equipment pivot names before exporting")
     glb.blob.clear()
     glb.views.clear()
@@ -108,13 +112,13 @@ def equipment():
         index = glb.accessor(indices, "H", "SCALAR", 5123, 34963)
         nodes.append({"name": name, "mesh": len(meshes)})
         meshes.append({"name": name, "primitives": [{"attributes": attrs, "indices": index}]})
-    glb.write_glb(OUT / 'ibrahim_parts.glb', {
-        "asset": {"version": "2.0", "generator": "10 Unread • Ibrahim"},
+    glb.write_glb(OUT / f"{KIT}_parts.glb", {
+        "asset": {"version": "2.0", "generator": f"10 Unread • {LABEL}"},
         "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
         "nodes": nodes, "meshes": meshes, "accessors": glb.accessors,
         "bufferViews": glb.views, "buffers": [{"byteLength": len(glb.blob)}],
     })
-    print(f"Ibrahim: {len(nodes)} equipment meshes")
+    print(f"{LABEL}: {len(nodes)} equipment meshes")
 
 
 if __name__ == "__main__":

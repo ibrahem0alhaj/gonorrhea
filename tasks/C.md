@@ -20,4 +20,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **C19** · Redesign Ibrahim in Blender. Deliver an editable scene and game meshes, preserve the 20-joint rig and animated equipment, and verify team colors, movement and kit views in Port Said and Fakeeh.
 
+- [x] **C20** · Rebuild Omer and his delivery kit in Blender. Preserve his painted face, rig and abilities. Verify both teams in Port Said and Fakeeh, all nine ammo states, reload and live throws.
+
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.
