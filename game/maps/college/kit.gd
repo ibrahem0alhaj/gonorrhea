@@ -3,6 +3,7 @@ extends "res://maps/masonry.gd"
 ## one set of dimensions, including the heavy pawn's approach to each counter.
 
 const Mason := preload("res://maps/masonry.gd")
+const ContactShadow := preload("res://maps/contact_shadow.gd")
 const ARABIC := preload("res://maps/lettering/tajawal/Tajawal-Bold.ttf")
 const LATIN := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
 const SIDES := [-1, 1]
@@ -75,20 +76,23 @@ func block(at: Vector3, size: Vector3, tint: Color, surface := Finish.PAINT, tit
 		body.add_to_group(&"timber")
 
 
-func sign_at(at: Vector3, message: String, height: float, color: Color, yaw := 0.,
-		arabic := false, width := 10.) -> void:
+func sign_at(at: Vector3, message: String, height: float, color: Color, yaw: float,
+		arabic: bool, width: float) -> void:
 	var text := Label3D.new()
 	text.font = ARABIC if arabic else LATIN
 	text.font_size = 96
-	var pixels := text.font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
-	text.pixel_size = minf(height / 96., width / pixels)
+	# Every plaque has a clear width. Fit the shaped line, including joined
+	# Arabic glyphs, using the same direction the sign will render with.
+	text.text_direction = TextServer.DIRECTION_RTL if arabic else TextServer.DIRECTION_LTR
+	var pixels := text.font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			text.font_size, TextServer.JUSTIFICATION_NONE, text.text_direction).x
+	text.pixel_size = minf(height / text.font_size, width / pixels)
 	text.outline_size = 0
 	text.double_sided = false
 	text.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	text.modulate = color
 	if arabic:
 		text.language = "ar"
-		text.text_direction = TextServer.DIRECTION_RTL
 	text.position = at
 	text.rotation.y = yaw
 	text.text = message
@@ -168,14 +172,81 @@ func couch(base: Vector3, length: float, tint: Color, facing: int) -> void:
 				Vector3(.018, .004, .79), tint.darkened(.33))
 
 
-func screen(base: Vector3, tint: Color, face := 1) -> void:
-	box(base + Vector3.UP * .026, Vector3(.39, .052, .26), SLATE)
-	box(base + Vector3.UP * .18, Vector3(.081, .29, .08), SLATE)
-	var panel := base + Vector3.UP * .42
-	box(panel, Vector3(.8, .49, .08), INK)
-	box(panel + Vector3.BACK * face * .044, Vector3(.74, .42, .012), Color("0e2031"))
-	var path := [0.,0.,.045,0.,0.,-.061,.135,-.094,0.,0.,.045,0.,0.]
-	for i in range(1, path.size()):
-		rod(panel + Vector3((i - 7) * .054, path[i-1], face * .054),
-				panel + Vector3((i - 6) * .054, path[i], face * .054), .014, tint, Finish.LAMP)
-	solid(panel, Vector3(.8, .49, .08))
+func workstation(top: Vector3, check_in := false) -> void:
+	# A single direction puts the display, keyboard, mouse and chair on the
+	# same side of the desk. Readers sit by the windows, visitors in the hall.
+	var toward := Vector3.BACK if check_in else Vector3.FORWARD
+	var right := Vector3.UP.cross(toward)
+	var foot := top - toward*.16
+	var panel := foot + Vector3.UP*.43
+	cornice(foot,Vector3(.39,.045,.252),.046,SLATE,Finish.TILE)
+	box(foot + Vector3.UP*.126,Vector3(.09,.18,.074),SLATE,Finish.TILE)
+	block(panel,Vector3(.858,.504,.075),INK)
+	# The vented rear casing and its stand are visible from the door.
+	var rear := panel - toward*.052
+	box(rear,Vector3(.61,.32,.034),SLATE)
+	box(rear - toward*.024 - Vector3.UP*.131,Vector3(.092,.246,.04),INK)
+	for i in 9:
+		box(rear - toward*.021 + Vector3((i-4)*.055,.102,0),Vector3(.031,.015,.012),INK)
+	var lcd := panel + toward*.046
+	box(lcd,Vector3(.799,.441,.019),Color("102b41"))
+	var face := lcd + toward*.015
+	box(face + Vector3.UP*.184,Vector3(.788,.059,.013),TEAL,Finish.LAMP)
+	# A check-in cross or a pair of open pages beside a short list.
+	var icon := face - right*.213 - Vector3.UP*.018
+	if check_in:
+		box(icon,Vector3(.176,.062,.012),ICE,Finish.LAMP)
+		for s: int in SIDES:
+			box(icon + Vector3.UP*.06*s,Vector3(.062,.058,.012),ICE,Finish.LAMP)
+	else:
+		for s: int in SIDES:
+			box(icon + Vector3.RIGHT*.068*s,Vector3(.114,.153,.012),LED,Finish.LAMP,
+					Basis(Vector3.BACK,.15*s))
+	for i in 3:
+		var line := face + right*(.154 - .023*i) + Vector3.UP*(.057 - .065*i)
+		box(line,Vector3(.332-.046*i,.022,.012),ICE if i == 0 else SLATE,Finish.LAMP)
+	var keys := top + toward*.366
+	cornice(keys,Vector3(.576,.027,.213),.024,INK)
+	for row in 4:
+		for col in 11:
+			box(keys + Vector3((col-5)*.049,.032,(row-1.5)*.044),Vector3(.041,.012,.034),SLATE)
+	var mouse := keys + right*.432
+	cornice(mouse,Vector3(.196,.012,.231),.028,TEAL)
+	cornice(mouse + Vector3.UP*.012,Vector3(.092,.053,.144),.043,WHITE)
+	var chair := Vector3(top.x,0,top.z) + toward*(1.096 if check_in else .928)
+	_chair(chair, toward, top.y - .36, INK if check_in else TEAL)
+
+
+func _chair(at: Vector3, back: Vector3, height: float, cloth: Color) -> void:
+	ContactShadow.attach(scenery,at)
+	var seat := at + Vector3.UP * height
+	solid(at + Vector3.UP * height*.5,Vector3(.668,height,.63))
+	cornice(seat - Vector3.UP*.143,Vector3(.663,.063,.609),.091,OAK,Finish.TIMBER)
+	cornice(seat - Vector3.UP*.086,Vector3(.669,.086,.617),.103,cloth,Finish.CLOTH)
+	for s: int in SIDES:
+		var side := Vector3.RIGHT*.243*s
+		for d: int in SIDES:
+			rod(at + side*1.12 + back*.263*d,seat + side + back*.202*d - Vector3.UP*.13,
+					.048,INK,Finish.TILE)
+		rod(seat + side + back*.203 - Vector3.UP*.113,
+				seat + side + back*.327 + Vector3.UP*.441,.042,INK,Finish.TILE)
+	if height > .65:
+		box(at - back*.237 + Vector3.UP*.264,Vector3(.53,.044,.041),BRASS,Finish.TILE)
+	var rest := seat + back*.319 + Vector3.UP*.119
+	cornice(rest,Vector3(.669,.394,.126),.06,cloth,Finish.CLOTH)
+	cornice(rest + Vector3.UP*.389,Vector3(.677,.048,.131),.061,OAK,Finish.TIMBER)
+	solid(rest + Vector3.UP*.216,Vector3(.677,.438,.132))
+
+
+func stool(at: Vector3, tint: Color) -> void:
+	ContactShadow.attach(scenery,at)
+	var shape := CylinderShape3D.new()
+	shape.radius = .306
+	shape.height = .74
+	collider(at + Vector3.UP*.37,shape)
+	drum(at,.291,.231,.06,INK,16,Finish.TILE)
+	drum(at + Vector3.UP*.06,.069,.054,.55,SLATE,12,Finish.TILE)
+	hoop(at + Vector3.UP*.267,.205,.032,BRASS,Finish.TILE,12)
+	box(at + Vector3.UP*.267,Vector3(.406,.032,.027),BRASS,Finish.TILE)
+	drum(at + Vector3.UP*.61,.264,.3,.052,OAK,16,Finish.TIMBER)
+	drum(at + Vector3.UP*.662,.306,.295,.078,tint,16,Finish.CLOTH)

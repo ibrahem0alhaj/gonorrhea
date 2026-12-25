@@ -24,7 +24,8 @@ const MAP := preload("res://ui/port_noor.jpg")
 const NIGHT_MAP := preload("res://ui/port_night.jpg")
 const COLLEGE_DAY := preload("res://ui/college_day.jpg")
 const COLLEGE_NIGHT := preload("res://ui/college_night.jpg")
-const MAP_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
+const PORT_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
+const COLLEGE_FONT := preload("res://maps/lettering/tajawal/Tajawal-Bold.ttf")
 
 var _stage := Control.new()
 var _identity := Control.new()
@@ -205,10 +206,10 @@ func _build_match() -> void:
 		var port := id == Lobby.PORT
 		var rect := Rect2(12,10,100,35) if port else Rect2(118,10,92,35)
 		var map_button := UI.button(frame, rect, "PORT SAID" if port else "FAKEEH", UI.INK, 18)
+		map_button.add_theme_font_override("font", UI.TITLE if port else UI.BODY)
 		map_button.pressed.connect(arena_requested.emit.bind(id))
 		_maps[id] = map_button
 	_map_arabic = UI.label(frame, Rect2(17,83,176,50), "", 30, Color("ffe29a"))
-	_map_arabic.add_theme_font_override("font", MAP_FONT)
 	_map_arabic.language = "ar"
 	_map_arabic.text_direction = Control.TEXT_DIRECTION_RTL
 	_map_arabic.add_theme_constant_override("outline_size", 4)
@@ -335,6 +336,11 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	var arena: StringName = view.get("arena_id", Lobby.PORT)
 	var college := arena == Lobby.COLLEGE
 	_photo.texture = (COLLEGE_NIGHT if night else COLLEGE_DAY) if college else (NIGHT_MAP if night else MAP)
+	var lettering := COLLEGE_FONT if college else PORT_FONT
+	if _map_arabic.get_theme_font("font") != lettering:
+		_map_arabic.add_theme_font_override("font", lettering)
+		_map_arabic.add_theme_font_size_override("font_size", 36 if college else 30)
+		_map_name.add_theme_font_override("font", UI.BODY if college else UI.TITLE)
 	_map_name.text = "FAKEEH" if college else "PORT SAID"
 	_map_arabic.text = "فقيه" if college else "بور صعيد"
 	for id in _maps:

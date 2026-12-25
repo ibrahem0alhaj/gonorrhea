@@ -25,6 +25,7 @@ var _night: Environment
 
 
 func _ready() -> void:
+	$Hotspot/ObjectiveLabel.font = Concourse.ARABIC
 	_finish.shader = preload("res://maps/college/interior.gdshader")
 	_finish.set_shader_parameter("oak", preload("res://maps/college/materials/oak_veneer_01.jpg"))
 	_finish.set_shader_parameter("terrazzo", preload("res://maps/college/materials/terrazzo_tiles.jpg"))
@@ -55,7 +56,8 @@ func _starts() -> void:
 		var bank: Node3D = $Spawns/Team0 if s < 0 else $Spawns/Team1
 		for z: float in [-6., 6., -3., 3., 0.]:
 			var north := z < 0. or (z == 0. and s < 0)
-			_marker(bank, Vector3(32 * s, 0, z), Vector3(26 * s, 0, -9 if north else 9))
+			# Look past the corner of the lift shaft toward the open lane.
+			_marker(bank, Vector3(32 * s, 0, z), Vector3(26 * s, 0, -10.5 if north else 10.5))
 	# Opposite members of each pair start far apart in a short-handed game.
 	for at: Vector3 in [Vector3(-17,0,-1), Vector3(17,0,1),
 			Vector3(-32.5,0,16.4), Vector3(32.5,0,-16.4),

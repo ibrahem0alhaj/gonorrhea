@@ -32,7 +32,7 @@ const SHOVE := preload("res://audio/combat/shove.wav")
 const PracticeTarget := preload("res://combat/practice_target.gd")
 const WIRE_VERSION := 13
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-jeddah"
+const BUILD_ID := "10-unread-fakeeh-13"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT

@@ -47,6 +47,9 @@ func _run() -> void:
 	panel._ready_pick.pressed.emit()
 	_check(not panel._start.disabled, "Solo player can start")
 	var arena := main.get_node("Arena")
+	var port_font: Font = panel._map_arabic.get_theme_font("font")
+	_check(port_font == preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
+			and port_font == session.hotspot.get_node("ObjectiveLabel").font, "Port lettering")
 	var sky := main.get_node("WorldEnvironment") as WorldEnvironment
 	var bright := sky.environment
 	panel._lighting[1].pressed.emit()
@@ -66,6 +69,12 @@ func _run() -> void:
 	var college := session.arena
 	_check(panel._start.disabled and college != arena and not arena.is_inside_tree(), "Map resets Ready and removes old collision")
 	_check(session.hotspot == college.get_node("Hotspot") and panel._map_arabic.text == "فقيه", "College capture and title")
+	var college_font: Font = panel._map_arabic.get_theme_font("font")
+	_check(college_font == preload("res://maps/lettering/tajawal/Tajawal-Bold.ttf")
+			and college_font == session.hotspot.get_node("ObjectiveLabel").font, "Fakeeh lettering")
+	_check(panel._map_name.get_theme_font("font") == panel._maps[Lobby.COLLEGE].get_theme_font("font")
+			and panel._map_name.get_theme_font("font") != panel._maps[Lobby.PORT].get_theme_font("font"),
+			"Distinct English titles on the map buttons and selected card")
 	_check(session.local_pawn.position == college.get_node("Spawns/Team0/Start1").position, "Move host before Start")
 	var inside := sky.environment
 	_check(inside != bright and inside.ssao_enabled and inside.glow_enabled and inside.volumetric_fog_enabled
@@ -74,6 +83,9 @@ func _run() -> void:
 	_check(session.arena == college and college.night and panel._photo.texture == panel.COLLEGE_NIGHT
 			and sky.environment.volumetric_fog_density > inside.volumetric_fog_density * 2., "Indoor night and denser fog")
 	panel._maps[Lobby.PORT].pressed.emit()
+	_check(panel._map_arabic.get_theme_font("font") == port_font and panel._map_arabic.text == "بور صعيد"
+			and panel._map_name.get_theme_font("font") == panel._maps[Lobby.PORT].get_theme_font("font"),
+			"Port type restored at night")
 	_check(session.arena.night and panel._photo.texture == panel.NIGHT_MAP
 			and sky.environment.volumetric_fog_density > bright.volumetric_fog_density * 2., "Preserve night across maps")
 	panel._lighting[0].pressed.emit()
