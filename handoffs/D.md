@@ -1,9 +1,9 @@
-# D15 · Fakeeh and Port Said
-- Branch `codex/d15-jeddah-campus` from `62aec61` (#33). Windows v1.7.0, build 12, wire 13.
-- Added [Fakeeh](../source/maps/FAKEEH.md) (فقيه), an indoor Jeddah map with a library, simulation lab, bilingual signs, four ramps and a heartbeat inlay.
-- Host selects the arena and time. Both maps share the objective, soft shadows, volumetric fog, ambient occlusion, ACES, reflections, caustics and bloom. Removed ramp arrows.
-- Bedside aisles fit Omer. Wall monitors leave the headboards clear. Both arenas, party, Hotspot, rematch and production UI checks passed on Godot 4.8.
-- Two local peers on each Windows pack map agreed on 1 kill, 1 death and 36 damage. Builds 11 and 12 refused mixed matches in both directions.
-- Forward+ rendered both times on both maps at 1080p. Both game versions verified the signed build 12 descriptor and EXE hash.
-- All nine update cases passed twice after one invalid-launch timeout. No known blocker. WAN and ten human players remain untested.
-- Next, update both peers, choose Fakeeh Night and contest the atrium from the library gallery.
+# D16 · Fakeeh interiors
+- Branch `codex/d16-fakeeh-polish` from `63a6312` (#34). Windows v1.7.1, build 13, wire 13.
+- Separated trim from the walls at all eight entrances. Both lift banks have a solid 2.8 m shaft with doors only toward the atrium.
+- Aligned eight displays with keyboards and chairs. Added twelve stools. Kept the clinical monitors on the walls and both bedside aisles open.
+- Sized bilingual signs to the available space. Fakeeh uses Tajawal on the card, objective and signs. Port Said keeps Aref Ruqaa.
+- Godot 4.8 passed movement, camera, capture, map switching and two local peers on both packed maps. Builds 12 and 13 refused each other in both directions.
+- Rendered 30 Forward+ views at 1080p. Close-up checks found contrast spikes on 120 of 480 door samples in build 12 and zero in build 13.
+- Windows launched to the menu. Both builds verified the signature and EXE hash `8f32e17109c4` (prefix).
+- No known blocker. WAN and ten human players remain untested. Next, update all players and check the west library entrance in Fakeeh Night.

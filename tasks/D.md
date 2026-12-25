@@ -24,4 +24,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **D15** · Add Fakeeh (فقيه), an indoor Jeddah arena with day and night, bilingual signs and its own surfaces. Give the host a synchronized map choice, remove ramp arrows and update lighting on both maps. Check movement, spawns, capture, two peers, Forward+ and the signed Windows candidate.
 
+- [x] **D16** · Fix Fakeeh door flicker, desk seating and monitor direction, bilingual sign clearance, map-specific lettering and lift depth. Check both lighting modes, map switching, spawn routes, two peers and the signed Windows candidate.
+
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

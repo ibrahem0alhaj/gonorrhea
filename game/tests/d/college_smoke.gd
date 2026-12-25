@@ -3,6 +3,7 @@ extends "res://tests/d/arena_smoke.gd"
 ## entire route with Omer, whose capsule is wider than the other nine kits.
 
 const COLLEGE := preload("res://maps/college/college.tscn")
+const Mason := preload("res://maps/masonry.gd")
 
 
 func _run() -> void:
@@ -14,6 +15,7 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	space = arena.get_world_3d().direct_space_state
+	_interior(arena.get_node("Scenery"))
 	_starts(arena)
 	_routes()
 	for x: int in [-1,1]:
@@ -35,8 +37,72 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_check(not zone.overlaps_body(pawn), "Outside the inlay")
-	print("Fakeeh: 22 starts, 20 exits, both flanks, 4 ramps, drops, camera, capture. Failures ", failures)
+	print("Fakeeh: 8 doors, 8 workstations, lifts, signs, 22 starts, 20 exits, flanks, 4 ramps, drops, camera, capture. Failures ", failures)
 	quit(int(failures > 0))
+
+
+func _interior(scenery: Node3D) -> void:
+	var indicators := 0
+	var clinical := 0
+	for label: Label3D in scenery.find_children("*","Label3D",false,false):
+		if label.text == "G":
+			indicators += 1
+			_check(label.position.x * label.basis.z.x < 0., "Lift doors face the atrium")
+		if label.text in ["مركز المهارات السريرية","CLINICAL SKILLS CENTER"]:
+			clinical += 1
+			var width := label.get_aabb().size.x
+			_check(width > 0. and absf(label.position.x) + width*.5 < 3., "Clinical sign margins")
+		if label.language == "ar":
+			_check(label.font == preload("res://maps/lettering/tajawal/Tajawal-Bold.ttf"),label.text)
+	_check(indicators == 4 and clinical == 2, "One front for each lift and both lines on the lab wall")
+	var library: Array = scenery.get_node("Library").mesh.surface_get_arrays(0)
+	var reception: Array = scenery.get_node("StudentServices").mesh.surface_get_arrays(0)
+	for s: int in [-1,1]:
+		var gallery := scenery.get_node("NorthGallery" if s < 0 else "SouthGallery") as MeshInstance3D
+		var faces := gallery.mesh.get_faces()
+		for x: int in [-1,1]:
+			var a := Vector3(x*24,1.4,s*3.94)
+			var b := Vector3(x*32,1.4,s*3.94)
+			var front := _ray(a,b)
+			var rear := _ray(b,a)
+			_check(front and rear and rear.position.distance_to(front.position) >= 2.5, "Solid lift shaft")
+			for edge: float in [5.5,10.,25.,30.5]:
+				_single_surface(faces,Vector3(x*edge,1.37,12*s+.06),Vector3.RIGHT)
+			for center: float in [7.75,27.75]:
+				_single_surface(faces,Vector3(x*center,3.5,12*s+.06),Vector3.UP)
+		_station(library,Vector3(s*29.18,.88,-18.19),Vector3.FORWARD)
+		_station(library,Vector3(s*17.99,.88,-19.53),Vector3.FORWARD)
+		_station(library,Vector3(s*1.65,.88,-14.16),Vector3.FORWARD)
+		_station(reception,Vector3(s*2.34,1.13,-8.17),Vector3.BACK)
+
+
+# Probe the baked triangles, since a collision ray cannot see a repeated wall
+# face behind the trim. Sample away from the diagonal of each quad.
+func _single_surface(faces: PackedVector3Array, at: Vector3, axis: Vector3) -> void:
+	var hits := 0
+	for i in range(0,faces.size(),3):
+		if Geometry3D.segment_intersects_triangle(at - axis*.04, at + axis*.04,
+				faces[i],faces[i+1],faces[i+2]) != null:
+			hits += 1
+	_check(hits == 1, "Expected a single frame face at %s, got %d" % [at,hits])
+
+
+func _station(data: Array, desk: Vector3, toward: Vector3) -> void:
+	var seat := desk + toward
+	var hit := _ray(seat + Vector3.UP,seat - Vector3.UP)
+	_check(hit and absf(desk.y - hit.position.y - .36) < .02,"Chair facing desk at %s" % desk)
+	var panel := desk + Vector3.UP*.43 - toward*.16
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var surfaces: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var lit := false
+	for i in range(0,points.size(),3):
+		if surfaces[i].x != Mason.Finish.LAMP or points[i].distance_squared_to(panel) > .23:
+			continue
+		lit = true
+		if (points[i]-panel).dot(toward) <= 0.:
+			_check(false,"Screen faces its chair at %s" % desk)
+			return
+	_check(lit,"Active display at %s" % desk)
 
 
 func _place(at: Vector3) -> void:

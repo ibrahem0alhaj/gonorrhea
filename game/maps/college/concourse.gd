@@ -5,6 +5,11 @@ extends "res://maps/college/kit.gd"
 const DECK_END := 11.5
 const RAMP_END := 23.5
 const FRONT := 7.4
+const JAMB := .18
+const LINTEL := .15
+const DOOR_HEIGHT := 3.5
+const LIFT_FRONT := 26.
+const LIFT_DEPTH := 2.8
 
 
 func build() -> void:
@@ -63,31 +68,44 @@ func _trace(path: PackedVector2Array, radius: float, y: float, color: Color) -> 
 			tri(points[indices[i]], points[indices[i+2]], points[indices[i+1]], color, Finish.PAVING)
 
 
+func _entrance_sign(face: Vector3, s: int, scale: float) -> void:
+	var yaw := PI if s > 0 else 0.
+	var across := Vector3.RIGHT.rotated(Vector3.UP,yaw)*scale
+	box(face,Vector3(5.44*scale,.95*scale,.14),TEAL if s > 0 else WALNUT)
+	var plate := face - Vector3.BACK*.09*s
+	sign_at(plate + across*1.24,"المحاكاة" if s>0 else "المكتبة",.49*scale,WHITE,yaw,true,2.07*scale)
+	sign_at(plate - across*1.14,"SIMULATION" if s>0 else "LIBRARY",.38*scale,WHITE,yaw,false,2.18*scale)
+	box(plate + across*.11,Vector3(.028,.59*scale,.035),BRASS)
+
+
 func _arcade(s: int) -> void:
 	var z := 12. * s
-	# Two doors per half, one off the spawn hall and one under the balcony.
+	# Keep the full collision piers. Cut the visible stone back by the trim
+	# width so only one surface can be seen inside each opening.
+	solid(Vector3(0,2.5,z), Vector3(11,5,.4))
+	box(Vector3(0,2.5,z), Vector3(11 - 2*JAMB,5,.4), WHITE)
 	for x: int in SIDES:
-		block(Vector3(x * 17.5,2.5,z), Vector3(15,5,.4), STONE, Finish.STONE)
-		block(Vector3(x * 33.25,2.5,z), Vector3(5.5,5,.4), STONE, Finish.STONE)
+		solid(Vector3(x * 17.5,2.5,z), Vector3(15,5,.4))
+		box(Vector3(x * 17.5,2.5,z), Vector3(15 - 2*JAMB,5,.4), STONE, Finish.STONE)
+		solid(Vector3(x * 33.25,2.5,z), Vector3(5.5,5,.4))
+		box(Vector3(x * (33.25 + JAMB*.5),2.5,z), Vector3(5.5 - JAMB,5,.4), STONE, Finish.STONE)
 		for p: Vector2 in [Vector2(7.75,4.5), Vector2(27.75,5.5)]:
 			var at := Vector3(x * p.x,0,z)
-			block(at + Vector3.UP * 4.25, Vector3(p.y,1.5,.4), WHITE)
+			var above := 5. - DOOR_HEIGHT
+			var span := p.y + 2*JAMB
+			solid(at + Vector3.UP * (5. - above*.5), Vector3(p.y,above,.4))
+			box(at + Vector3.UP * (5. - (above-LINTEL)*.5), Vector3(span,above-LINTEL,.4), WHITE)
+			box(at + Vector3.UP * (DOOR_HEIGHT + LINTEL*.5), Vector3(span,LINTEL,.57), INK)
 			for side: int in SIDES:
-				var jamb := at + Vector3(side * (p.y * .5 + .09),1.75,0)
-				box(jamb, Vector3(.18,3.5,.57), INK)
-				box(jamb - Vector3.BACK * .29 * s, Vector3(.055,3.5,.024), ICE if s > 0 else LED, Finish.LAMP)
-			box(at + Vector3.UP * 3.57, Vector3(p.y + .36,.15,.57), INK)
+				var jamb := at + Vector3(side * (p.y + JAMB)*.5,DOOR_HEIGHT*.5,0)
+				box(jamb, Vector3(JAMB,DOOR_HEIGHT,.57), INK)
+				box(jamb - Vector3.BACK * .297 * s, Vector3(.055,DOOR_HEIGHT,.024), ICE if s > 0 else LED, Finish.LAMP)
+			# Put the inner signs on the gallery fascia, clear of the glass
+			# rail, directly above the two routes under the deck.
 			if p.x > 20.:
-				var face := at + Vector3(0,4.16,-.28*s)
-				box(face, Vector3(5.44,.95,.14), TEAL if s > 0 else WALNUT)
-				var yaw := PI if s > 0 else 0.
-				var plate := face - Vector3.BACK * .09*s
-				sign_at(plate + Vector3.RIGHT.rotated(Vector3.UP,yaw)*1.24,
-						"المحاكاة" if s>0 else "المكتبة",.49,WHITE,yaw,true,2.07)
-				sign_at(plate - Vector3.RIGHT.rotated(Vector3.UP,yaw)*1.14,
-						"SIMULATION" if s>0 else "LIBRARY",.38,WHITE,yaw)
-				box(plate + Vector3.RIGHT.rotated(Vector3.UP,yaw)*.11,Vector3(.028,.59,.035),BRASS)
-	block(Vector3(0,2.5,z), Vector3(11,5,.4), WHITE)
+				_entrance_sign(at + Vector3(0,4.16,-.27*s),s,1.)
+			else:
+				_entrance_sign(Vector3(at.x,4.17,(FRONT-.17)*s),s,.60)
 	block(Vector3(0,8.5,z), Vector3(52,7,.4), STONE)
 	block(Vector3(0,GALLERY-.27,s*9.6), Vector3(DECK_END*2,.54,4.4), STONE, Finish.PAVING)
 	var rail := FRONT * s
@@ -111,7 +129,7 @@ func _arcade(s: int) -> void:
 		pool(Vector3(7.65*x,3.34,s*9.55), ICE if s > 0 else LED, 6.2, 2.7)
 		var seat := Vector3(7.35*x,0,s*5.83)
 		couch(seat, 3.42, [MINT,SAFFRON,CORAL,BLUE][(x+1)+(1 if s>0 else 0)], -s)
-		planter(Vector3(5.01*x,0,s*5.54), .62, 2.52)
+		planter(Vector3(5.01*x,0,s*5.54), .62, 1.95)
 
 
 func _rail(at: Vector3, length: float, playable: bool) -> void:
@@ -160,18 +178,18 @@ func _balcony(s: int) -> void:
 		# Book nooks give cover from the far balcony without sealing the walkway.
 		var bay := Vector3(6.4*x,GALLERY,10.79*s)
 		block(bay + Vector3.UP*1.19,Vector3(2.36,2.38,1.68), OAK, Finish.TIMBER)
-		var front := bay + Vector3(0,1.29,-.855*s)
-		box(front, Vector3(2.09,1.76,.052), INK)
-		sign_at(front + Vector3(0,.24,-.035*s), "المكتبة" if s < 0 else "المحاكاة",.48,LED,yaw,true,1.85)
-		sign_at(front + Vector3(0,-.35,-.035*s), "LIBRARY" if s < 0 else "SIMULATION",.276,WHITE,yaw)
+		var front := bay + Vector3(0,1.19,-.855*s)
+		box(front,Vector3(2.08,2.1,.052),INK)
+		for i in range(-5,6):
+			box(front + Vector3(i*.19,0,-.049*s),Vector3(.114,2.06,.06),OAK,Finish.TIMBER)
 		planter(Vector3(4.39*x,GALLERY,10.91*s),.58,1.87)
 		pool(Vector3(6.7*x,7.69,9.57*s), LED if s < 0 else ICE, 8.,3.)
 		for i in 4:
 			var under := Vector3((i*5.9 + 2.95)*x,8.24,9.72*s)
 			box(under, Vector3(3.9,.08,.13), WHITE, Finish.LAMP)
 	box(Vector3(0,6.36,s*11.39), Vector3(7.12,3.77,.46), TEAL if s > 0 else WALNUT, Finish.TIMBER)
-	sign_at(Vector3(0,6.78,s*11.13), "مركز المحاكاة" if s > 0 else "المكتبة الطبية", .91, WHITE, yaw,true,6.27)
-	sign_at(Vector3(0,5.92,s*11.13), "SIMULATION CENTER" if s > 0 else "MEDICAL LIBRARY", .54, LED, yaw)
+	sign_at(Vector3(0,7.13,s*11.13), "مركز المحاكاة" if s > 0 else "المكتبة الطبية", .91, WHITE, yaw,true,6.27)
+	sign_at(Vector3(0,6.27,s*11.13), "SIMULATION CENTER" if s > 0 else "MEDICAL LIBRARY", .54, LED, yaw,false,6.27)
 
 
 func _ramp(x: int, z: int) -> void:
@@ -204,45 +222,66 @@ func _ramp(x: int, z: int) -> void:
 	pool(Vector3(17.5*x,6.3,9.57*z), LED, 8.7, 3.65)
 
 
+func _lifts(s: int, color: Color) -> void:
+	# Both cars open into the atrium. The same full-depth shaft provides
+	# cover in the spawn hall, where only the wing directory is visible.
+	var center := Vector3((LIFT_FRONT + LIFT_DEPTH*.5)*s,2.5,0)
+	block(center,Vector3(LIFT_DEPTH,5,13.2), STONE, Finish.STONE)
+	var front := LIFT_FRONT*s
+	var back := (LIFT_FRONT + LIFT_DEPTH)*s
+	var yaw := -s * PI*.5
+	for z: int in SIDES:
+		var door := Vector3(front,1.46,3.94*z)
+		box(door + Vector3(-.03*s,0,0),Vector3(.06,2.92,2.86),INK)
+		for d: int in SIDES:
+			box(door + Vector3(-.082*s,-.064,.644*d),Vector3(.044,2.792,1.26),Color("b8c7ce"),Finish.TILE)
+			box(door + Vector3(-.096*s,-.054,1.359*d),Vector3(.072,2.812,.105),BRASS,Finish.TILE)
+		box(door + Vector3(-.096*s,1.402,0),Vector3(.072,.10,2.82),BRASS,Finish.TILE)
+		box(door + Vector3(-.116*s,1.325,0),Vector3(.052,.039,2.54),LED,Finish.LAMP)
+		box(door + Vector3(-.05*s,1.756,0),Vector3(.10,.38,.78),INK)
+		sign_at(door + Vector3(-.12*s,1.756,0),"G",.29,ICE,yaw,false,.59)
+		var button := door + Vector3(-.03*s,-.23,-1.802*z)
+		box(button,Vector3(.06,.45,.213),SLATE,Finish.TILE)
+		box(button + Vector3(-.04*s,0,0),Vector3(.022,.114,.114),ICE,Finish.LAMP)
+		box(Vector3(front-.058*s,2.5,6.42*z),Vector3(.116,5,.29),color)
+		box(Vector3(front-.13*s,2.5,6.42*z),Vector3(.028,4.92,.054),ICE,Finish.LAMP)
+		# Carry the plinth and timber band all the way around the return.
+		var edge := Vector3(center.x,0,6.6*z)
+		box(edge + Vector3(0,.115,.023*z),Vector3(LIFT_DEPTH,.23,.046),INK)
+		box(edge + Vector3(0,1.17,.022*z),Vector3(LIFT_DEPTH,.23,.044),OAK,Finish.TIMBER)
+		for i in 5:
+			box(Vector3(back+.045*s,2.5,(5.1+.31*i)*z),Vector3(.09,5,.19),OAK,Finish.TIMBER)
+	var letter := "A" if s < 0 else "B"
+	var arabic := "الجناح الغربي" if s < 0 else "الجناح الشرقي"
+	var english := "WEST WING" if s < 0 else "EAST WING"
+	box(Vector3(front-.058*s,2.5,0),Vector3(.116,5,3.03),color)
+	sign_at(Vector3(front-.14*s,3.08,0),letter,1.82,WHITE,yaw,false,2.5)
+	sign_at(Vector3(front-.14*s,1.86,0),arabic,.4,WHITE,yaw,true,2.57)
+	sign_at(Vector3(front-.14*s,1.41,0),english,.31,LED,yaw,false,2.57)
+	box(Vector3(back+.025*s,.115,0),Vector3(.05,.23,9.96),INK)
+	box(Vector3(back+.05*s,2.53,0),Vector3(.10,2.14,7.2),color)
+	box(Vector3(back+.065*s,1.437,0),Vector3(.13,.046,7.2),BRASS,Finish.TILE)
+	sign_at(Vector3(back+.122*s,2.93,0),arabic,.68,WHITE,-yaw,true,6.36)
+	sign_at(Vector3(back+.122*s,2.12,0),english,.48,LED,-yaw,false,6.36)
+
+
 func _arrivals(s: int) -> void:
 	var color := BLUE if s < 0 else CORAL
 	var yaw := PI * .5 * s
 	var outside := 36.2 * s
 	block(Vector3(outside,2.6,0),Vector3(.4,5.2,24), WHITE, Finish.STONE)
 	block(Vector3(31*s,5.22,0), Vector3(10,.44,24), WHITE)
-	block(Vector3(26.48*s,2.5,0), Vector3(.96,5,13.2), STONE, Finish.STONE)
-	# A pair of lifts shields the team from crossfire. Big floor numbers
-	# and colored jambs make the ends legible even from the opposite ramp.
-	for x: int in SIDES:
-		var face := 26.48*s + .49*x
-		for z: int in SIDES:
-			var door := Vector3(face,1.56,3.95*z)
-			box(door,Vector3(.08,3.12,3.47),INK)
-			for d: int in SIDES:
-				box(door + Vector3(.066*x,-.08,.756*d),Vector3(.07,2.96,1.48),Color("93a3ac"),Finish.TILE)
-				box(door + Vector3(.115*x,-.08,1.56*d),Vector3(.08,3.08,.09), BRASS, Finish.TILE)
-			box(door+Vector3(.07*x,1.76,0),Vector3(.095,.32,.69),INK)
-			sign_at(door + Vector3(.13*x,1.76,0), "G", .245, ICE, x*PI*.5)
-			var button := door+Vector3(.051*x,-.27,-1.94*z)
-			box(button,Vector3(.058,.43,.15),SLATE)
-			box(button+Vector3(.032*x,0,0),Vector3(.016,.094,.094),LED,Finish.LAMP)
-		box(Vector3(face,2.5,0),Vector3(.19,5,3.03),color)
-		sign_at(Vector3(face+.11*x,3.08,0),"A" if s<0 else "B",1.82,WHITE,x*PI*.5)
-		sign_at(Vector3(face+.11*x,1.86,0),"الجناح الغربي" if s<0 else "الجناح الشرقي",.4,WHITE,x*PI*.5,true,2.57)
-		sign_at(Vector3(face+.11*x,1.41,0),"WEST WING" if s<0 else "EAST WING",.31,LED,x*PI*.5)
-		for z: int in SIDES:
-			box(Vector3(face,2.5,6.47*z),Vector3(.19,5,.24),color)
-			box(Vector3(face+.11*x,2.5,6.47*z),Vector3(.04,4.93,.06),ICE,Finish.LAMP)
+	_lifts(s,color)
 	for z: int in SIDES:
 		for dx in 3:
-			var under := Vector3((28+dx*3.25)*s,4.96,6*z)
+			var under := Vector3((29.51+dx*2.71)*s,4.96,6*z)
 			box(under,Vector3(.13,.085,10.3),LED,Finish.LAMP)
 		pool(Vector3(30.7*s,4.23,5.6*z),WHITE,9.2,4.6)
 		planter(Vector3(34.94*s,0,z*9.7),.8,2.81)
 		box(Vector3(35.97*s,2.27,5.6*z),Vector3(.11,4.54,9.57), OAK,Finish.TIMBER)
 		var icon := Vector3(35.87*s,2.72,5.6*z)
-		sign_at(icon, "المحاكاة" if z > 0 else "المكتبة", .86, WHITE, -yaw,true)
-		sign_at(icon - Vector3.UP*1.05, "SIMULATION" if z > 0 else "LIBRARY",.47, INK, -yaw)
+		sign_at(icon, "المحاكاة" if z > 0 else "المكتبة", .86, WHITE, -yaw,true,8.52)
+		sign_at(icon - Vector3.UP*1.05, "SIMULATION" if z > 0 else "LIBRARY",.47, INK, -yaw,false,8.52)
 		# Side kiosks break the angle from an entrance to the opposite spawn.
 		var pod := Vector3(20.61*s,0,z*4.68)
 		block(pod + Vector3.UP*1.21,Vector3(2.06,2.42,2.94),color)
@@ -250,9 +289,9 @@ func _arrivals(s: int) -> void:
 		for side: int in SIDES:
 			var panel := pod + Vector3(1.04*side,1.38,0)
 			box(panel,Vector3(.073,1.77,2.36),INK)
-			sign_at(panel + Vector3(.052*side,.43,0), "02" if z>0 else "01", .65,LED,side*PI*.5)
+			sign_at(panel + Vector3(.052*side,.43,0), "02" if z>0 else "01", .65,LED,side*PI*.5,false,2.06)
 			sign_at(panel + Vector3(.052*side,-.16,0),"المحاكاة" if z>0 else "المكتبة",.37,WHITE,side*PI*.5,true,2.06)
-			sign_at(panel + Vector3(.052*side,-.53,0),"SIMULATION" if z>0 else "LIBRARY",.24,WHITE,side*PI*.5)
+			sign_at(panel + Vector3(.052*side,-.53,0),"SIMULATION" if z>0 else "LIBRARY",.24,WHITE,side*PI*.5,false,2.06)
 		pool(Vector3(20.76*s,5.56,4.71*z),Color("ffd39c") if s>0 else ICE,9.,3.8)
 	# The glazed upper wall brings sky into the low entrance and shows the skyline.
 	solid(Vector3(26.22*s,8.5,0),Vector3(.32,7,24))
@@ -277,8 +316,8 @@ func _arrivals(s: int) -> void:
 		var face := core+Vector3(x*1.86,2.93,0)
 		box(face,Vector3(.14,4.87,3.66),color)
 		box(face+Vector3(.081*x,0,0),Vector3(.05,4.64,3.36),INK)
-		sign_at(face+Vector3(.117*x,.55,0), "جدة",1.34,WHITE,x*PI*.5,true)
-		sign_at(face+Vector3(.117*x,-.64,0), "J E D D A H",.42,LED,x*PI*.5)
+		sign_at(face+Vector3(.117*x,.55,0), "جدة",1.34,WHITE,x*PI*.5,true,2.96)
+		sign_at(face+Vector3(.117*x,-.64,0), "J E D D A H",.42,LED,x*PI*.5,false,2.96)
 		for z: int in SIDES:
 			box(face+Vector3(.097*x,0,z*1.73),Vector3(.045,4.67,.05),LED,Finish.LAMP)
 	box(core+Vector3.UP*5.6,Vector3(3.84,.18,4.08),BRASS,Finish.TILE)
@@ -289,6 +328,7 @@ func _arrivals(s: int) -> void:
 		solid(low+Vector3.UP*.55,Vector3(2.72,1.1,1.33))
 		cornice(low+Vector3.UP*1.02,Vector3(2.72,.085,1.33),.19,OAK,Finish.TIMBER)
 		box(low+Vector3(-s*1.326,.54,0),Vector3(.022,.65,.88),color)
+		stool(low + Vector3.RIGHT*1.773*s,color)
 
 
 func _reception() -> void:
@@ -301,11 +341,11 @@ func _reception() -> void:
 			var depth := .105 + .041 * ((i*3 + j*j + i*j) % 4)
 			var at := Vector3((i-12)*.43,.213 + j*.43,-11.81+depth*.5)
 			box(at,Vector3(.425,.424,depth),hue)
-	box(Vector3(0,2.32,-11.53), Vector3(7.95,1.74,.15),WHITE)
+	box(Vector3(0,2.49,-11.53), Vector3(7.95,1.74,.15),WHITE)
 	for i in [-7,-5,-4,0,1,4,7]:
-		box(Vector3(i*.43,3.395 if i%2 else 1.24,-11.53),Vector3(.425,.43,.15),WHITE)
-	sign_at(Vector3(0,2.62,-11.435),"كلية فقيه للعلوم الطبية",.69,INK,0.,true,7.22)
-	sign_at(Vector3(0,2.01,-11.435),"Fakeeh College for Medical Sciences",.407,INK)
+		box(Vector3(i*.43,3.575 if i%2 else 1.405,-11.53),Vector3(.425,.43,.15),WHITE)
+	sign_at(Vector3(0,2.79,-11.435),"كلية فقيه للعلوم الطبية",.69,INK,0.,true,7.22)
+	sign_at(Vector3(0,2.18,-11.435),"Fakeeh College for Medical Sciences",.407,INK,0.,false,7.22)
 	# A floating stone lip wraps the fluted reception counter.
 	var base := Vector3(0,0,-8.17)
 	solid(base + Vector3.UP*.565,Vector3(6.42,1.13,1.47))
@@ -317,9 +357,9 @@ func _reception() -> void:
 	cornice(base+Vector3.UP*.99,Vector3(6.49,.14,1.54),.39,WHITE,Finish.STONE)
 	box(base+Vector3(0,.56,.782),Vector3(3.67,.53,.066),INK)
 	sign_at(base+Vector3(.89,.555,.827),"الاستعلامات",.27,WHITE,0.,true,1.5)
-	sign_at(base+Vector3(-.87,.559,.827),"INFORMATION",.22,WHITE)
+	sign_at(base+Vector3(-.87,.559,.827),"INFORMATION",.22,WHITE,0.,false,1.5)
 	for s: int in SIDES:
-		screen(base+Vector3(1.88*s,1.13,-.15), ICE,-1)
+		workstation(base+Vector3(2.34*s,1.13,0),true)
 		planter(Vector3(4.34*s,0,-10.53),.55,2.12)
 		pool(Vector3(2.55*s,3.58,-9.99), Color("ffe0b2"),5.4,3.8)
 		box(Vector3(2.55*s,3.83,-10.1),Vector3(4.87,.067,.18),LED,Finish.LAMP)
@@ -333,12 +373,14 @@ func _cafe() -> void:
 	for i in range(-14,15):
 		box(Vector3(i*.36,1.91,11.71), Vector3(.32,3.81,.19), WALNUT,Finish.TIMBER)
 	box(Vector3(0,2.37,11.53),Vector3(4.74,2.64,.19),INK)
-	sign_at(Vector3(0,2.75,11.41),"مقهى الكلية",.74,LED,PI,true,3.83)
-	sign_at(Vector3(0,1.99,11.41),"CAMPUS CAFÉ",.43,WHITE,PI)
+	sign_at(Vector3(0,2.59,11.41),"مقهى الكلية",.74,LED,PI,true,3.83)
+	sign_at(Vector3(0,1.83,11.41),"CAMPUS CAFÉ",.43,WHITE,PI,false,3.83)
 	for s: int in SIDES:
+		stool(base + Vector3(.64*s,0,-1.14),SAFFRON)
+		stool(base + Vector3(1.93*s,0,-1.14),CORAL)
 		planter(Vector3(4.47*s,0,10.41),.63,1.92)
 		for i in 3:
-			var p := Vector3((i*.75+2.02)*s,3.03+i*.16,8.48)
+			var p := Vector3((i*.61+2.3)*s,3.03+i*.16,8.48)
 			rod(p,Vector3(p.x,3.85,p.z),.024,INK)
 			drum(p-Vector3.UP*.21,.255,.114,.29, BRASS,12,Finish.TILE)
 			drum(p-Vector3.UP*.252,.22,.22,.045, LED,12,Finish.LAMP)

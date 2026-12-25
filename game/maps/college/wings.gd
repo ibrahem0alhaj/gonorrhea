@@ -2,8 +2,6 @@ extends "res://maps/college/kit.gd"
 ## Both wings have a zigzag route around full-height partitions and low
 ## props. The library's outer aisle and the simulation bays play differently.
 
-const ContactShadow := preload("res://maps/contact_shadow.gd")
-
 
 func build() -> void:
 	for s: int in SIDES:
@@ -39,7 +37,7 @@ func _shell(s: int) -> void:
 		block(Vector3(36.2*x,2.5,s*17.6), Vector3(.4,5,10.8), tint)
 		var panel := Vector3(35.92*x,2.62,s*17.6)
 		sign_at(panel + Vector3.UP*.44,"مختبر المهارات" if s>0 else "قاعة الدراسة",.92,WHITE,-PI*.5*x,true,8.15)
-		sign_at(panel - Vector3.UP*.77,"SKILLS LAB" if s>0 else "STUDY HALL",.61, LED,-PI*.5*x)
+		sign_at(panel - Vector3.UP*.77,"SKILLS LAB" if s>0 else "STUDY HALL",.61, LED,-PI*.5*x,false,8.15)
 		for i in range(-4,5):
 			box(Vector3(35.94*x,4.47,s*17.6+i),Vector3(.16,.12,.83), WHITE if i%3 else BRASS)
 		planter(Vector3(34.81*x,0,21.5*s),.74,2.46)
@@ -67,7 +65,7 @@ func _bays(x: int, s: int) -> void:
 		var dir := Vector3.BACK.rotated(Vector3.UP,yaw)
 		var tag := plate + dir*(depth*.5+.115)
 		box(tag,Vector3(1.62,.71,.14), INK)
-		sign_at(tag+dir*.081, "SIM" if s>0 else "LIB",.39,WHITE,yaw)
+		sign_at(tag+dir*.081, "SIM" if s>0 else "LIB",.39,WHITE,yaw,false,1.33)
 	# Privacy screen at the outer window breaks up the long window lane.
 	if s > 0:
 		_curtain(Vector3(18.53*x,0,20.83))
@@ -96,8 +94,8 @@ func _library() -> void:
 		for i in 7:
 			box(Vector3(s*(14.43+i*.57),4.78,-17.43),Vector3(.17,.42,10.61), OAK,Finish.TIMBER)
 		box(Vector3(s*18.43,2.29,-12.27),Vector3(7.12,3.93,.17), WALNUT,Finish.TIMBER)
-		sign_at(Vector3(s*18.43,2.91,-12.38),"قاعة المطالعة",.92,WHITE,PI,true)
-		sign_at(Vector3(s*18.43,1.76,-12.38),"READING ROOM",.53,LED,PI)
+		sign_at(Vector3(s*18.43,2.91,-12.38),"قاعة المطالعة",.92,WHITE,PI,true,6.19)
+		sign_at(Vector3(s*18.43,1.76,-12.38),"READING ROOM",.53,LED,PI,false,6.19)
 
 
 func _stack(at: Vector3, length: float) -> void:
@@ -116,17 +114,26 @@ func _stack(at: Vector3, length: float) -> void:
 	for s: int in SIDES:
 		box(at+Vector3(0,1.32,s*length*.5), Vector3(.93,2.64,.08), OAK,Finish.TIMBER)
 		box(at+Vector3(0,2.07,s*(length*.5+.053)), Vector3(.7,.58,.044), INK)
-		sign_at(at+Vector3(0,2.07,s*(length*.5+.081)), "%02d" % int(absf(at.x)+1),.38,WHITE,PI if s<0 else 0.)
+		sign_at(at+Vector3(0,2.07,s*(length*.5+.081)), "%02d" % int(absf(at.x)+1),.38,WHITE,PI if s<0 else 0.,false,.54)
 
 
 func _study(base: Vector3) -> void:
-	block(base + Vector3.UP*.42, Vector3(2.75,.84,1.29),OAK,Finish.TIMBER)
-	box(base + Vector3.UP*.835, Vector3(2.89,.087,1.42), WHITE)
-	screen(base+Vector3(0,.88,.14),MINT)
+	# Two drawer units leave knee room on the reader's side.
+	block(base + Vector3.UP*.83,Vector3(2.89,.10,1.42),WHITE)
+	block(base + Vector3(0,.445,.537),Vector3(1.71,.67,.104),OAK,Finish.TIMBER)
+	workstation(base + Vector3.UP*.88)
 	for s: int in SIDES:
-		drum(base+Vector3(s*.96,.881,.19),.133,.135,.24, CORAL,10)
-		rod(base+Vector3(s*.96,1.04,.19),base+Vector3(s*1.02,1.29,.23),.031,INK)
-		box(base + Vector3(.95*s,.9,-.25), Vector3(.54,.061,.3),TEAL)
+		var unit := base + Vector3(1.115*s,.39,0)
+		block(unit,Vector3(.52,.78,1.29),OAK,Finish.TIMBER)
+		for row in 3:
+			var drawer := unit + Vector3(0,.235*(row-1),-.653)
+			box(drawer,Vector3(.474,.211,.024),WALNUT,Finish.TIMBER)
+			box(drawer + Vector3(0,.051,-.024),Vector3(.173,.023,.03),BRASS,Finish.TILE)
+		drum(base+Vector3(s*.96,.88,.233),.111,.118,.22,CORAL,10)
+		rod(base+Vector3(s*.96,1.04,.233),base+Vector3(s*1.02,1.27,.26),.028,INK)
+		var book := base + Vector3(1.03*s,.913,-.237)
+		box(book,Vector3(.465,.066,.346),TEAL)
+		box(book - Vector3.BACK*.009,Vector3(.451,.039,.337),WHITE)
 	var p := base + Vector3.UP*3.11
 	rod(p,base+Vector3.UP*5,.042, INK)
 	drum(p,.49,.21,.265, TEAL,16)
@@ -140,6 +147,7 @@ func _simulation() -> void:
 		var counter := Vector3(s*16.59,0,12.99)
 		block(counter+Vector3.UP*.54,Vector3(9.42,1.08,1.47),TEAL)
 		box(counter+Vector3.UP*1.08,Vector3(9.54,.08,1.56),WHITE)
+		stool(counter + Vector3.BACK*1.195,TEAL)
 		for i in range(-4,5):
 			var door := counter + Vector3(i*1.025,.54,.747)
 			box(door, Vector3(.993,.865,.051),Color("d3efee"))
@@ -159,10 +167,14 @@ func _simulation() -> void:
 		_bed(Vector3(s*10.28,0,20.04),TEAL)
 		_curtain(Vector3(s*26.58,0,16.36))
 		planter(Vector3(s*12.47,0,21.8),.64,1.72)
-	sign_at(Vector3(0,3.06,12.25),"مركز المهارات السريرية",.79, TEAL,0.,true)
-	sign_at(Vector3(0,2.18,12.25),"CLINICAL   SKILLS   CENTER",.44,INK)
+	# The two returns leave 7.68 m of wall. Align both lines to the counter
+	# with room for an oblique approach from either side of the lab.
+	sign_at(Vector3(0,2.96,12.25),"مركز المهارات السريرية",.63,TEAL,0.,true,5.76)
+	sign_at(Vector3(0,2.21,12.25),"CLINICAL SKILLS CENTER",.44,INK,0.,false,5.18)
 	block(Vector3(0,.52,13.23),Vector3(5.51,1.04,1.84), TEAL)
 	box(Vector3(0,1.06,13.23), Vector3(5.62,.14,1.89), WHITE)
+	for s: int in SIDES:
+		stool(Vector3(1.42*s,0,14.568),BLUE)
 
 
 func _curtain(at: Vector3) -> void:
@@ -191,7 +203,7 @@ func _vitals(wall: Vector3, facing: int) -> void:
 	for row in 2:
 		var color := Color("78ffac") if row == 0 else ICE
 		var line := face+Vector3.UP*(.11-row*.22)
-		sign_at(line+across*.262,"78" if row == 0 else "98",.167,color,yaw)
+		sign_at(line+across*.262,"78" if row == 0 else "98",.167,color,yaw,false,.23)
 		var previous := line-across*.37
 		for j in range(1,trace.size()):
 			var y: float = trace[j] if row == 0 else .042*sin(j * PI / 3.)
