@@ -4,7 +4,20 @@ The lobby calls him Omer. Keep the internal ID `omar` for existing roster data.
 
 ## Character
 
-Run `python -B source/cast/build_omar.py` from the repository root to rebuild [the skinned model](../../game/cast/omar.glb). It uses the shared 20-joint rig. The pose modifier seats the arms and legs on the wider body. [The equipment script](../../game/cast/omar_gear.gd) mounts the delivery pack, sauce, animated lid and pail. [The mesh builder](../../game/cast/bucket_model.gd) shares the food and bucket meshes with live throws.
+| Port Said | Fakeeh | Port Said at night |
+| --- | --- | --- |
+| ![Omer in the tiled courtyard](omar_portrait.jpg) | ![Full outfit on the college floor](omar_fakeeh_full.jpg) | ![Delivery pack with the sauce holster](omar_night.jpg) |
+
+Omer keeps his painted grin, curls and broad orange puffer. The cream and burgundy chevron leads into the team bands on his chest and sleeves. Dark piping outlines them against Fakeeh’s white walls. The rooster badge ties the bucket to the insulated pack, with two lights for the sauce and buffet states. [See both characters in Port Said](ibrahim_omer.jpg).
+
+## Edit and rebuild
+
+1. Open [omar.blend](omar.blend) in Blender 5.3. Keep the two linked PNGs in `game/cast/`. The timeline marks character select at frame 1, a throw at 25 and the rest pose at 49. The first two use poses captured from the game after hand placement.
+2. Edit **Omer • skin** and keep the 20 rest joints intact. In **Omer • equipment**, keep the origins of Pack, Lid, Flask, Bucket, Drum, Spicy and Spill. The lid rotates around its hinge. [Omer’s equipment script](../../game/cast/omar_gear.gd) mounts the parts and updates the ammo count. [The mesh cache](../../game/cast/bucket_model.gd) supplies the same models to live throws.
+3. Run `python -B source/cast/build_omar.py` from the repository root. Set `BLENDER` to your executable if Blender is outside the default Windows 5.3 folder and absent from PATH. [The shared exporter](export_cast.py) writes [the skinned model](../../game/cast/omar.glb) and [seven equipment meshes](../../game/cast/omar_parts.glb).
+4. Let Godot reimport both files, then run `godot --headless --path game --script res://tests/c/c2_smoke.gd` to check the skin, sockets, lid movement, sauce swap and ammo counts.
+
+## Play check
 
 In the lobby, pick Omer and choose **View Kit**. Drag the character, flip to the pack and zoom out. In Solo Practice press **T** to place a target. Test the sauce trail with **E**, hold right mouse to inspect the arc, then hold left mouse. Close with **C** and look for the gold **F** prompt at point-blank range. Try **V** with **E** on the next target.
 
