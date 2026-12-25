@@ -1,9 +1,7 @@
 # A · Online play & integration
-- A17 · `codex/a17-game-audio` from `c0b19f3`. Rebuilt the entire game audio bank with OpenAI Sound.
-- Added 170 stereo WAVs, including 13 new Arabic readings and 17 loops. Retired the previous 91 files.
-- Integrated preloads, per-channel volume, movement and hit variation, bounded voices, map transitions and the Controls & Audio layout fix.
-- [Trigger audit](../docs/AUDIO.md) and [mix checks](../source/cast/movement-audio.md) cover the recorded results.
-- Godot 4.8 passed bank and burst, menu and slider, mix, movement, duel, prediction and Hotspot checks. Tested the slider at three window sizes.
-- Both delayed hero fixtures passed with `-- --steady-observer`. Default ENet intermittently throttled the direct observer on the base and this branch.
-- Local 21.4 s Forward+ gameplay recording measured −22.0 LUFS and −5.6 dBTP. No release export or WAN party test.
-- No audio blockers. Ibrahim reviews the two Arabic voices, the mix and the slider in Solo Practice before merge.
+- A18 · Windows v1.8.0 on `codex/a18-windows-release` from `cf7cf33` after the A17 audio merge.
+- Approved publication of build 14. Incremented the updater and documented the separate Ambience control. Wire and gameplay compatibility stay at build 13.
+- Godot 4.8 exported Windows x64 with embedded data. Packed Solo Practice fired and played audio with all 170 stereo WAVs loaded.
+- Nine disposable Windows updater cases passed. Both build 13 and 14 verified the signed descriptor, length and SHA-256.
+- EXE SHA-256 `c62af1d36b3cfb13b7fe065f53cebd5666967dbb1b2a1a2a578556baf58a066a`.
+- No release blockers. Verify the public latest feed and an upgrade from build 13 after publication.
