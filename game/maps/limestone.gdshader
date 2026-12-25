@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
+#include "res://maps/caustics.gdshaderinc"
+
 uniform sampler2D paving_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D paving_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D block_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -106,12 +108,28 @@ void fragment() {
 	}
 	NORMAL = perturb(NORMAL, VERTEX, uv, bump);
 	ALBEDO = pigment;
+	// Cloth, palm fronds and translucent lantern shades diffuse backlight.
+	bool cloth = abs(finish - 6.) < .5;
+	bool leaf = abs(finish - 8.) < .5;
+	bool lamp = abs(finish - 9.) < .5;
+	SSS_STRENGTH = leaf ? .42 : (cloth || lamp ? .21 : 0.);
+	float fresnel = pow(1. - clamp(dot(NORMAL,VIEW),0.,1.),3.6);
+	RIM = (leaf || cloth ? .42 : .12) * fresnel;
+	RIM_TINT = .46;
 	if (finish > 10.5) {
 		EMISSION = pigment * 4.2;
 	} else if (finish > 9.5) {
 		EMISSION = vec3(.74, .315, .088) * night;
 	} else if (finish > 8.5) {
 		EMISSION = pigment * mix(vec3(1.65,1.4,.98), vec3(4.2,2.9,1.5),night);
+	}
+	if (world.z > 38. && world.y < -.71 && world.y > -2.82) {
+		// Bounce the light into the hull and pilings close to the water.
+		// Keep the deck cargo and distant sails clear.
+		float height = 1. - smoothstep(-2.41,-.71,world.y);
+		vec2 plane = vec2(world.x + world.z*.49,world.y + world.z*.36);
+		float caustic = caustic_light(plane*1.32,TIME*.81);
+		EMISSION += vec3(.051,.181,.194)*caustic*height*mix(1.,.4,night);
 	}
 	ROUGHNESS = roughness;
 	SPECULAR = .23;

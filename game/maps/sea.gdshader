@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_back;
 
+#include "res://maps/optics.gdshaderinc"
+#include "res://maps/caustics.gdshaderinc"
+
 uniform sampler2D swell : filter_linear_mipmap, repeat_enable;
 // Position, heading and scale of each dhow. The last one leaves a wake.
 uniform vec4 fleet[6];
@@ -61,7 +64,7 @@ void fragment() {
 		water *= .57 + .43 * smoothstep(.54, 1.62, footprint + chop * .18);
 		float side = dot(lateral, bounce.xz);
 		float t = -deck.y / (abs(side) < .0001 ? .0001 : side);
-		if (t > 0. && t < 58. && bounce.y > .0) {
+		if (!has_planar_view && t > 0. && t < 58. && bounce.y > .0) {
 			float x = deck.x + t * dot(bow, bounce.xz);
 			float y = t * bounce.y + height;
 			float blur = .23 + .037 * t;
@@ -75,6 +78,17 @@ void fragment() {
 			water = mix(water, vec3(.025,.055,.085), hull_mask * falloff);
 			water = mix(water, vec3(.94,.84,.68), sail * falloff * .47);
 		}
+	}
+	// The mirrored fleet follows the same tide and motion as the visible boats.
+	if (has_planar_view) {
+		vec2 flow = tilt * vec2(.067,.113) * (1. - smoothstep(42.,162.,range));
+		vec3 reflected = reflected_scene(SCREEN_UV + flow,.74);
+		vec3 tint = night ? vec3(3.4,2.7,1.8) : vec3(.66,.81,.91);
+		water = mix(water, reflected * tint,.14+.34*sky);
+	}
+	if (shore < 31.) {
+		float focus = caustic_light(p * .65 + tilt * .73,tide_time*.81);
+		water += vec3(.19,.52,.51) * focus * shallows * (1. - sky) * .68;
 	}
 	// Foam collects at stonework, on broken crests and in the wake.
 	vec4 vessel = fleet[5];

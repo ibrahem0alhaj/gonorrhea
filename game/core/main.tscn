@@ -23,9 +23,12 @@ environment = ExtResource("5_light")
 rotation_degrees = Vector3(-43, 34, 0)
 light_color = Color(1, 0.92, 0.8, 1)
 light_energy = 1.04
+light_angular_distance = 0.85
 shadow_enabled = true
 shadow_bias = 0.04
 shadow_normal_bias = 1.2
+shadow_blur = 1.1
+directional_shadow_blend_splits = true
 directional_shadow_max_distance = 110.0
 
 [node name="Overview" type="Camera3D" parent="."]

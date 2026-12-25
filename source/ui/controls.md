@@ -24,7 +24,7 @@
 
 Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. Dash takes 7 seconds to recharge. Ibrahim and Omer have unique movement skills on **C**.
 
-The host starts a room and shares the connection address. Choose Team Deathmatch, Free For All or King of the Hill. Select **Day** or **Night** on the Port Said (بور صعيد) card. **Your name** is optional and lasts for this room only. Choose **Save** after editing it.
+The host starts a room and shares the connection address. Choose Team Deathmatch, Free For All or King of the Hill. Select **Port Said** (بور صعيد) or **Fakeeh** (فقيه) in Jeddah, then **Day** or **Night**. Changing the map or time clears Ready for everyone and keeps your character. **Your name** is optional and lasts for this room only. Choose **Save** after editing it.
 
 Pick an open character and press **Ready up**. Changing a pick clears that player's ready state. Changing the mode, changing the time of day or swapping sides clears everyone's ready state. The host confirms uneven teams if needed and presses **Start game**. A solo host can use **Start practice**. Between rounds, keep your character or choose another available one.
 

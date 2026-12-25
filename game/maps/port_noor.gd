@@ -395,7 +395,6 @@ func _ramp(low: Vector3, high: Vector3, width: float, color: Color) -> void:
 		for i in 9:
 			var at := low.lerp(high, (i + .5) / 9) + offset + Vector3.UP * .043
 			art.beam(at - side * .18, at + side * .18, .126, Art.SAFFRON, .012)
-	art.route(low.lerp(high, .22) + Vector3.UP * .025, (high - low).normalized(), Art.INK)
 
 
 func _dust() -> void:

@@ -4,6 +4,7 @@ extends SceneTree
 
 const PORT := 17539
 const MAIN := preload("res://core/main.tscn")
+const Lobby := preload("res://modes/party_lobby.gd")
 var failures := 0
 var session: PeerSession
 
@@ -14,7 +15,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var host := "--host" in OS.get_cmdline_user_args()
+	var college := "--college" in OS.get_cmdline_user_args()
 	var main := MAIN.instantiate()
+	main.get_node("HUD/Shell").settings.config_path = "user://score-peer-%d.cfg" % OS.get_process_id()
 	root.add_child(main)
 	main.set_physics_process(false)
 	session = main.get_node("Session")
@@ -25,10 +28,25 @@ func _run() -> void:
 		return
 	_check(panel.visible and panel._start.visible == host, "Host alone can start")
 	if host:
+		if college:
+			panel._maps[Lobby.COLLEGE].pressed.emit()
+			panel._lighting[1].pressed.emit()
 		panel._modes[&"hotspot"].pressed.emit()
 	if not await _wait_for(func(): return session.match_view.lobby.mode == &"hotspot"):
 		_fail("Mode did not replicate")
 		return
+	if college:
+		_check(session.match_view.lobby.arena_id == Lobby.COLLEGE and session.arena.night,
+				"Host and guest share Fakeeh Night")
+		_check(session.hotspot == session.arena.get_node("Hotspot") and session.hotspot.visible,
+				"Objective uses the active map")
+		_check(session.local_pawn.position.distance_to(session.arena.get_node(
+				"Spawns/Team%d/Start1" % (0 if host else 1)).position) < .04, "Correct spawn bank")
+		if not host:
+			_check(panel._maps[Lobby.PORT].disabled and panel._lighting[0].disabled, "Guest selectors locked")
+			session.set_lobby_arena(Lobby.PORT)
+			await create_timer(.18).timeout
+			_check(session.match_view.lobby.arena_id == Lobby.COLLEGE, "Guest map request refused")
 	if not host:
 		panel._nickname.text = "Guest"
 		panel._nickname.text_submitted.emit("Guest")
@@ -48,6 +66,9 @@ func _run() -> void:
 	if not await _wait_for(func(): return session.match_view.phase == PeerSession.Phase.LIVE):
 		_fail("Match never started")
 		return
+	if college:
+		_check(session.match_view.lobby.arena_id == Lobby.COLLEGE and session.arena.night,
+				"Map and time persist through countdown")
 	var attacker := session.pawn_for_slot(0)
 	var target := session.pawn_for_slot(1)
 	if host:
@@ -79,6 +100,8 @@ func _run() -> void:
 			" kill, ", board.rows[1].deaths, " death, ", board.rows[0].damage, " damage. Failures ", failures)
 	await create_timer(.65 if host else .35).timeout
 	session.leave()
+	# Drain the last combat sound in the dummy audio mixer before exiting.
+	await create_timer(.45).timeout
 	quit(int(failures > 0))
 
 

@@ -6,6 +6,7 @@ const Art := preload("res://maps/street_life.gd")
 const Finish := Art.Finish
 const STONE := preload("res://maps/port_material.tres")
 const LEVEL := -2.46
+const Reflection := preload("res://maps/planar_reflection.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
 const Mix := preload("res://fx/game_mix.gd")
 const MOORINGS := [
@@ -54,11 +55,14 @@ func _ready() -> void:
 	_islet(builder, Vector3(76, LEVEL, 125), 1.16)
 	_islet(builder, Vector3(-69, LEVEL, 141), .92)
 	builder.bake(self, "Moorings", STONE)
+	$Moorings.layers |= Reflection.MARINA
 	for i in MOORINGS.size():
 		_dhow(builder, [Art.TEAL, Art.RED, Art.JADE, Art.SAFFRON, Art.RED, Art.COBALT][i], i % 2 == 0)
 		builder.bake(self, "Dhow%d" % i, STONE)
 		hulls.append(get_child(-1) as MeshInstance3D)
+		hulls[-1].layers |= Reflection.MARINA
 		hulls[-1].scale = Vector3.ONE * MOORINGS[i].w
+	Reflection.attach(sea, water, LEVEL, true)
 	_process(0.)
 
 

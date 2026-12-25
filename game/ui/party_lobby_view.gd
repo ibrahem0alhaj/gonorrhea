@@ -2,6 +2,7 @@ extends Control
 ## One snapshot for each seat. Controls only send requests. The host owns the lineup.
 
 signal name_requested(value: String)
+signal arena_requested(id: StringName)
 signal night_requested(value: bool)
 signal mode_requested(mode: StringName)
 signal pick_requested(slot: int, kit: StringName)
@@ -21,6 +22,8 @@ const HeroPreview := preload("res://ui/ibrahim_preview.gd")
 const Pick := preload("res://ui/lobby_pick.gd")
 const MAP := preload("res://ui/port_noor.jpg")
 const NIGHT_MAP := preload("res://ui/port_night.jpg")
+const COLLEGE_DAY := preload("res://ui/college_day.jpg")
+const COLLEGE_NIGHT := preload("res://ui/college_night.jpg")
 const MAP_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
 
 var _stage := Control.new()
@@ -44,6 +47,9 @@ var _ability: Label
 var _tip: Label
 var _picked: StringName
 var _photo := TextureRect.new()
+var _maps: Dictionary[StringName, Button] = {}
+var _map_arabic: Label
+var _map_name: Label
 var _lighting: Array[Button] = []
 var _portrait := TextureRect.new()
 var _inspect: Button
@@ -195,13 +201,19 @@ func _build_match() -> void:
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	shade.texture = fade
 	UI.place(frame, shade, Rect2(0,0,408,183))
-	var arabic := UI.label(frame, Rect2(19,83,240,50), "بور صعيد", 31, Color("ffe29a"))
-	arabic.add_theme_font_override("font", MAP_FONT)
-	arabic.language = "ar"
-	arabic.text_direction = Control.TEXT_DIRECTION_RTL
-	arabic.add_theme_constant_override("outline_size", 4)
-	arabic.add_theme_color_override("font_outline_color", Color("17122cb3"))
-	UI.label(frame, Rect2(17,116,253,58), "PORT SAID", 43, UI.PAPER, true)
+	for id: StringName in [Lobby.PORT, Lobby.COLLEGE]:
+		var port := id == Lobby.PORT
+		var rect := Rect2(12,10,100,35) if port else Rect2(118,10,92,35)
+		var map_button := UI.button(frame, rect, "PORT SAID" if port else "FAKEEH", UI.INK, 18)
+		map_button.pressed.connect(arena_requested.emit.bind(id))
+		_maps[id] = map_button
+	_map_arabic = UI.label(frame, Rect2(17,83,176,50), "", 30, Color("ffe29a"))
+	_map_arabic.add_theme_font_override("font", MAP_FONT)
+	_map_arabic.language = "ar"
+	_map_arabic.text_direction = Control.TEXT_DIRECTION_RTL
+	_map_arabic.add_theme_constant_override("outline_size", 4)
+	_map_arabic.add_theme_color_override("font_outline_color", Color("17122cb3"))
+	_map_name = UI.label(frame, Rect2(15,117,185,56), "", 40, UI.PAPER, true)
 	for i in 2:
 		var option := UI.button(frame, Rect2(206+i*95,129,90,39), "     DAY" if i == 0 else "     NIGHT", UI.INK, 17)
 		option.accessibility_name = "Day" if i == 0 else "Night"
@@ -218,6 +230,13 @@ func _build_match() -> void:
 		_modes[id] = choice
 		choice.pressed.connect(_choose_mode.bind(id))
 		UI.place(_stage, choice, Rect2(844,126 + i * 51,396,45))
+
+
+func _show_choice(option: Button, active: bool, locked: bool, hint: String) -> void:
+	option.disabled = locked or active
+	option.tooltip_text = hint if locked else ""
+	option.add_theme_stylebox_override("disabled", UI.surface(Color("#28274a"), UI.GOLD if active else UI.EDGE, 7, 2))
+	option.add_theme_color_override("font_disabled_color", UI.GOLD if active else UI.DIM)
 
 
 func _choose_mode(id: StringName) -> void:
@@ -313,14 +332,15 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	var mode: Array = Info.MODES[view.mode]
 	_permission.text = ("First to " + mode[2]) if is_host else "Host chooses"
 	var night: bool = view.get("night", false)
-	_photo.texture = NIGHT_MAP if night else MAP
+	var arena: StringName = view.get("arena_id", Lobby.PORT)
+	var college := arena == Lobby.COLLEGE
+	_photo.texture = (COLLEGE_NIGHT if night else COLLEGE_DAY) if college else (NIGHT_MAP if night else MAP)
+	_map_name.text = "FAKEEH" if college else "PORT SAID"
+	_map_arabic.text = "فقيه" if college else "بور صعيد"
+	for id in _maps:
+		_show_choice(_maps[id], id == arena, not is_host or repicking, "Host chooses the map in the lobby")
 	for i in 2:
-		var active := night == (i == 1)
-		var option := _lighting[i]
-		option.disabled = not is_host or repicking or active
-		option.tooltip_text = "Host chooses the time of day" if not is_host else ""
-		option.add_theme_stylebox_override("disabled", UI.surface(Color("#28274a"), UI.GOLD if active else UI.EDGE, 7, 2))
-		option.add_theme_color_override("font_disabled_color", UI.GOLD if active else UI.DIM)
+		_show_choice(_lighting[i], night == (i == 1), not is_host or repicking, "Host chooses the time of day in the lobby")
 	for id in _modes:
 		_modes[id].refresh(id == view.mode, not is_host or repicking)
 	_render_options(view, local, is_host, repicking)

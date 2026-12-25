@@ -14,6 +14,7 @@ const AVATAR := preload("res://cast/avatar.tscn")
 const Combat := preload("res://combat/combat_rules.gd")
 const Rules := preload("res://modes/round_rules.gd")
 const Lobby := preload("res://net/lobby_state.gd")
+const Arenas := preload("res://maps/arenas.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
@@ -28,9 +29,9 @@ const DEPLOY := preload("res://audio/combat/deploy.wav")
 const PULSE := preload("res://audio/combat/pulse.wav")
 const SHOVE := preload("res://audio/combat/shove.wav")
 const PracticeTarget := preload("res://combat/practice_target.gd")
-const WIRE_VERSION := 12
+const WIRE_VERSION := 13
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-open-buffet"
+const BUILD_ID := "10-unread-jeddah"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
@@ -152,6 +153,7 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	_combat.action_event.connect(_collect_event)
 	_combat.private_action_event.connect(_route_private_event)
 	_lobby.admit(SERVER)
+	_select_arena(_lobby.model.arena_id)
 	_reset_rules()
 	_spawn_pawn(SERVER, _spawn_state(SERVER))
 	status_changed.emit("Hosting on UDP %d" % port)
@@ -324,6 +326,7 @@ func receive_roster(id: int, tick: int, states: Dictionary, view: Dictionary) ->
 	var first := session_id == 0
 	waiting_for_round = false
 	session_id = id
+	_select_arena(view.lobby.arena_id)
 	_last_snapshot = maxi(_last_snapshot, tick)
 	for peer_id in pawns.keys():
 		if not states.has(peer_id):
@@ -350,6 +353,10 @@ func set_lobby_kit(kit: StringName) -> void:
 
 func set_lobby_ready(ready: bool) -> void:
 	_lobby_intent(&"ready", ready)
+
+
+func set_lobby_arena(id: StringName) -> void:
+	_lobby_intent(&"arena", id)
 
 
 func set_lobby_night(value: bool) -> void:
@@ -417,6 +424,8 @@ func _apply_lobby_intent(peer_id: int, command: StringName, value: Variant) -> v
 			changed = value is StringName and _lobby.set_kit(peer_id, value)
 		&"ready":
 			changed = value is bool and _lobby.set_ready(peer_id, value)
+		&"arena":
+			changed = peer_id == SERVER and value is StringName and _lobby.model.set_arena(value)
 		&"night":
 			changed = peer_id == SERVER and value is bool and _lobby.model.set_night(value)
 		&"mode":
@@ -468,7 +477,16 @@ func _return_to_lobby() -> void:
 	status_changed.emit("Lobby open")
 
 
+func _select_arena(id: StringName) -> void:
+	var next := Arenas.select(arena, id)
+	if next != arena:
+		arena = next
+		hotspot = arena.get_node("Hotspot")
+		hotspot.hide()
+
+
 func _publish_lobby() -> void:
+	_select_arena(_lobby.model.arena_id)
 	for id in _lobby.slots:
 		_reset_pawn(id)
 	_refresh_match_view()

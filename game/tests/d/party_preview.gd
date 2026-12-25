@@ -2,6 +2,7 @@ extends Node3D
 ## Local controls stand in for peers and validated combat events.
 
 const Lobby := preload("res://modes/party_lobby.gd")
+const Arenas := preload("res://maps/arenas.gd")
 const Rules := preload("res://modes/round_rules.gd")
 const TEAM_NAMES := ["Blue", "Orange"]
 
@@ -27,6 +28,14 @@ func _ready() -> void:
 		lobby.rename(local_slot, value)
 		_render_lobby())
 	panel.mode_requested.connect(_choose_mode)
+	panel.arena_requested.connect(func(id: StringName):
+		if lobby.set_arena(id):
+			Arenas.select($Arena, id).set_night(lobby.night)
+			_render_lobby())
+	panel.night_requested.connect(func(value: bool):
+		if lobby.set_night(value):
+			$Arena.set_night(value)
+			_render_lobby())
 	panel.pick_requested.connect(_pick)
 	panel.ready_requested.connect(_set_ready)
 	panel.uneven_requested.connect(_confirm_uneven)

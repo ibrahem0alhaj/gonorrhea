@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://maps/hotspot_marker.gd" id="2_hotspot"]
+[ext_resource type="FontFile" path="res://maps/lettering/ArefRuqaa-Bold.ttf" id="3_sign"]
+
+[sub_resource type="CylinderShape3D" id="Zone"]
+height = 3.0
+radius = 4.0
+
+[node name="Arena" type="Node3D"]
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Scenery" type="Node3D" parent="."]
+
+[node name="Spawns" type="Node3D" parent="."]
+
+[node name="Team0" type="Node3D" parent="Spawns"]
+
+[node name="Team1" type="Node3D" parent="Spawns"]
+
+[node name="FFA" type="Node3D" parent="Spawns"]
+
+[node name="Hotspot" type="Area3D" parent="."]
+script = ExtResource("2_hotspot")
+collision_layer = 4
+collision_mask = 2
+monitorable = false
+
+[node name="Collider" type="CollisionShape3D" parent="Hotspot"]
+position = Vector3(0, 1.5, 0)
+shape = SubResource("Zone")
+
+[node name="ObjectiveLabel" type="Label3D" parent="Hotspot"]
+position = Vector3(0, 3.1, 0)
+billboard = 1
+font_size = 96
+outline_size = 12
+pixel_size = 0.0042
+font = ExtResource("3_sign")
+language = "ar"
+text_direction = 2
+text = "الشبكة متاحة"
