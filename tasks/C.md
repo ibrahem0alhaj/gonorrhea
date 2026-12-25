@@ -18,4 +18,6 @@ Own game/cast/, game/fx/, game/audio/, source/cast/, source/audio/, game/tests/c
 
 Stage 7 is consolidated under [A7](A.md).
 
+- [x] **C19** · Redesign Ibrahim in Blender. Deliver an editable scene and game meshes, preserve the 20-joint rig and animated equipment, and verify team colors, movement and kit views in Port Said and Fakeeh.
+
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.

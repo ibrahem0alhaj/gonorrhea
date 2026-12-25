@@ -2,6 +2,7 @@ extends SceneTree
 
 const AVATAR := preload("res://cast/avatar.tscn")
 const SCAN := preload("res://fx/personal_scan.gd")
+const Gear := preload("res://cast/ibrahim_gear.gd")
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -16,6 +17,7 @@ func _run() -> void:
     assert(ibrahim.get_socket(&"Head").has_node("Visor"))
     assert(ibrahim.get_socket(&"Back").has_node("SpiderRouter"))
     assert(ibrahim._looks.arms.size() == 8 and ibrahim._looks.board.name == "PacketLoss")
+    _check_ibrahim(ibrahim)
     assert(meshari.get_socket(&"HandR").get_child_count() == 2)
     assert(meshari.get_socket(&"Back").get_child_count() == 1)
     meshari.set_cues_muted(true)
@@ -34,9 +36,40 @@ func _run() -> void:
     ibrahim.configure(&"", -1)
     await create_timer(.45).timeout
     assert(ibrahim.get_socket(&"Head").get_child_count() == 0)
-    assert(meshari.get_node("Cues").get_child_count() == 0)
+    # The lamp fades in 350 ms, then its hidden node can finish the sound.
+    var lamp := meshari.get_node_or_null("Cues/charge_tell") as Node3D
+    assert(lamp == null or not lamp.visible)
     assert(scan.get_child_count() == 1)
     await create_timer(.65).timeout
+    assert(meshari.get_node("Cues").get_child_count() == 0)
     assert(scan.get_child_count() == 0)
     print("C2 props, reconfigure, muted charge and snapshot lifetime PASS")
     quit()
+
+
+func _check_ibrahim(avatar: Node3D) -> void:
+    var source := preload("res://cast/ibrahim.glb").instantiate()
+    var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+    var body := avatar._meshes[0] as MeshInstance3D
+    assert(body.mesh == model.mesh and body.mesh.get_surface_count() == 1)
+    assert(model.skin.get_bind_count() == 20 and body.skin.get_bind_count() == 20)
+    for index in 20:
+        assert(body.skin.get_bind_name(index) == model.skin.get_bind_name(index))
+        assert(body.skin.get_bind_pose(index).is_equal_approx(model.skin.get_bind_pose(index)))
+    source.free()
+    var gear := avatar._looks as Gear
+    var visor := avatar.get_socket(&"Head").get_node("Visor") as Node3D
+    assert(visor.get_node("Frame").mesh and visor.get_node("Lens").mesh)
+    assert(gear.router.get_node("Router").mesh and gear.board.get_node("Deck").mesh)
+    for arm in gear.arms:
+        assert(arm.get_node("Aerial").mesh == gear.arms[0].get_node("Aerial").mesh)
+    var battery := PawnState.new()
+    battery.kit = &"ibrahim"
+    battery.ammo = 50
+    for level in 3:
+        battery.cooldowns.battery = [0., 67., 100.][level]
+        gear.sync(battery, false)
+        gear.animate(.016)
+        for i in 3:
+            assert(gear.signal_bars[i].mesh and gear.signal_bars[i].visible == (i <= level))
+    print("Ibrahim skin, sockets, shared antennas and battery display PASS")
