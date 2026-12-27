@@ -22,4 +22,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **C20** · Rebuild Omer and his delivery kit in Blender. Preserve his painted face, rig and abilities. Verify both teams in Port Said and Fakeeh, all nine ammo states, reload and live throws.
 
+- [ ] **C21** · Remove both characters’ dialogue and retain gameplay sound effects. Remake Ibrahim and Omer in the chosen Blender style. Check portraits, team colors, equipment, movement and abilities in Godot.
+
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.
