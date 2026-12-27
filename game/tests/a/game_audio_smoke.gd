@@ -27,6 +27,7 @@ func _check_bank(clips: Array, loops := false) -> void:
 	for clip: AudioStreamWAV in clips:
 		var path := clip.resource_path
 		_check(path.begins_with("res://assets/audio/") and not samples.has(path), "Unique " + path)
+		_check(not path.contains("/voice/"), "No character dialogue in the sound bank")
 		samples[path] = true
 		_check(clip.stereo and clip.mix_rate == 48000 and clip.format == AudioStreamWAV.FORMAT_16_BITS,
 				"48 kHz stereo PCM " + path)
@@ -50,7 +51,13 @@ func _check_files(folder: String) -> void:
 func _settings() -> void:
 	var settings := Settings.new()
 	settings.config_path = "user://audio-check-%d.cfg" % OS.get_process_id()
+	var old_config := ConfigFile.new()
+	old_config.set_value("volume", "Voice", 1.)
+	old_config.set_value("volume", "Effects", .63)
+	_check(old_config.save(settings.config_path) == OK, "Create legacy audio settings")
 	root.add_child(settings)
+	_check(AudioServer.get_bus_index(&"Voice") == -1 and not settings.volume.has(&"Voice")
+			and is_equal_approx(settings.volume[&"Effects"], .63), "Legacy voice setting leaves effects intact")
 	for bus in Settings.AUDIO_BUSES:
 		settings.set_volume(1., bus)
 	settings.set_volume(.38, &"Ambience")
@@ -223,7 +230,6 @@ func _run() -> void:
 	_check_bank(Bank.MUSIC.values(), true)
 	_check_bank(Bank.AMBIENCE.values(), true)
 	_check_bank(Bank.SFX.values())
-	_check_bank(Bank.VOICE.values())
 	for bank in [Bank.STONE, Bank.RUN, Bank.SPRINT, Bank.WOOD, Bank.TILE, Bank.SLIDE, Bank.JUMP, Bank.LAND, Bank.DECK_LAND]:
 		_check_bank(bank)
 	_check_files("res://assets/audio")

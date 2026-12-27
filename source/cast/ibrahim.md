@@ -25,7 +25,7 @@ The built-in image generator made the portrait and two texture sources. The foll
 
 ## Sound
 
-OpenAI Sound produced six new readings by a fictional Syrian Arabic speaker and new effects for Ibrahim. The [stereo WAV bank](../../game/assets/audio/sfx) uses separate Voice and Effects sliders. The beam loops through its Godot import settings. Ping uses three positional cues delivered to the caster and living teammates. Both heroes use audio-only lines without dialogue captions. See the [trigger inventory](../../docs/AUDIO.md).
+Ibrahim uses effects only. The [stereo WAV bank](../../game/assets/audio/sfx) routes his sounds through Effects. The beam loops through its Godot import settings. Ping sends three positional cues to the caster and living teammates. See the [trigger inventory](../../docs/AUDIO.md).
 
 The reload uses a single recording timed to the USB release and insertion. The beam has separate key press and release samples around a fading loop. Movement uses distance traveled for footstep timing. The jetty, its ramp and wooden crates use the timber group. Walking, running and sprinting have distinct levels and audible ranges. To check the sound transitions and plug animation in Solo Practice, run `res://tests/b/motion_audio_smoke.gd`.
 

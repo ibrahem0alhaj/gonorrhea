@@ -37,7 +37,11 @@ func _run() -> void:
 	_key(KEY_ESCAPE, true)
 	_key(KEY_ESCAPE, false)
 	_check(panel._preview == null and panel._inspect.has_focus(), "Esc restores the lobby")
-	_check(session._lines.get_child_count() == 1 and session._lines.get_child(0) is AudioStreamPlayer, "Audio-only voice channel")
+	var controls := settings.get_node("ControlsAudio") as Panel
+	var sliders := controls.find_children("*", "HSlider", true, false)
+	_check(sliders.any(func(slider: HSlider): return slider.accessibility_name == "Effects volume")
+			and not sliders.any(func(slider: HSlider): return slider.accessibility_name == "Voice volume"),
+			"Effects remain adjustable without a dialogue slider")
 	panel._nickname.text = "Faris"
 	panel._nickname.text_submitted.emit("Faris")
 	_check(session.match_view.lobby.players[0].name == "Faris", "Local room nickname")
@@ -152,6 +156,8 @@ func _run() -> void:
 	_check(session.host(17541) == OK and session.match_view.lobby.arena_id == Lobby.PORT
 			and sky.environment == bright, "A fresh room starts on Port Said day")
 	session.leave()
+	# Stop the menu and arena players before giving the mixer time to release them.
+	main.queue_free()
 	await create_timer(.3).timeout
 	print("Match UI smoke failures ", failures)
 	quit(int(failures > 0))

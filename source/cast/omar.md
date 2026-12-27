@@ -23,17 +23,10 @@ In the lobby, pick Omer and choose **View Kit**. Drag the character, flip to the
 
 ## Audio
 
-OpenAI Sound generated Omer’s new effects and a fictional Egyptian Arabic voice. The game plays his seven edited [voice lines](../../game/assets/audio/sfx/voice) on the local Voice bus. Spatial effects use Effects. There are no spoken-line captions. [The shipping WAVs](../../game/assets/audio/sfx) include the following cues.
+Omer uses effects only. His [sound effects](../../game/assets/audio/sfx) include a local confirmation when a throw heals a teammate.
 
 | Event | File |
 |---|---|
-| Share a drumstick | `enjoy.wav` |
-| Belly Rush | `move.wav` |
-| Hot Sauce | `spicy.wav` |
-| Whole Bucket | `catch.wav` |
-| Open Buffet | `open.wav` |
-| Place or defeat a practice target, or win a set | `fresh.wav` |
-| Empty refill | `empty.wav` |
 | Throw variants | `toss.wav`, `toss2.wav`, `toss3.wav` |
 | Impact, heal, glaze and sauce patch | `crunch.wav`, `share.wav`, `sizzle.wav`, `sauce.wav` |
 | Rush, meal and recovery | `rush.wav`, `meal.wav`, `heal.wav` |

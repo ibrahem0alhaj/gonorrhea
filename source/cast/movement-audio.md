@@ -4,7 +4,7 @@ The [current trigger inventory](../../docs/AUDIO.md) covers every stereo WAV, in
 
 ## A17 · Godot 4.8 engine output
 
-The real-time [mix test](../../game/tests/b/audio_mix_smoke.gd) isolates Effects with Voice, Ambience and Music muted. Results are the loudest 80 ms on Master in dBFS RMS. The random draw and pitch can shift individual results.
+The real-time [mix test](../../game/tests/b/audio_mix_smoke.gd) isolates Effects with Ambience and Music muted. Results are the loudest 80 ms on Master in dBFS RMS. The random draw and pitch can shift individual results.
 
 | Action | Left | Right |
 | --- | ---: | ---: |
@@ -17,7 +17,7 @@ The real-time [mix test](../../game/tests/b/audio_mix_smoke.gd) isolates Effects
 | Runner 4 m right behind cover | −34.2 | −28.1 |
 | Runner 17 m right | −41.8 | −35.8 |
 
-The left-hand case mirrored the right. A runner at 25 m and the two mute checks reached the test floor of −120 dBFS. In Settings, Own footsteps controls personal foot contacts, jump, landing and slide. Effects also covers other players and equipment. Ambience, Music and Voice each have independent controls.
+The left-hand case mirrored the right. A runner at 25 m and the two mute checks reached the test floor of −120 dBFS. In Settings, Own footsteps controls personal foot contacts, jump, landing and slide. Effects also covers other players and equipment. Ambience and Music each have independent controls.
 
 ## Historical comparison · v1.6.1
 
@@ -41,7 +41,7 @@ These measurements compare the loudest 80 ms of each action on the stereo Master
 ### How to listen
 
 - In Solo Practice, walk across stone and run onto the wooden jetty west of the two ramps. Jump on both surfaces. Listen for the sole leaving the ground, a pause, then the landing. Slide and jump out of the slide to check the fade.
-- Move close to a wall and aim. The view moves in, but your volume and left/right balance should stay steady. In Settings, turn **Own footsteps** to zero. Other players, your weapon and your dash should still play. **Effects** at zero should silence them all. Dialogue has its own Voice bus.
+- Move close to a wall and aim. The view moves in, but your volume and left/right balance should stay steady. In Settings, turn **Own footsteps** to zero. Other players, your weapon and your dash should still play. **Effects** at zero should silence them all.
 - For a repeatable check, run `godot --headless --path game --script res://tests/b/audio_mix_smoke.gd` in real time. The test uses [AudioEffectCapture](https://docs.godotengine.org/en/stable/classes/class_audioeffectcapture.html) after the limiter and measures the stereo output. It checks the shuffle bags, takeoff, landing, Blink, settings, direction, distance and an intervening wall. `motion_audio_smoke.gd` separately checks movement timing, surface selection and reload transitions.
 - A fixed run sample 4 m to the right measured -30.0 dBFS left and -24.0 right in the packed test. A wall reduced the right channel to -26.5. At 17 m it measured -35.1 and at 25 m it was silent. The additional practice captures with voices, attacks and ultimates had no clipped samples. Measurements cover the engine output before Windows, headphones or speaker processing.
 
