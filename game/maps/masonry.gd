@@ -5,15 +5,17 @@ extends RefCounted
 enum Finish { PAINT, STONE, PAVING, TIMBER, STUCCO, TILE, CLOTH, GULL, FROND, LAMP, WINDOW, BULB }
 
 var vertices := PackedVector3Array()
+var indices := PackedInt32Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
 var finishes := PackedVector2Array()
 
 
-func bake(parent: Node3D, title: String, material: Material) -> void:
+func bake(parent: Node3D, title: String, material: Material) -> MeshInstance3D:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = vertices
+	data[Mesh.ARRAY_INDEX] = indices
 	data[Mesh.ARRAY_NORMAL] = normals
 	data[Mesh.ARRAY_COLOR] = colors
 	data[Mesh.ARRAY_TEX_UV] = finishes
@@ -25,23 +27,65 @@ func bake(parent: Node3D, title: String, material: Material) -> void:
 	piece.material_override = material
 	parent.add_child(piece)
 	vertices.clear()
+	indices.clear()
 	normals.clear()
 	colors.clear()
 	finishes.clear()
+	return piece
+
+
+# Transform packed arrays in native code. Preserve the pivot subtraction
+# before rotating, including for the arch triangles shared with collision.
+func transform_tail(start: int, pose: Transform3D, pivot := Vector3.ZERO) -> void:
+	var points := vertices.slice(start)
+	var directions := normals.slice(start)
+	if pivot != Vector3.ZERO:
+		points = Transform3D(Basis.IDENTITY, -pivot) * points
+	vertices.resize(start)
+	normals.resize(start)
+	vertices.append_array(pose * points)
+	normals.append_array(Transform3D(pose.basis, Vector3.ZERO) * directions)
 
 
 func tri(a: Vector3, b: Vector3, c: Vector3, color: Color, finish := Finish.PAINT) -> void:
+	var first := vertices.size()
 	var n := (b - a).cross(c - a).normalized()
-	for v: Vector3 in [a, c, b]:
-		vertices.append(v)
+	vertices.append(a)
+	vertices.append(c)
+	vertices.append(b)
+	var uv := Vector2(finish, 0)
+	for i in 3:
+		indices.append(first + i)
 		normals.append(n)
 		colors.append(color)
-		finishes.append(Vector2(finish, 0))
+		finishes.append(uv)
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, finish := Finish.PAINT) -> void:
-	tri(a, b, c, color, finish)
-	tri(a, c, d, color, finish)
+	# Reuse flat faces' diagonal, but preserve the two normals where a
+	# folded sail or a beveled trim bends across it.
+	var n := (b - a).cross(c - a).normalized()
+	var other := (c - a).cross(d - a).normalized()
+	if not n.is_equal_approx(other):
+		tri(a, b, c, color, finish)
+		tri(a, c, d, color, finish)
+		return
+	var first := vertices.size()
+	vertices.append(a)
+	vertices.append(c)
+	vertices.append(b)
+	vertices.append(d)
+	var uv := Vector2(finish, 0)
+	for i in 4:
+		normals.append(n)
+		colors.append(color)
+		finishes.append(uv)
+	indices.append(first)
+	indices.append(first + 1)
+	indices.append(first + 2)
+	indices.append(first)
+	indices.append(first + 3)
+	indices.append(first + 1)
 
 
 func box(center: Vector3, size: Vector3, color: Color, finish := Finish.PAINT, basis := Basis.IDENTITY) -> void:

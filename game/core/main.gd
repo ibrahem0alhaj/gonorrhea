@@ -28,6 +28,7 @@ var _show_stats := false
 var _last_picks: Dictionary = {}
 var _repick := false
 var _shown_phase := PeerSession.Phase.LOBBY
+var _initial_3d_disabled: bool
 var _audio := preload("res://audio/audio_manager.gd").new()
 
 
@@ -37,6 +38,10 @@ func _ready() -> void:
 	_audio.interface.bind(shell)
 	shell.settings.visibility_changed.connect(_settings_visibility)
 	var lobby = shell.party_lobby
+	_initial_3d_disabled = get_viewport().disable_3d
+	shell.connect_panel.visibility_changed.connect(_sync_world_rendering)
+	lobby.visibility_changed.connect(_sync_world_rendering)
+	_sync_world_rendering()
 	lobby.name_requested.connect(session.set_lobby_name)
 	lobby.pick_requested.connect(func(_slot: int, kit: StringName): session.set_lobby_kit(kit))
 	lobby.ready_requested.connect(func(_slot: int, ready: bool): session.set_lobby_ready(ready))
@@ -63,6 +68,17 @@ func _ready() -> void:
 	shell.reconnect_requested.connect(_reconnect)
 	shell.leave_requested.connect(session.leave)
 	shell.rematch_requested.connect(session.request_rematch)
+
+
+func _exit_tree() -> void:
+	get_viewport().disable_3d = _initial_3d_disabled
+
+
+func _sync_world_rendering() -> void:
+	# These two opaque screens cover the world. The Ready lineup has its
+	# own viewport, and the in-match overlays still need the live arena.
+	get_viewport().disable_3d = _initial_3d_disabled or shell.connect_panel.is_visible_in_tree() \
+			or shell.party_lobby.is_visible_in_tree()
 
 
 func _join(address: String) -> void:

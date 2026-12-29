@@ -29,9 +29,7 @@ func build(batch: Art, parent: Node3D, origin: Vector3, yaw: float, solid: Calla
 	_front()
 	_roof()
 	var basis := Basis(Vector3.UP, yaw)
-	for i in range(start, art.vertices.size()):
-		art.vertices[i] = origin + basis * art.vertices[i]
-		art.normals[i] = basis * art.normals[i]
+	art.transform_tail(start, Transform3D(basis, origin))
 
 	_paint(parent, origin + basis * Vector3(1.545, 1.526, 0), yaw, "على مهلك", .00167, CREAM)
 	_paint(parent, origin + basis * Vector3(1.561, .635, 0), yaw, "مصر  ١٠", .00071, RUBBER)
@@ -107,9 +105,7 @@ func _disc(at: Vector3, axis: Vector3, inner: float, outer: float, length: float
 	var first := art.vertices.size()
 	art.drum(Vector3.ZERO, inner, outer, length, color, 20, finish)
 	var rotate := Basis(Quaternion(Vector3.UP, axis))
-	for i in range(first, art.vertices.size()):
-		art.vertices[i] = at + rotate * art.vertices[i]
-		art.normals[i] = rotate * art.normals[i]
+	art.transform_tail(first, Transform3D(rotate, at))
 
 
 func _lens(at: Vector3, axis: Vector3, radius: float, color: Color, lit := false) -> void:

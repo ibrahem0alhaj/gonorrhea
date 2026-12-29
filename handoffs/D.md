@@ -1,10 +1,9 @@
-# D20 · Ready room and reload arc
-- Branch `codex/d20-ready-room` from `84e11b1` after #44. Windows v1.11.2, build 19. Wire 13 and `unread-street-17` unchanged.
-- [Selection](../source/ui/ready_selection.jpg) uses ten faded portraits, two rows, a compact match panel and one Ready Up action. No center kit panel or role subtitles.
-- [Ready](../source/ui/ready_omer.jpg) and View Kit align models with display pixels. Narrow the transparent stage for small parties. The backdrop keeps its soft focus.
-- [Each player](../source/ui/ready_party.jpg) has a View Kit button after choosing a character. Back and Esc retain readiness and restore focus.
-- [Reload arcs](../source/ui/reload_arcs.png) track the right edge of each sight. Omer’s bucket windup uses the same arc.
-- Godot 4.8 match UI smoke passed. Forward+ at 720p and 1440p, ten simulated players, motion on both maps, reload, windup and multiple sight sizes checked.
-- Windows menu receipt, packed kit and practice flows for both heroes, and signed update verification on clients 18 and 19 passed.
-- EXE SHA-256 `a67bd7efbe2951791c185761d1e6b8ad2eae02ca58e76698c093b07a731b1e39`.
-- No blockers. Low-end hardware and live ten-player play untested. Next, publish the approved release and verify the public update from v1.11.1.
+# D21 · Arena and menu performance
+- Branch `codex/d21-arena-performance` from `ae3a95e` after #45. Windows v1.11.3, build 20. Wire 13 and `unread-street-17` unchanged.
+- Skip hidden world rendering, split scenery for camera and shadow culling, index flat faces, transform packed arrays and redraw the sight independently.
+- Reuse Omer’s local visual effects with per-player limits. No authority, collision, lighting or graphics-quality changes.
+- [Godot 4.8 results](../source/maps/D21_PERFORMANCE.md) include both maps, day and night, menu, Ready, ability effects, memory, occlusion and UV trials.
+- Map, pooled effect and match UI tests passed. Expanded face positions and collision signatures matched v1.11.2. Two rendered local peers and delayed Omer test passed.
+- Both packed kits, practice firing, menu receipt and update signature checks on clients 19 and 20 passed.
+- EXE SHA-256 `368a6f04080827a6aa4d0d5e754de483f40c280c1f07019ca1312e2163650e91`.
+- No blockers. Follow up on atrium 1% lows and slower GPUs. Internet play and enemy AI loads unmeasured. Next, publish and check the public update from build 19.

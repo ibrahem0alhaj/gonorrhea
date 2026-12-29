@@ -26,13 +26,8 @@ var _room_frames: Array[Transform3D] = []
 func _ready() -> void:
 	rooms = Rooms.new(art, _solid)
 	_market()
-	art.bake($Scenery, "Souk", PORT_MATERIAL)
 	_fort()
-	art.bake($Scenery, "Citadel", PORT_MATERIAL)
 	_harbor()
-	art.bake($Scenery, "Docks", PORT_MATERIAL)
-	for mesh: MeshInstance3D in [$Scenery/Souk, $Scenery/Citadel, $Scenery/Docks]:
-		mesh.layers |= ContactShadow.GROUND
 	_edges()
 	art.bake($Scenery, "SeaWalls", PORT_MATERIAL)
 	art.skyline($Scenery, PORT_MATERIAL)
@@ -48,6 +43,13 @@ func _ready() -> void:
 	rooms = null
 	_lamps = art.lamps
 	art = null
+
+
+# End batches only between complete buildings, after local rotations and arch
+# collision. Tighter bounds let each camera and shadow cascade skip whole blocks.
+func _district(title: String) -> void:
+	var district := art.bake($Scenery, title, PORT_MATERIAL)
+	district.layers |= ContactShadow.GROUND
 
 
 func set_night(value: bool) -> void:
@@ -91,6 +93,7 @@ func _marker(bank: Node3D, pos: Vector3, target: Vector3) -> void:
 func _market() -> void:
 	_block(Vector3(0, -2.5, -13), Vector3(108, 5, 50), Color("c9ab87"), Finish.PAVING, "Floor")
 	art.star()
+	_district("Souk")
 	for s: int in SIDES:
 		var team := Art.TEAL if s < 0 else Art.RED
 		_house(Vector3(41 * s, 0, 0), Vector3(4.5, 7.4, 12.6), team, s < 0, 0, Rooms.Kind.GUARD)
@@ -109,6 +112,7 @@ func _market() -> void:
 		art.scatter(Vector3(53.5 * s, .014, 3), Vector3.BACK, 12)
 		art.garden(Vector3(37.93 * s, 0, 3.66))
 		art.route(Vector3(30 * s, .012, 6.4), Vector3.LEFT * s, Art.INK)
+		_district("WestGate" if s < 0 else "EastGate")
 
 	# West: orchard courtyard, the rug merchant and the shade gate.
 	_house(Vector3(-21.6, 0, -10.2), Vector3(4.3, 5.52, 7.7), Art.JADE, false, -.12)
@@ -122,7 +126,9 @@ func _market() -> void:
 	art.garden(Vector3(-24.78, 0, -7.59))
 	art.garden(Vector3(-17.31, 0, 9.22))
 	art.scatter(Vector3(-24.34, .02, -10.8), Vector3.BACK, 4)
+	_district("Orchard")
 	_stall(Vector3(-8.87, 0, .12), 1.71, true)
+	_district("FruitStall")
 	_palm_bed(Vector3(-29, 0, -16.3), Vector3(6, 1, 4.3), 8.3)
 	art.palm(Vector3(-30.88, 1, -15.39), 5.9)
 	for i in 9:
@@ -130,12 +136,14 @@ func _market() -> void:
 	_crate(Vector3(-35, 0, 9.2), 2.5, 2.55, -.21)
 	_crate(Vector3(-34.6, 0, 6.92), 1.6, 1.05, .14)
 	_crate(Vector3(-27.9, 0, -4.5), 1.8, 1.05)
+	_district("WestPlanters")
 	_crate(Vector3(-5.28, 0, 7.79), 2.45, 2.43, -.22)
 	_crate(Vector3(-5.8, 0, 5.54), 1.45, 1.0, .18)
 	art.jar(Vector3(-6.08, 1, 5.6), .61, Art.CLAY)
 	_palm_bed(Vector3(-5.73, 0, -11.76), Vector3(2.78, 1, 3.1), 6.4)
 	art.leaves(Vector3(-5.77, 1, -11.87), 1.63)
 	art.leaves(Vector3(-4.92, 1, -11.06), .85)
+	_district("WestStalls")
 
 	# East: narrow shutters, a pottery stall and a boatyard cut-through.
 	_house(Vector3(21.8, 0, -10.04), Vector3(4.62, 7.7, 8.24), Art.SAFFRON, true, .07)
@@ -145,16 +153,20 @@ func _market() -> void:
 	art.laundry(Vector3(38.9, 6.8, 4.4), Vector3(31.5, 6.5, 3.8))
 	art.garden(Vector3(24.89, 0, -8.37))
 	art.scatter(Vector3(23.85, .016, 6.12), Vector3.BACK, 3)
+	_district("PotteryLane")
 	_stall(Vector3(9.55, 0, -.75), -1.35, false)
+	_district("PotteryStall")
 	_boat(Vector3(31.2, 0, -17.18), .29)
 	# The rear cowl screens the two east FFA starts across the quay.
 	TukTuk.new().build(art, $Scenery, Vector3(34.55, 0, 10.57), -.21, _solid)
 	_crate(Vector3(27.42, 0, -5.62), 2, 1.07, .1)
+	_district("Boatyard")
 	_crate(Vector3(5.41, 0, -11.5), 2.56, 2.63, .23)
 	_screen(Vector3(5.97, 0, 7.58), Vector3(2.91, 2.36, 3.09), Art.RED)
 	art.garden(Vector3(5.52, 0, 5.19))
 	art.jar(Vector3(6.25, 2.37, 7.53), 1.12, Art.TEAL)
 	art.jar(Vector3(5.46, 2.37, 7.11), .69, Art.CLAY)
+	_district("EastStalls")
 
 
 func _gate(base: Vector3, west: bool) -> void:
@@ -198,10 +210,13 @@ func _fort() -> void:
 	art.palace(Vector3(0, FORT, -35))
 	art.signboard($Scenery, Vector3(0, 4.84, -21.88), "القلعة", Art.TEAL, 0., 3.44)
 	art.arcade()
+	_district("Citadel")
 	_house(Vector3(-45.95, 0, -21.7), Vector3(7.6, 6.5, 5), Art.ROSE, false, 0, Rooms.Kind.GRILL)
+	_district("Grill")
 	_house(Vector3(46.2, 0, -23.5), Vector3(5.7, 4.55, 6.1), Art.PLANK, true, .18)
 	_crate(Vector3(43, 0, -32), 3.0, 2.8, .16)
 	_crate(Vector3(41, 0, -31), 1.37, 1.0)
+	_district("EastLookout")
 	_screen(Vector3(-43, 0, -32.2), Vector3(3.3, 2.7, 4.6), Art.JADE)
 	art.palm(Vector3(-43, 2.7, -32.2), 7.78)
 	art.garden(Vector3(-44.32, 0, -29.22))
@@ -209,6 +224,7 @@ func _fort() -> void:
 	_solid(Vector3(-45.95, .59, -18.78), Vector3(4.2, 1.18, 1.12))
 	art.signboard($Scenery, Vector3(-45.95, 4.17, -19.04), "كباب أدهم", Art.ROSE, 0., 4.12)
 	art.rug(Vector3(-46.3, .018, -16.53), 2.26, 5.36, Art.ROSE, 1.4)
+	_district("GrillYard")
 	_crate(Vector3(9.34, 0, -30.35), 2.8, 2.65, .13)
 	_barrels(Vector3(-11, 0, -29.65))
 	_house(Vector3(15.5, FORT, -29.3), Vector3(5, 5.2, 5), Art.TEAL, true)
@@ -216,6 +232,7 @@ func _fort() -> void:
 	_crate(Vector3(20, FORT, -27.8), 2.25, 1.05, -.24)
 	_crate(Vector3(8.36, FORT, -35.5), 3, 2.7, -.18)
 	art.festoons(Vector3(14, FORT + 5, -27), Vector3(0, FORT + 7.3, -34), Art.TEAL)
+	_district("Watchtower")
 	# The western end has a roof garden instead of a second watchtower.
 	_screen(Vector3(-15.9, FORT, -29.5), Vector3(5.8, 2.85, 4.7), Art.JADE)
 	art.palm(Vector3(-16.69, FORT + 2.85, -29.78), 7.91)
@@ -225,6 +242,7 @@ func _fort() -> void:
 	_barrels(Vector3(-20.35, FORT, -23.53))
 	art.rug(Vector3(-7.41, FORT + .04, -30.12), 3.7, 5.29, Art.COBALT, .37)
 	art.canopy(Vector3(-16.6, FORT + 6.45, -29.78), Vector3(-3.77, FORT + 6.13, -35.46), Art.JADE)
+	_district("RoofGarden")
 
 
 func _barrels(base: Vector3) -> void:
@@ -253,6 +271,7 @@ func _harbor() -> void:
 		art.beam(Vector3(19 * s, 0, 38), Vector3(19 * s, 5.7, 38), .19, Art.WOOD)
 		art.scatter(Vector3(51.7 * s, .02, 34), Vector3.BACK, 6)
 		art.scatter(Vector3(14 * s, DOCK + .017, 26.51), Vector3.RIGHT, 5)
+	_district("Docks")
 
 	# Timber jetty. A loading ramp lets players loop up from the dry dock.
 	_block(Vector3(-14, -.42, 21), Vector3(6, .84, 18), Art.WOOD, Finish.TIMBER)
@@ -270,6 +289,7 @@ func _harbor() -> void:
 	art.davit(Vector3(-9.21, DOCK, 28.89))
 	_solid(Vector3(-9.21, DOCK + 4, 28.89), Vector3(.54, 8, .54))
 	_solid(Vector3(-3.46, DOCK + 3.54, 28.89), Vector3(1.75, 1.24, 1.61))
+	_district("Jetty")
 
 	# Eastern stone causeway overlooks the rigging yard.
 	_block(Vector3(14, -.42, 21), Vector3(6, .84, 18), Art.PAVERS, Finish.STONE)
@@ -281,8 +301,10 @@ func _harbor() -> void:
 	_barrels(Vector3(24.23, DOCK, 25.65))
 	_crate(Vector3(7.28, DOCK, 25.66), 2.81, 2.62, .19)
 	_barrels(Vector3(8.09, DOCK, 17.75))
+	_district("Causeway")
 	_house(Vector3(49.88, 0, 29.6), Vector3(5, 4.64, 6.4), Art.COBALT, false, -.15)
 	art.garden(Vector3(47.28, 0, 24.43))
+	_district("EastWharf")
 	_screen(Vector3(19.91, 0, 31.74), Vector3(3.67, 2.93, 3.42), Art.COBALT)
 	art.garden(Vector3(18.39, 0, 33.96))
 	art.rug(Vector3(8.12, .021, 34.22), 3.74, 6.3, Art.RED, 1.33)
@@ -290,6 +312,7 @@ func _harbor() -> void:
 	art.beacon(Vector3(0, 0, 35))
 	art.signboard($Scenery, Vector3(0, 4.08, 31.86), "الفنار", Art.TEAL, PI, 3.28)
 	art.signboard($Scenery, Vector3(0, DOCK + 2.3, 29.92), "ورشة المراكب", Art.COBALT, PI, 4.26)
+	_district("Lighthouse")
 
 
 func _edges() -> void:

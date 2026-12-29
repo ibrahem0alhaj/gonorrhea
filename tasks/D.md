@@ -34,4 +34,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **D20** · Render the Ready lineup sharply, simplify character and match selection, put View Kit under each player and wrap reload progress around the right of the sight. Check resizing, kit return, multiplayer layouts, reload behavior and the signed Windows build.
 
+- [x] **D21** · Measure and optimize arena setup, rendering and short-lived effects. Preserve lighting and collision, compare host and client workloads and verify the signed Windows update. [Results](../source/maps/D21_PERFORMANCE.md)
+
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

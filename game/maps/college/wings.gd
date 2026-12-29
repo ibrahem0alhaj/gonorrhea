@@ -5,14 +5,17 @@ extends "res://maps/college/kit.gd"
 
 func build() -> void:
 	for s: int in SIDES:
+		var wing := "ClinicalSkills" if s > 0 else "Library"
 		_shell(s)
+		bake(scenery, wing + "Shell", paint)
 		for x: int in SIDES:
 			_bays(x,s)
+			bake(scenery, wing + ("West" if x < 0 else "East"), paint)
 		if s < 0:
 			_library()
 		else:
 			_simulation()
-		finish("ClinicalSkills" if s > 0 else "Library")
+		finish(wing)
 
 
 func _shell(s: int) -> void:

@@ -53,9 +53,9 @@ func build(parent: Node3D, origin: Vector3, dimensions: Vector3, color: Color, a
 	# cameras and shots out of the corners above the walkable openings.
 	for span in arch_spans:
 		for i in range(span.x, span.y, 3):
-			var a := art.vertices[i]
-			var b := art.vertices[i + 1]
-			var c := art.vertices[i + 2]
+			var a := art.vertices[art.indices[i]]
+			var b := art.vertices[art.indices[i + 1]]
+			var c := art.vertices[art.indices[i + 2]]
 			if (b - a).cross(c - a).length_squared() > 1e-10:
 				arch_faces.append_array(PackedVector3Array([a, b, c]))
 	arch_spans.clear()
@@ -155,7 +155,7 @@ func _portal(at: Vector3, aperture: float, top: float) -> void:
 		art.box(jamb + Vector3.UP * 1.36, Vector3(.059, 2.13, .509), Art.CREAM)
 		art.cornice(jamb, Vector3(.29, .37, .53), .064, Art.INDIGO)
 		art.cornice(jamb + Vector3.UP * (spring - .16), Vector3(.32, .179, .57), .055, trim)
-	var arch_start := art.vertices.size()
+	var arch_start := art.indices.size()
 	for i in 16:
 		var u := PI * i / 16
 		var v := PI * (i + 1) / 16
@@ -175,7 +175,7 @@ func _portal(at: Vector3, aperture: float, top: float) -> void:
 		art.quad(f + outer_a, origin + outer_a, origin + outer_b, f + outer_b, Art.INK)
 		var r := origin + back
 		art.quad(r + b, r + outer_b, r + outer_a, r + a, stone)
-	arch_spans.append(Vector2i(arch_start, art.vertices.size()))
+	arch_spans.append(Vector2i(arch_start, art.indices.size()))
 	art.box(at + Vector3(0, 3.29, .117), Vector3(.27, .35, .085), Art.INDIGO)
 	art.box(at + Vector3(0, 3.29, .167), Vector3(.139, .139, .029), Art.CREAM,
 		Finish.PAINT, Basis(Vector3.BACK, PI * .25))

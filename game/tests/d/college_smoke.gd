@@ -95,7 +95,7 @@ func _station(data: Array, desk: Vector3, toward: Vector3) -> void:
 	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var surfaces: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
 	var lit := false
-	for i in range(0,points.size(),3):
+	for i in points.size():
 		if surfaces[i].x != Mason.Finish.LAMP or points[i].distance_squared_to(panel) > .23:
 			continue
 		lit = true
