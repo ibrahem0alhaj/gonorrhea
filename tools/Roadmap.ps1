@@ -15,8 +15,8 @@ $done = 0
 if ($Source -ne 'WorkingTree') {
     $commit = git -C $root rev-parse --verify "$Source^{commit}"
     if ($LASTEXITCODE -ne 0) { throw 'Fetch origin main first or use -Source WorkingTree for an offline copy.' }
-    Write-Output ("10 Unread | {0} @ {1} | local snapshot" -f $Source,$commit.Substring(0,8))
-} else { Write-Output '10 Unread | local files (can include unmerged changes)' }
+    Write-Output ("Unread | {0} @ {1} | local snapshot" -f $Source,$commit.Substring(0,8))
+} else { Write-Output 'Unread | local files (can include unmerged changes)' }
 foreach ($letter in @('A','B','C','D')) {
     if ($Source -eq 'WorkingTree') {
         $rows = Get-Content -Encoding UTF8 -LiteralPath (Join-Path $root "tasks/$letter.md")

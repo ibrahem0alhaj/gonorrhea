@@ -82,7 +82,7 @@
     "role": "Sustain",
     "bio": "An Egyptian fried-chicken superfan who considers a family bucket a serving suggestion.",
     "melee": "Whole Bucket",
-    "rules": "Hot Sauce drops 2.4 s spills. Burns deal 3 damage every half second and linger for 1.55 s without stacking. Whole Bucket locks direction for 0.42 s and knocks out one visible enemy within 2.05 m, forcing a refill even on a miss. 18 s cooldown.",
+    "rules": "Each Hot Sauce spill covers a radius of 0.85 m for 2.4 s. Burns deal 3 damage every half second and linger for 1.55 s without stacking. Whole Bucket locks direction for 0.42 s and knocks out the nearest visible enemy in the cone within 4.5 m, forcing a refill even on a miss. 18 s cooldown.",
     "tip": "Cover a narrow lane with sauce, then rush a straggler or turn to heal a teammate.",
     "test": "Compare a normal throw on an enemy and an injured teammate. Try the bucket at either side of its range limit.",
     "health": 300,

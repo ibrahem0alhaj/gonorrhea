@@ -32,6 +32,10 @@ func _scan_check() -> void:
 	_check(caster._state.ammo == 0, "Fiftieth cell fires on tick 295")
 	await _ticks(10)
 	_check(not caster._state.transmitting and caster._state.ammo == 0, "Empty keyboard stops")
+	_check(caster._state.cooldowns.reload > 1. and _of_kind(public_events, &"reload").size() == 1,
+			"Held fire starts one automatic reload on the last cell")
+	await _ticks(80)
+	_check(caster._state.ammo == 49 and caster._state.transmitting, "Held fire resumes after the refill")
 	rules.hold_fire(0,false)
 	await _ticks(1,InputFrame.Action.DASH)
 	_check(caster.position.z > -5. and caster.position.z < -.1, "Blink stops at wall")

@@ -64,6 +64,8 @@ func _run() -> void:
 	await ticks(1, FIRE)
 	check(source.read_state().ammo == 0 and events.size() == event_count,
 			"An empty magazine cannot fire")
+	await ticks(70)
+	check(source.read_state().ammo == 18, "A standard kit refills automatically while idle")
 
 	await setup(Vector3.ZERO, Vector3(0.72, 0, -6), 0)
 	await ticks(1, FIRE)

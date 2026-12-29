@@ -7,7 +7,7 @@ param([string]$KeyName = '10 Unread Stable Windows x64')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $updates = Join-Path $root 'game/updates'
-$asset = Join-Path $root 'build/10-Unread-Windows-x64'
+$asset = Join-Path $root 'build/Unread-Windows-x64'
 $game = Get-Item -LiteralPath ($asset + '.exe')
 if ($game.Length -lt 1 -or $game.Length -gt 512MB) { throw 'Invalid Windows build size' }
 

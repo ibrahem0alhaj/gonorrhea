@@ -13,6 +13,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.size = Vector2i(1280,720)
 	var main := MAIN.instantiate()
 	var shell = main.get_node("HUD/Shell")
 	var settings = shell.settings
@@ -28,6 +29,19 @@ func _run() -> void:
 	_check(panel.visible and panel._start.disabled, "Ready gates Start")
 	_check(panel._picks.size() == 10 and panel._modes.size() == 3, "All current choices available")
 	_check(panel._inspect.visible, "Ibrahim has a kit preview")
+	_click(panel._arena_select)
+	_check(panel._maps[Lobby.COLLEGE].is_visible_in_tree() and not panel._lighting[1].is_visible_in_tree(),
+			"Show one expanded menu at a time")
+	_key(KEY_ESCAPE, true)
+	_key(KEY_ESCAPE, false)
+	_check(not panel._maps[Lobby.COLLEGE].is_visible_in_tree() and panel._arena_select.has_focus(),
+			"Cancel returns to the compact arena selector")
+	_click(panel._time_select)
+	_check(panel._lighting[1].is_visible_in_tree(), "Time dropdown opens")
+	_click(panel._lighting[1])
+	_check(session.match_view.lobby.night and panel._open == null, "Time selection applies and closes")
+	_click(panel._time_select)
+	_click(panel._lighting[0])
 	panel._inspect.pressed.emit()
 	await process_frame
 	_check(panel._preview._actor._looks.arms.size() == 8, "Living character, same router")
@@ -50,6 +64,13 @@ func _run() -> void:
 	_check(not Lobby.name_error({}, 0, "Two\nlines").is_empty(), "No control characters")
 	panel._ready_pick.pressed.emit()
 	_check(not panel._start.disabled, "Solo player can start")
+	_check(panel._bench != null and panel._bench.actors.size() == 1 and not panel._selection.visible,
+			"Ready up opens a live lineup")
+	_key(KEY_ESCAPE, true)
+	_key(KEY_ESCAPE, false)
+	_check(panel._selection.visible and panel._bench == null and not session.match_view.lobby.players[0].ready,
+			"Esc returns to the picker and clears ready")
+	panel._ready_pick.pressed.emit()
 	var arena := main.get_node("Arena")
 	var port_font: Font = panel._map_arabic.get_theme_font("font")
 	_check(port_font == preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
@@ -58,6 +79,7 @@ func _run() -> void:
 	var bright := sky.environment
 	panel._lighting[1].pressed.emit()
 	_check(session.match_view.lobby.night and panel._start.disabled and arena.night, "Night resets Ready")
+	_check(panel._bench == null and panel._selection.visible, "Changed host settings restore character selection")
 	_check(sky.environment != bright and sky.environment.glow_enabled, "Private night sky and glow")
 	panel._lighting[0].pressed.emit()
 	_check(sky.environment == bright and not arena.night, "Day restores original light")
@@ -69,7 +91,9 @@ func _run() -> void:
 	panel._ready_pick.pressed.emit()
 	session.set_lobby_arena(&"invalid")
 	_check(session.arena == arena and session.match_view.can_start, "Unknown map refused without unreadying")
-	panel._maps[Lobby.COLLEGE].pressed.emit()
+	panel._ready_pick.pressed.emit()
+	_click(panel._arena_select)
+	_click(panel._maps[Lobby.COLLEGE])
 	var college := session.arena
 	_check(panel._start.disabled and college != arena and not arena.is_inside_tree(), "Map resets Ready and removes old collision")
 	_check(session.hotspot == college.get_node("Hotspot") and panel._map_arabic.text == "فقيه", "College capture and title")
@@ -104,7 +128,10 @@ func _run() -> void:
 			"Omer's turntable displays the full bucket")
 	panel._close_preview()
 	panel._ready_pick.pressed.emit()
-	panel._modes[&"left_on_read"].pressed.emit()
+	# The picker is hidden when ready. The host can unready, edit, and start again.
+	_click(panel._ready_pick)
+	_click(panel._mode_select)
+	_click(panel._modes[&"left_on_read"])
 	_check(panel._start.disabled and session.match_view.mode == &"left_on_read", "Mode clears ready")
 	panel._picks[&"akeel"].pressed.emit()
 	_check(not panel._inspect.visible, "Switching kit removes the character preview")
@@ -143,6 +170,13 @@ func _run() -> void:
 	_key(KEY_ESCAPE, false)
 	_check(shell.menu.visible and shell._back.visible, "Practice menu with return action")
 	settings.show()
+	settings.sight_options.select(2)
+	settings.sight_options.item_selected.emit(2)
+	settings.sight_size.value = 1.2
+	var saved := ConfigFile.new()
+	_check(shell.instruments.crosshair == 2 and is_equal_approx(shell.instruments.crosshair_size, 1.2)
+			and saved.load(settings.config_path) == OK and saved.get_value("accessibility","crosshair") == 2
+			and is_equal_approx(saved.get_value("accessibility","crosshair_size"),1.2), "Crosshair settings apply and persist")
 	_key(KEY_ESCAPE, true)
 	_key(KEY_ESCAPE, false)
 	_check(not settings.visible and shell.menu.visible, "Settings close into the menu")
@@ -170,6 +204,19 @@ func _key(code: Key, pressed: bool) -> void:
 	key.pressed = pressed
 	Input.parse_input_event(key)
 	Input.flush_buffered_events()
+
+
+func _click(button: Control) -> void:
+	var center := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = center
+	root.push_input(motion, true)
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.position = center
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event, true)
 
 
 func _check(ok: bool, message: String) -> void:

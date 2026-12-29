@@ -77,7 +77,7 @@ func _run() -> void:
 			ally._round_entities.get_node("Kitchen1").get_child_count() >= 6, "Spill on spectator")
 	await create_timer(.55).timeout
 	_check(victim._state.hp == 63., "Spill and impact share one burn tick")
-	_place(victim, Vector3(.18, 0, 6.5))
+	_place(victim, Vector3(.18, 0, 4.))
 	await create_timer(.31).timeout
 	client.set_local_input(Vector2.ZERO, 0., -.035, Action.MELEE)
 	await create_timer(.31).timeout

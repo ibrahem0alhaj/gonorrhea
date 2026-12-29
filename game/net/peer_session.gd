@@ -36,7 +36,7 @@ const FIELD_SOUNDS := {
 const PracticeTarget := preload("res://combat/practice_target.gd")
 const WIRE_VERSION := 13
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "10-unread-fakeeh-13"
+const BUILD_ID := "unread-street-17"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
@@ -278,9 +278,9 @@ func request_join(version: int, wire_version: int, build: String) -> void:
 	if not _pending_peers.erase(sender):
 		return
 	if version != GameContract.COMPATIBILITY_VERSION or wire_version != WIRE_VERSION:
-		_reject(sender, "Different multiplayer versions. Everyone should update 10 Unread.")
+		_reject(sender, "Different multiplayer versions. Everyone should update Unread.")
 	elif build != BUILD_ID:
-		_reject(sender, "Different game builds. Everyone should update 10 Unread.")
+		_reject(sender, "Different game builds. Everyone should update Unread.")
 	elif _lobby.slots.size() + _late_joins.size() >= GameContract.MAX_PLAYERS:
 		_reject(sender, "Room full (10 players).")
 	elif _rules.phase != Phase.LOBBY:

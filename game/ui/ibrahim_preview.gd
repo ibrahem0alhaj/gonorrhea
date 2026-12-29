@@ -43,22 +43,36 @@ func _layout() -> void:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), UI.INK)
 	draw_set_transform(_stage.position, 0., _stage.scale)
-	draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(635,0),
-			Vector2(557,720),Vector2(0,720)]), Color("#261331"))
-	draw_line(Vector2(632,0), Vector2(554,720), Color("#45264d"), 5.)
+	var bleed := _stage.position / _stage.scale
+	var ink := Color("f85237") if kit == &"omar" else Color("3f5ae2")
+	# Carry the lobby poster behind the animated model and out to the edge.
+	var top := Vector2(635,0) + Vector2(.12,-1.) * bleed.y
+	var bottom := Vector2(548.6,720) + Vector2(-.12,1.) * bleed.y
+	draw_colored_polygon(PackedVector2Array([-bleed,top,bottom,Vector2(-bleed.x,bottom.y)]),ink)
 	var center := Vector2(304,311)
-	draw_circle(center,250, Color("#f69139"))
-	draw_circle(center + Vector2(0,-6),245, UI.GOLD)
-	for y in 46:
-		for x in 44:
-			var at := Vector2(34+12*x+(y%2)*6,44+y*12)
+	draw_circle(center,251.,UI.INK,true,-1.,true)
+	draw_circle(center + Vector2(0,-7),247.,UI.GOLD,true,-1.,true)
+	for y in range(-ceili(bleed.y/14.),42):
+		for x in range(-ceili(bleed.x/14.),45):
+			var at := Vector2(4+14*x+(y%2)*7,6+y*14)
 			var radius := at.distance_to(center)
-			if radius < 241.:
-				draw_circle(at, 3.5 * smoothstep(90., 245., radius), Color("#ffb638"))
-			elif radius > 258. and at.y < 560.:
-				draw_circle(at, 3.1 * (1. - smoothstep(255., 334., radius)), Color("#54254b"))
-	draw_rect(Rect2(0,0,1280,4), UI.GOLD)
-	draw_rect(Rect2(0,587,551,3), UI.AQUA)
+			if radius < 236.:
+				draw_circle(at,3.8*smoothstep(72.,240.,radius),Color("ffa826"))
+			elif radius > 264. and at.x < 629.-at.y*.12:
+				draw_circle(at,2.6,Color(UI.INK,.22))
+	UI.stripes(self,Vector2(35,38),UI.PAPER,27.)
+	UI.star(self,Vector2(507,94),25.,UI.PAPER)
+	UI.star(self,Vector2(86,153),14.,UI.PAPER)
+	UI.star(self,Vector2(39,423),22.,UI.PAPER)
+	draw_colored_polygon(PackedVector2Array([Vector2(-bleed.x,588),Vector2(564,588),
+			bottom,Vector2(-bleed.x,bottom.y)]), UI.PANEL)
+	draw_rect(Rect2(-bleed.x,586,565+bleed.x,4),UI.GOLD)
+	draw_line(top,bottom,UI.INK,10.,true)
+	draw_line(top-Vector2(5,0),bottom-Vector2(5,0),UI.PAPER,3.,true)
+	UI.slash(self,Rect2(654,36,102,30),UI.GOLD)
+	UI.stripes(self,Vector2(759,36),UI.GOLD,30.)
+	UI.slash(self,Rect2(646,199,587,2),UI.EDGE,1.)
+	UI.slash(self,Rect2(646,198,154,4),UI.AQUA,2.)
 
 
 func _build_display() -> void:
@@ -101,33 +115,33 @@ func _build_display() -> void:
 	canvas.mouse_default_cursor_shape = CURSOR_DRAG
 	canvas.gui_input.connect(_turn)
 	UI.place(_stage, canvas, Rect2(4,0,600,588))
-	UI.label(_stage, Rect2(59,595,490,33), "Drag to rotate", 17, UI.DIM, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_back = UI.button(_stage, Rect2(103,637,192,44), _rear, UI.CARD)
+	UI.label(_stage, Rect2(39,595,490,33), "Drag to rotate", 18, UI.PAPER, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_back = UI.button(_stage, Rect2(83,637,192,44), _rear, UI.CARD)
 	_back.pressed.connect(_flip)
-	_zoom = UI.button(_stage, Rect2(310,637,192,44), "FULL BODY", UI.CARD)
+	_zoom = UI.button(_stage, Rect2(290,637,192,44), "FULL BODY", UI.CARD)
 	_zoom.pressed.connect(_scale_view)
 	_process(0.)
 
 
 func _build_info() -> void:
 	var omer := kit == &"omar"
-	UI.label(_stage, Rect2(661,37,408,40), "EGYPT" if omer else "SYRIA", 22, UI.AQUA, true)
-	UI.label(_stage, Rect2(655,71,530,87), "OMER" if omer else "IBRAHIM", 80, UI.PAPER, true)
-	var intro := "The Bucket Boss     ·     Heavy movement     ·     RMB to line up a throw" if omer else "The IT Department     ·     Light movement     ·     RMB to focus"
-	UI.label(_stage, Rect2(664,158,555,34), intro, 20, UI.DIM)
+	UI.label(_stage, Rect2(654,35,102,30), "EGYPT" if omer else "SYRIA", 21, UI.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(_stage, Rect2(647,63,530,92), "OMER" if omer else "IBRAHIM", 84, UI.PAPER, true)
+	var intro := "The Bucket Boss   ·   Heavy" if omer else "The IT Department   ·   Light"
+	UI.label(_stage, Rect2(654,154,567,34), intro + "   ·   RMB to aim   ·   R to reload early", 20, UI.DIM)
 	if omer:
-		_line(221, &"drumstick", "LMB", "DRUMSTICKS", "Throw for 34 damage or heal a teammate for 7. R to refill.", "8 throws")
+		_line(221, &"drumstick", "LMB", "DRUMSTICKS", "Deal 34 damage or heal an ally for 7. Auto-reload when empty.", "%d throws" % Kitchen.PORTIONS)
 		_line(302, &"rush", "C", "BELLY RUSH", "Charge forward, hit for 18 and push enemies away.", "10 s")
-		_line(383, &"sauce", "E", "HOT SAUCE", "For 6 s, your throws burn enemies and leave a spicy trail.", "21 s")
-		_line(464, &"bucket", "F", "WHOLE BUCKET", "Wind up for a point-blank knockout. Hit or miss, you refill.", "18 s")
+		_line(383, &"sauce", "E", "HOT SAUCE", "For 6 s, throws burn enemies and leave a %.1f m wide trail." % (Kitchen.RADIUS * 2.), "21 s")
+		_line(464, &"bucket", "F", "WHOLE BUCKET", "Knock out one visible foe within %.1f m. Refill even on a miss." % Kitchen.BUCKET_REACH, "18 s")
 		_line(545, &"buffet", "V", "OPEN BUFFET", "Rapid-fire three at once for 6 s. Try adding Hot Sauce.", "105 s")
 	else:
-		_line(221, &"packet", "LMB", "PACKET LOSS", "Hold for a Wi-Fi beam. %d cells per charge. R to reload." % Kit.CELLS, "26 m")
+		_line(221, &"packet", "LMB", "PACKET LOSS", "Hold for a Wi-Fi beam. Auto-reload after %d cells." % Kit.CELLS, "26 m")
 		_line(302, &"phase", "C", "LAG SPIKE", "Blink up to 5 m in your movement direction, even in midair.", "8 s")
 		_line(383, &"radar", "E", "PING", "Mark the nearest enemy within 20 m. Your team hears 3 pings.", "18 s")
 		_line(464, &"slap", "F", "KEYBOARD SLAP", "Hit for 24 damage and knock your opponent back.", "1.1 s")
 		_line(545, &"blackout", "V", "NETWORK OUTAGE", "Jam gadgets and disrupt enemy fire within 18 m for 4 s.", "105 s")
-	var passive := UI.panel(_stage, Rect2(636,636,595,46), Color("#183038"), Color("#206966"), 7)
+	var passive := UI.panel(_stage, Rect2(633,636,600,46), Color("142e3d"), Color("24665d"), 3)
 	Symbol.add(passive, &"meal" if omer else &"signal", Vector2(25,23), 26, UI.AQUA)
 	UI.label(passive, Rect2(49,0,121,46), "FAMILY MEAL" if omer else "FULL BARS", 18, UI.AQUA, true)
 	var perk := "Refills heal over 4 s. Damage stops it. 22 s cooldown." if omer else "Three beam hits on a pinged enemy cut 1.5 s off Blink."
@@ -136,12 +150,12 @@ func _build_info() -> void:
 
 func _line(y: int, icon: StringName, key: String, title: String, tip: String, stat: String) -> void:
 	var ink := UI.GOLD if key == "V" else UI.AQUA
-	var tile := UI.panel(_stage,Rect2(645,y,60,62),UI.PANEL,UI.EDGE,8)
-	Symbol.add(tile, icon, Vector2(30,22), 27, ink)
-	UI.label(tile,Rect2(0,35,60,23),key,16,UI.PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
-	UI.label(_stage,Rect2(723,y-2,400,34),title,24,UI.PAPER,true)
-	UI.label(_stage,Rect2(1123,y-2,96,34),stat,18,ink,false,HORIZONTAL_ALIGNMENT_RIGHT)
-	UI.label(_stage,Rect2(723,y+27,530,37),tip,18,UI.DIM)
+	var keycap := UI.panel(_stage,Rect2(632,y+12,47,37),UI.GOLD if key == "V" else UI.PAPER,UI.EDGE,3)
+	UI.label(keycap,Rect2(0,-1,47,37),key,19,UI.INK,true,HORIZONTAL_ALIGNMENT_CENTER)
+	Symbol.add(_stage, icon, Vector2(710,y+30), 36, ink)
+	UI.label(_stage,Rect2(744,y-2,360,34),title,24,UI.PAPER,true)
+	UI.label(_stage,Rect2(1123,y-2,106,34),stat,19,ink,true,HORIZONTAL_ALIGNMENT_RIGHT)
+	UI.label(_stage,Rect2(744,y+27,490,37),tip,18,UI.DIM)
 
 
 func _turn(event: InputEvent) -> void:

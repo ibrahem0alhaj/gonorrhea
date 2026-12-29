@@ -1,4 +1,4 @@
-# 10 Unread · Audio audit
+# Unread · Audio audit
 
 The [game bank](../game/assets/audio) contains 157 original OpenAI Sound recordings in stereo, 48 kHz, 16-bit PCM WAV format. It includes 141 sound effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 59,453,468 bytes before Godot packaging.
 

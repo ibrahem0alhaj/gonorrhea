@@ -18,6 +18,7 @@ var menu := ColorRect.new()
 var _menu_box: Panel
 var _resume: Button
 var _back: Button
+var _leave: Button
 var _end := Control.new()
 var _end_back: Button
 var _again: Button
@@ -51,6 +52,7 @@ func _ready() -> void:
 
 func show_connect() -> void:
 	settings.hide()
+	settings.preview_kit = &""
 	menu.hide()
 	instruments.hide()
 	_end.hide()
@@ -95,10 +97,21 @@ func render_party_lobby(view: Dictionary, local_slot: int, is_host: bool, repick
 	instruments.hide()
 	_end.hide()
 	party_lobby.show()
+	settings.preview_kit = view.players.get(local_slot, {}).get("kit", &"")
 	party_lobby.render(view, local_slot, is_host, repick_title)
 
 
 func _build_match_tools() -> void:
+	match_panel.add_theme_stylebox_override("panel", UI.surface(UI.INK, UI.EDGE, 4, 2))
+	for label: Label in [%MatchComplete, %Status, %Score, %Players]:
+		label.add_theme_font_override("font", UI.BODY if label == %Players else UI.TITLE)
+		label.add_theme_color_override("font_color", UI.PAPER)
+	%MatchComplete.add_theme_color_override("font_color", UI.AQUA)
+	%Score.add_theme_color_override("font_color", UI.GOLD)
+	%Rematch.custom_minimum_size = Vector2(186,44)
+	%Leave.custom_minimum_size = Vector2(135,44)
+	UI.style_button(%Rematch, UI.GOLD, 21)
+	UI.style_button(%Leave)
 	add_child(instruments)
 	move_child(instruments, party_scoreboard.get_index())
 	instruments.hide()
@@ -111,21 +124,30 @@ func _build_match_tools() -> void:
 	UI.button(_end, Rect2(784,636,208,56), "LEAVE").pressed.connect(leave_requested.emit)
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	menu.color = Color("#0e092499")
-	_menu_box = UI.panel(menu, Rect2(0,0,374,356))
-	UI.label(_menu_box, Rect2(0,14,374,56), "MATCH MENU", 36, UI.PAPER, true, HORIZONTAL_ALIGNMENT_CENTER)
+	menu.color = Color("0c0e26b8")
+	_menu_box = UI.panel(menu, Rect2(0,0,374,356), UI.INK, UI.EDGE)
+	_menu_box.draw.connect(_menu_art)
+	UI.label(_menu_box, Rect2(77,8,263,56), "MATCH MENU", 36, UI.PAPER, true)
 	_resume = UI.button(_menu_box, Rect2(28,84,318,50), "RESUME", UI.GOLD, 23)
 	_resume.pressed.connect(resume_requested.emit)
 	UI.button(_menu_box, Rect2(28,146,318,50), "SETTINGS").pressed.connect(settings.show)
 	_back = UI.button(_menu_box, Rect2(28,208,318,50), "BACK TO LOBBY")
 	_back.pressed.connect(return_requested.emit)
-	UI.button(_menu_box, Rect2(28,270,318,50), "LEAVE MATCH").pressed.connect(leave_requested.emit)
+	_leave = UI.button(_menu_box, Rect2(28,270,318,50), "LEAVE MATCH")
+	_leave.pressed.connect(leave_requested.emit)
+
+
+func _menu_art() -> void:
+	UI.stripes(_menu_box, Vector2(28,25), UI.GOLD)
+	UI.slash(_menu_box, Rect2(23,65,328,2), UI.EDGE, 1.)
+	UI.slash(_menu_box, Rect2(23,64,211,4), UI.GOLD, 2.)
+	UI.slash(_menu_box, Rect2(306,64,45,4), UI.AQUA, 2.)
 
 
 func show_menu(open: bool, practice: bool) -> void:
 	menu.visible = open
 	_back.visible = practice
-	_menu_box.get_child(-1).position.y = 270 if practice else 208
+	_leave.position.y = 270 if practice else 208
 	_menu_box.size.y = 350 if practice else 288
 	_layout()
 	if open:
@@ -139,6 +161,7 @@ func present_game(view: Dictionary, state: PawnState, is_host: bool) -> void:
 	var ended: bool = view.phase == Rules.Phase.SET_END
 	instruments.visible = view.phase in [Rules.Phase.COUNTDOWN, Rules.Phase.LIVE]
 	if instruments.visible:
+		settings.preview_kit = state.kit
 		instruments.present(view, state, settings.reduced_shake)
 		if menu.visible and _back.visible != (view.practice and is_host):
 			show_menu(true, view.practice and is_host)
@@ -162,6 +185,12 @@ func _layout() -> void:
 	settings.position = ((size - settings.size * factor) * .5).round()
 
 
+func _set_crosshair(mode: int, factor: float) -> void:
+	instruments.crosshair = mode
+	instruments.crosshair_size = factor
+	instruments.queue_redraw()
+
+
 func _setup_accessibility() -> void:
 	add_child(_shade)
 	_shade.color = Color("#0c0823bb")
@@ -169,6 +198,8 @@ func _setup_accessibility() -> void:
 	_shade.hide()
 	settings.hide()
 	add_child(settings)
+	settings.crosshair_changed.connect(_set_crosshair)
+	_set_crosshair(settings.crosshair, settings.crosshair_size)
 	connect_panel.bind_settings(settings)
 	party_lobby.settings_requested.connect(settings.show)
 	settings.visibility_changed.connect(func():

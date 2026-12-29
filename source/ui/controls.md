@@ -1,4 +1,6 @@
-# Controls
+# Unread · Controls
+
+Choose **Host Game** and share your connection address, or choose **Join Game** and enter the host’s address. Press **F1** on the main menu for a quick controls guide.
 
 | Input | Action |
 |---|---|
@@ -9,7 +11,7 @@
 | Mouse | Aim and look |
 | Hold right mouse | Focus aim or preview Omer’s throw |
 | Left mouse button | Fire |
-| R | Reload |
+| R | Reload early. Every character reloads automatically when empty. |
 | F | Melee shove or Omer’s Whole Bucket |
 | E | Character skill |
 | C | Dash, Blink or Belly Rush |
@@ -24,11 +26,23 @@
 
 Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. Dash takes 7 seconds to recharge. Ibrahim and Omer have unique movement skills on **C**.
 
-The host starts a room and shares the connection address. Choose Team Deathmatch, Free For All or King of the Hill. Select **Port Said** (بور صعيد) or **Fakeeh** (فقيه) in Jeddah, then **Day** or **Night**. Changing the map or time clears Ready for everyone and keeps your character. **Your name** is optional and lasts for this room only. Choose **Save** after editing it.
+## Lobby
 
-Pick an open character and press **Ready up**. Changing a pick clears that player's ready state. Changing the mode, changing the time of day or swapping sides clears everyone's ready state. The host confirms uneven teams if needed and presses **Start game**. A solo host can use **Start practice**. Between rounds, keep your character or choose another available one.
+Choose an available character under **Characters**. Select **Party** to see who’s ready and which side they’re on. **Your name** is optional and lasts for this room only. Choose **Save** after editing it.
 
-Your health bar turns amber at 48% and red at 28%. A thin blue bar shows extra shielding. Cooldown rings count down in seconds. Hold the right mouse button for a closer view. A red sight means enemy, blue means ally and a mint cross means Omer can heal. An orange slash warns that your weapon is behind cover. Swap shoulders with **Q** to change your angle. The Tab and Esc reminder fades after 4.5 seconds.
+The host opens the **Arena** dropdown to choose **Port Said** (بور صعيد) or **Fakeeh** (فقيه). The small sun or moon menu on the preview switches between **Day** and **Night**. Open **Game Mode** to select Team Deathmatch, Free For All or King of the Hill.
+
+Press **Ready Up** to see the full lineup with a status above each player. Choose **Unready** or press **Esc** to change your pick. Changing characters clears your ready state. Changing the arena, time of day or mode, or swapping sides, clears everyone’s ready state. The host confirms uneven teams if needed and presses **Start Game**. A solo host can use **Start Practice**. Between rounds, keep your character or choose another available one.
+
+## Reading the HUD
+
+The score and clock sit at the top in multiplayer. In Free For All, **Rival** shows the highest score among your opponents.
+
+- **Bottom left** shows health, shields and active effects. Your bar turns orange at 48% health and red at 28%. A thin blue bar shows your shield.
+- **Bottom center** shows ability keys and cooldowns in seconds.
+- **Bottom right** shows ammo and reload progress. A ring also fills around the crosshair as you reload.
+
+A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
 Ibrahim and Omer have passive and ultimate icons. In a match their ultimates build over 105 seconds. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
 
@@ -39,8 +53,8 @@ Choose Omer, then **View Kit**. Drag to rotate. **Pack** shows his delivery bag,
 - **Left mouse** throws one drumstick. Hold to keep throwing. Eight portions per bucket, 34 damage on an enemy or 7 healing on an injured teammate. In Free For All, everyone else is an enemy. Hold **right mouse** for the dotted trajectory.
 - **R** refills in 1.65 seconds. If wounded, **Family Meal** restores up to 40 health over 4 seconds, once every 22 seconds. Taking damage interrupts the meal.
 - **C** starts Belly Rush. Charge up to 5.4 m and shove the first opponent for 18 damage. Recharges in 10 seconds.
-- **E** coats the drumsticks in Hot Sauce for 6 seconds. Direct hits and spills burn enemies. Spills last 2.4 seconds. Burns refresh without stacking. Recharges in 21 seconds.
-- **F** throws the entire bucket. Face an enemy within 2.05 m during the 0.42 second windup to knock them out. The direction locks when you press F. Hit or miss, you refill and wait 18 seconds before the next bucket.
+- **E** coats the drumsticks in Hot Sauce for 6 seconds. Each spill covers a radius of 0.85 m for 2.4 seconds. Direct hits and spills burn enemies. Burns refresh without stacking. Recharges in 21 seconds.
+- **F** throws the whole bucket. Look for the gold **F** under your crosshair. Pressing F locks your aim. After 0.42 seconds, you knock out the nearest visible enemy in that cone within 4.5 m. Hit or miss, you refill and wait 18 seconds before the next bucket.
 - **V** starts Open Buffet. Hold **left mouse** to throw fans of three drumsticks without spending ammo for 6 seconds. Each deals 16 damage or restores 3 health. Add **E** to spread sauce down the middle. Whole Bucket needs a portion and is unavailable during Open Buffet.
 - Try **T** in Solo Practice and watch the target’s health bar. Close in with **C**, then try **F**.
 
@@ -59,11 +73,13 @@ Ibrahim has 175 health and faster movement. Choose Ibrahim, then **View Kit** to
 
 The scoreboard shows the mode and round. It lists kills, deaths, damage and K/D for this set. The round columns show kills/deaths. Damage includes shields and excludes overkill. In King of the Hill, kills and zone points are separate.
 
-After the set, choose **Play again** to start a new set with the group. Choose **Leave** to return to Host / Join. If the host disconnects, the room ends. Choose **Reconnect** to retry or **Leave queue** to leave the waiting queue. Settings remain available in the lobby and during a match.
+After the set, choose **Play Again** to start a new set with the group. Choose **Leave** to return to the main menu. If the host disconnects, the room ends. Choose **Reconnect** to retry or **Leave queue** to leave the waiting queue.
 
 In King of the Hill, hold the marked Wi-Fi circle without opponents inside to score. When players from both teams enter, zone scoring pauses and the objective reads **Contested**.
 
-Open **Settings** from the main menu, lobby or match menu. **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
+Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons and Omer’s segmented ring, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
+
+**Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
 
 Walk for quieter steps or sprint for louder ones. Listen for the change from stone to wood on the jetty. **Own footsteps** adjusts your steps, slide, jump and landing from silent to 1.50× without changing other players’ sounds. **Effects** controls both players’ movement, weapons, abilities and menu clicks. Dash and Blink stay on Effects. **Ambience** controls water and other environmental sounds.
 

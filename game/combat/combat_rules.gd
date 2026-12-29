@@ -198,10 +198,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 		timers[&"melee_windup"] = MELEE_WINDUP
 		_record(&"melee", pawn, pawn.global_position)
 	elif pressed & InputFrame.Action.RELOAD and state.ammo < capacity(state.kit) and timers[&"reload"] == 0.0:
-		if keyboard:
-			combatant.skill.router.contact(self, pawn, null)
-		timers[&"reload"] = reload_time(state.kit)
-		_record(&"reload", pawn, pawn.global_position)
+		_reload(combatant)
 	elif (pressed & InputFrame.Action.FIRE or ((keyboard or bucket) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
 		var disrupted: bool = timers.get(&"outage", 0.) > 0.
 		var emit: bool = timers[&"fire"] <= 0.
@@ -225,8 +222,20 @@ func _advance(combatant: Combatant, delta: float) -> void:
 				_fire(pawn, keyboard, emit, combatant, offset)
 			if emit and disrupted:
 				timers[&"bloom"] = .48
+			# Resolve the final hit before starting the same timer and cues as R.
+			if state.ammo == 0:
+				_reload(combatant)
 	elif keyboard:
 		combatant.skill.router.contact(self, pawn, null)
+
+
+func _reload(combatant: Combatant) -> void:
+	var pawn := combatant.pawn
+	var state := pawn._state
+	if state.kit == &"ibrahim":
+		combatant.skill.router.contact(self, pawn, null)
+	state.cooldowns[&"reload"] = reload_time(state.kit)
+	_record(&"reload", pawn, pawn.global_position)
 
 
 func _fire(pawn: Pawn, keyboard: bool, emit: bool, combatant: Combatant, spread: Vector2) -> void:

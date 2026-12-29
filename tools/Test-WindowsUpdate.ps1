@@ -11,8 +11,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $id = 'UnreadUpdate-' + [Guid]::NewGuid().ToString('N')
 $run = Join-Path $root "local/$id"
 $game = Join-Path $run 'game'
-$asset = Join-Path $run 'build/10-Unread-Windows-x64'
-$target = Join-Path $run '10 Unread.exe'
+$asset = Join-Path $run 'build/Unread-Windows-x64'
+$target = Join-Path $run 'Unread.exe'
 $key = $null
 $rsa = $null
 $server = [TcpListener]::new([IPAddress]::Loopback, 0)
@@ -44,9 +44,9 @@ function Send-Response([TcpClient]$Client, [string]$Case) {
     } elseif ($path.StartsWith('/latest/download/')) {
         $status = '302 Found'
         $headers = "Location: $origin/stable/$([IO.Path]::GetFileName($path))`r`n"
-    } elseif ($path -eq '/stable/10-Unread-Windows-x64.txt') {
+    } elseif ($path -eq '/stable/Unread-Windows-x64.txt') {
         $body = [Text.Encoding]::ASCII.GetBytes($descriptor)
-    } elseif ($path -eq '/stable/10-Unread-Windows-x64.exe') {
+    } elseif ($path -eq '/stable/Unread-Windows-x64.exe') {
         $body = $payload
     } else {
         throw "Unexpected request $path"
@@ -84,7 +84,7 @@ function Test-UpdateCase([string]$Case, [string]$Expected) {
     if ($result -cne $Expected) { throw "$Case gave '$result', expected '$Expected'" }
     $expectedHash = if ($Case -in 'success','older') { $newHash } else { $oldHash }
     if ((Get-FileHash -LiteralPath $target).Hash -ne $expectedHash) { throw "Wrong EXE after $Case" }
-    if (Get-ChildItem -LiteralPath $run | Where-Object Name -Like '10 Unread.exe.*') {
+    if (Get-ChildItem -LiteralPath $run | Where-Object Name -Like 'Unread.exe.*') {
         throw "Staging files left after $Case"
     }
     if ($Case -eq 'success' -and -not [IO.File]::Exists("$run/progress")) { throw 'Missing progress' }
@@ -97,7 +97,7 @@ try {
     Copy-Item "$PSScriptRoot/Sign-WindowsUpdate.ps1" "$run/tools"
     Copy-Item "$root/game/tests/a/update_probe.gd" $game
     # Use a separate user:// profile and a loopback-only feed in these copies.
-    $project = [IO.File]::ReadAllText("$game/project.godot").Replace('config/name="10 Unread"', "config/name=`"$id`"")
+    $project = [IO.File]::ReadAllText("$game/project.godot").Replace('config/name="Unread"', "config/name=`"$id`"")
     Set-Content -LiteralPath "$game/project.godot" -Value $project -NoNewline
     $main = [IO.File]::ReadAllText("$game/core/main.gd").Replace('func _ready() -> void:',
         "func _ready() -> void:`n`tadd_child(preload(`"res://update_probe.gd`").new())")
