@@ -1,6 +1,8 @@
 extends Control
 ## The menu scales independently so changing the window never scales the match HUD.
 
+const UI := preload("res://ui/match_theme.gd")
+const HARBOR := preload("res://ui/port_noor.jpg")
 const SettingsPanel := preload("res://ui/accessibility_panel.gd")
 
 @onready var reconnect: Button = %Reconnect
@@ -13,10 +15,23 @@ const SettingsPanel := preload("res://ui/accessibility_panel.gd")
 @onready var _controls: VBoxContainer = $Stage/Pages/Controls
 @onready var _guide: Button = $Stage/Guide
 
+var _crew := preload("res://ui/menu/crew_roster.gd").new()
+var _second := TextureRect.new()
 var _settings: SettingsPanel
 
 
 func _ready() -> void:
+	$Ink.material.set_shader_parameter("harbor", HARBOR)
+	$Ink.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.cover(self, Rect2(), true, _second)
+	move_child(_second, _artwork.get_index())
+	UI.cover(self, Rect2(), false, _artwork)
+	add_child(_crew)
+	move_child(_crew, _second.get_index())
+	$Stage/Logo.mouse_filter = MOUSE_FILTER_IGNORE
+	$Stage/Logo.self_modulate = Color.WHITE
+	_guide.add_theme_color_override("font_color", UI.PAPER)
+	_guide.get_node("Keycap").add_theme_stylebox_override("normal", UI.surface(UI.CARD,UI.LIGHT,3))
 	resized.connect(_layout)
 	_layout()
 	%OpenJoin.pressed.connect(show_join)
@@ -46,16 +61,25 @@ func _motion_preference(_sensitivity: float, reduced: bool) -> void:
 
 
 func _layout() -> void:
-	var factor := minf(size.y / 720.0, size.x / 1130.0)
-	# Keep the entire group visible, with the FJ running off the lower right edge.
-	var art_size := _artwork.texture.get_size()
-	_artwork.size = (art_size * minf(size.y * 0.95 / art_size.y, size.x * 0.61 / art_size.x)).round()
-	_artwork.position = size - _artwork.size
-	var margin := 82 * factor + maxf(0, size.x - 1280 * factor) * 0.42
-	_stage.position = Vector2(margin, (size.y - 600 * factor) / 2).round()
+	var factor := maxf(.01,minf(size.y / 720., size.x / 1280.))
+	var origin := (size - Vector2(1280,720)*factor)*.5
+	var drop := minf(origin.y, 84.*factor)
+	_crew.position = origin + Vector2.DOWN*drop
+	_crew.size = Vector2(1280,720)
+	_crew.scale = Vector2.ONE*factor
+	_second.position = origin + Vector2(712,205)*factor + Vector2.DOWN*drop
+	_second.size = Vector2(583,700)*factor
+	_artwork.position = origin + Vector2(315,193)*factor + Vector2.DOWN*drop
+	_artwork.size = Vector2(720,864)*factor
+	_stage.position = (origin + Vector2(68,32)*factor).round()
 	_stage.scale = Vector2.ONE * factor
-	$Stage/Logo.size.x = minf(466, (_artwork.position.x - margin) / maxf(factor, 0.01) + 46)
-	$Ink.material.set_shader_parameter("seam", (margin + 360 * factor + _artwork.position.x) / 2.0)
+	$Stage/Logo.position = Vector2(-24,0)
+	$Stage/Logo.size = Vector2(416,147)
+	_pages.position = Vector2(5,187)
+	_pages.size = Vector2(338,0)
+	_guide.position = Vector2(8,614)
+	$Ink.material.set_shader_parameter("seam", 483.)
+	queue_redraw()
 
 
 func show_home() -> void:
@@ -118,8 +142,8 @@ func _open_settings() -> void:
 func _setup_guide() -> void:
 	var bindings := {
 		"Run": "W A S D", "Walk / Sprint": "Alt / Shift", "Slide": "Ctrl while running",
-		"Jump / Dash or Blink": "Space / C",
-		"Fire / Aim": "Left / Right click", "Reload": "R", "Shove": "F",
+		"Jump / Movement skill": "Space / C",
+		"Fire / Aim": "Left / Right click", "Reload": "R or empty", "Melee / Bucket": "F",
 		"Skill / Ultimate": "E / V", "Swap shoulder": "Q", "Scoreboard / Menu": "Tab / Esc", "Practice target": "T",
 	}
 	for action in bindings:
@@ -129,7 +153,7 @@ func _setup_guide() -> void:
 		var key := Label.new()
 		key.text = bindings[action]
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		key.add_theme_color_override("font_color", Color("#60fff1"))
+		key.add_theme_color_override("font_color", UI.AQUA)
 		%Keys.add_child(label)
 		%Keys.add_child(key)
 

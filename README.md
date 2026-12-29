@@ -1,10 +1,10 @@
-# 10 Unread
+# Unread
 
-**A private, third-person party shooter for ten friends.** One friend hosts a room on Windows. Everyone else brings bad advice. *10 Unread* is a working title.
+**A private, third-person party shooter for ten friends.** One friend hosts a room on Windows. Everyone else brings bad advice.
 
 Fight through Port Said (بور صعيد), a hillside market above a dry dock. Take a foam blaster to the citadel or duck under the bridges and come up behind the fruit stalls. Look for the tuk-tuk by the quay. Adham has a kebab shop and an inconvenient amount of ayran.
 
-> **Windows players** · [Download 10 Unread for Windows x64](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest/download/10-Unread-Windows-x64.exe). Open the EXE, choose **Host Game** or **Join Game**, and press **F1** for controls. Existing players can select **Update** on the main menu.
+> **Windows players** · [Download Unread for Windows x64](https://github.com/ibrahem0alhaj/gonorrhea/releases/latest/download/Unread-Windows-x64.exe). Open the EXE, choose **Host Game** or **Join Game**, and press **F1** for controls. Existing players can select **Update** on the main menu.
 
 [Roadmap and time left](ROADMAP.md) · [Models and effort](MODEL_GUIDE.md) · [All ten characters](docs/03_CAST.md) · [Rules](docs/02_GAME.md) · [Future modes](OPPORTUNITIES.md)
 

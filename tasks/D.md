@@ -28,4 +28,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **D17** · Give both arenas and their lobby images the Street Ink style. Keep collision, gameplay routes and lighting features. Check day and night, movement, the lobby and the signed Windows build with both characters.
 
+- [x] **D18** · Rename the game to Unread, remake the menus, lineup, HUD and sights, widen Omer’s sauce trail, extend his bucket reach and reload on empty. Check the new flow, combat, multiplayer and signed Windows build.
+
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

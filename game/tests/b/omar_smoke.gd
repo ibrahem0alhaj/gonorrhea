@@ -18,6 +18,11 @@ func _scan_check() -> void:
 	_check(caster._state.ammo == 8 and caster._state.hp == 290., "Refill starts Family Meal")
 	await _ticks(220)
 	_check(caster._state.hp == 300., "Meal respects Omer's health limit")
+	caster._state.ammo = 1
+	await _ticks(1, A.FIRE)
+	_check(caster._state.ammo == 0 and caster._state.cooldowns.reload > 1.6, "Last portion starts refill")
+	await _ticks(99)
+	_check(caster._state.ammo == 8, "Refills automatically after releasing fire")
 	await _set_lane(&"omar", START, LANE, OTHER)
 	first._state.team = 0
 	first._state.kit = &"ibrahim"
@@ -58,7 +63,13 @@ func _charge_check() -> void:
 	await _ticks(2)
 	_check(first._state.hp == 0. and caster._state.ammo == 0 and caster._state.cooldowns.reload > 1.6,
 			"Close bucket eliminates one target and forces a refill")
-	await _set_lane(&"omar", START, START + Vector3.FORWARD * 2.2, OTHER)
+	await _set_lane(&"omar", START, START + Vector3.FORWARD * 4.4, OTHER)
+	await _ticks(32, A.MELEE)
+	_check(first._state.hp == 0., "Bucket reaches a visible enemy at 4.4 metres")
+	await _set_lane(&"omar", Vector3(4,0,0), Vector3(4,0,-4.2), OTHER)
+	await _ticks(32, A.MELEE)
+	_check(first._state.hp == 100., "Extended bucket still stops at a wall")
+	await _set_lane(&"omar", START, START + Vector3.FORWARD * 4.6, OTHER)
 	await _ticks(32, A.MELEE)
 	_check(first._state.hp == 100. and caster._state.ammo == 0, "A miss also costs the bucket")
 	await _set_lane(&"omar", START, START + Vector3.FORWARD * 1.35, OTHER)

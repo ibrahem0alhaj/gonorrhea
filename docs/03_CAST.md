@@ -1,6 +1,6 @@
 # Ten friends · ten ways to ruin a normal dinner
 
-Ibrahim and Omer have individual kits, movement profiles and health pools. Omer uses a wider collision capsule. The remaining eight share a weapon and have distinct signature skills. Roles below are design notes. Character selection shows names and ability details.
+Ibrahim and Omer have individual kits, movement profiles and health pools. Omer uses a wider collision capsule. The remaining eight share a weapon and have distinct signature skills. Every character reloads automatically after the last shot. Press R to reload early. Roles below are design notes. Character selection shows names and ability details.
 
 | Character | Role | E · signature | Cooldown | F · melee |
 |---|---|---|---:|---|
@@ -81,9 +81,9 @@ English alternate — “Original parts. Different originals.”
 
 **C · Belly Rush** · Rush up to 5.4 m and shove the first opponent for 18 damage. Cooldown is 10 s.
 
-**E · Hot Sauce** · Coat the next 6 s of throws. Hot Sauce drops 2.4 s spills. Burns deal 3 damage every half second and linger for 1.55 s without stacking. Cooldown is 21 s.
+**E · Hot Sauce** · Coat the next 6 s of throws. Each spill covers a radius of 0.85 m for 2.4 s. Burns deal 3 damage every half second and linger for 1.55 s without stacking. Cooldown is 21 s.
 
-**F · Whole Bucket** · Lock the attack direction for 0.42 s. The nearest visible enemy in the cone within 2.05 m is knocked out, even with a shield. This costs all remaining portions and forces a refill on hit or miss. Cooldown is 18 s.
+**F · Whole Bucket** · Lock the attack direction for 0.42 s. The nearest visible enemy in the cone within 4.5 m is knocked out, even with a shield. This costs all remaining portions and forces a refill on hit or miss. Cooldown is 18 s.
 
 **V · Open Buffet** · Hold left mouse to fire a three-way fan every 0.265 s for 6 s. Each portion deals 16 damage or heals 3. The middle throw drops the hot trail. All three can apply burn. You have unlimited portions, with Whole Bucket unavailable until the effect ends.
 

@@ -1,4 +1,4 @@
-# 10 Unread · development contract
+# Unread · development contract
 
 **One chat, one role, one task, one pull request.** Private repo `ibrahem0alhaj/gonorrhea`. Ibrahim reviews and merges. Work on the local PC. Never share accounts.
 

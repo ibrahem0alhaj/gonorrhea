@@ -13,12 +13,12 @@ const SAUCE_COOLDOWN := 21.
 const MEAL_COOLDOWN := 22.
 const BUCKET_TIME := .42
 const BUCKET_COOLDOWN := 18.
-const BUCKET_REACH := 2.05
+const BUCKET_REACH := 4.5
 const BUFFET_TIME := 6.
 const BUFFET_RATE := .265
 const FAN := .145
 const TRAIL_TIME := 2.4
-const RADIUS := .56
+const RADIUS := .85
 const BURN_TIME := 1.55
 const MAX_PATCHES := 48
 
@@ -75,7 +75,7 @@ static func bucket_direction(pawn: Pawn, path: Dictionary) -> Vector3:
 	var forward := -pawn.global_basis.z
 	var offset: Vector3 = path.focus - pawn.global_position
 	offset.y = 0.
-	if path.target is Pawn and not path.cover and offset.length_squared() < 9. and offset.dot(forward) > 0.:
+	if path.target is Pawn and not path.cover and offset.length_squared() <= BUCKET_REACH * BUCKET_REACH and offset.dot(forward) > 0.:
 		var angle := forward.signed_angle_to(offset.normalized(), Vector3.UP)
 		return forward.rotated(Vector3.UP,clampf(angle,-.42,.42))
 	return forward
@@ -210,7 +210,7 @@ func _advance(host, pawn: Pawn, drum: Throw, dt: float) -> bool:
 
 
 func _splash(host, pawn: Pawn, at: Vector3) -> void:
-	var floor_hit := Aim.trace(pawn, at + Vector3.UP * .04, at + Vector3.DOWN * 2.65, GameContract.WORLD_LAYER)
+	var floor_hit := Aim.trace(pawn, at + Vector3.UP * .04, at + Vector3.DOWN * 3.6, GameContract.WORLD_LAYER)
 	if not floor_hit or floor_hit.normal.y < .7:
 		return
 	for old in _sauce:

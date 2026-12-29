@@ -5,6 +5,8 @@ const Food := preload("res://cast/bucket_model.gd")
 const Kit := preload("res://combat/omar_kit.gd")
 const Aim := preload("res://combat/aim.gd")
 const Mix := preload("res://fx/game_mix.gd")
+const SAUCE := preload("res://fx/hot_sauce.gdshader")
+static var _pool: BoxMesh
 const Bank := Mix.Bank
 const THROWS := [
 	Bank.SFX[&"toss"], Bank.SFX[&"toss2"],
@@ -145,15 +147,23 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 			if now - _last_patch >= 240:
 				_sample(&"sauce", data.at, -11.)
 				_last_patch = now
-			var patch := _prop(self, &"spill")
+			if not _pool:
+				_pool = BoxMesh.new()
+				_pool.size = Vector3(2., .18, 2.)
+				var paint := ShaderMaterial.new()
+				paint.shader = SAUCE
+				_pool.material = paint
+			var patch := MeshInstance3D.new()
+			patch.mesh = _pool
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			patch.global_position = data.at + data.up*.012
+			add_child(patch)
+			patch.global_position = data.at
 			patch.quaternion = Quaternion(Vector3.UP,data.up)
-			patch.scale = Vector3.ONE*.1
+			patch.scale = Vector3.ONE*.2
 			var grow := patch.create_tween()
-			grow.tween_property(patch,"scale",Vector3.ONE,.085)
-			grow.tween_interval(Kit.TRAIL_TIME-.355)
-			grow.tween_property(patch,"scale",Vector3.ONE*.015,.27)
+			grow.tween_property(patch,"scale",Vector3.ONE * Kit.RADIUS,.07)
+			grow.tween_interval(Kit.TRAIL_TIME-.19)
+			grow.tween_property(patch,"scale",Vector3.ONE*.08,.12)
 			grow.tween_callback(patch.queue_free)
 		&"bucket":
 			var pail := _prop(self,&"bucket")

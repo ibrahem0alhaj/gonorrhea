@@ -3,18 +3,62 @@ extends RefCounted
 
 const TITLE := preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
 const BODY := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
-const INK := Color("#120f27")
-const PANEL := Color("#241f43")
-const CARD := Color("#302a51")
-const EDGE := Color("#514971")
-const DIM := Color("#b8b0d2")
-const PAPER := Color("#fffdfa")
-const GOLD := Color("#ffda38")
-const AQUA := Color("#57f0e0")
-const BLUE := Color("#56baff")
-const ORANGE := Color("#ff9550")
-const RED := Color("#ff6376")
-const LIGHT := Color("#635a93")
+const INK := Color("10112a")
+const PANEL := Color("1a1b3c")
+const CARD := Color("26284e")
+const EDGE := Color("464971")
+const DIM := Color("bac1de")
+const PAPER := Color("fff8e8")
+const GOLD := Color("ffdc32")
+const AQUA := Color("51f7d1")
+const BLUE := Color("51beff")
+const ORANGE := Color("ff9054")
+const RED := Color("ff5268")
+const LIGHT := Color("796cd4")
+const COBALT := Color("3950ea")
+const BERRY := Color("f23b68")
+const CREW := preload("res://ui/menu/crew.png")
+const CUTOUT := preload("res://ui/menu/cutout.gdshader")
+
+
+static func cover(parent: Node, rect: Rect2, heavy: bool, art := TextureRect.new()) -> TextureRect:
+	var material := ShaderMaterial.new()
+	material.shader = CUTOUT
+	material.set_shader_parameter("side", 1. if heavy else 0.)
+	art.material = material
+	art.texture = CREW
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if not art.get_parent():
+		parent.add_child(art)
+	art.position = rect.position
+	art.size = rect.size
+	return art
+
+
+static func slash(canvas: CanvasItem, box: Rect2, tint: Color, lean := 9.) -> void:
+	if not box.has_area():
+		return
+	# A cooldown can start as a subpixel sliver. Never cross its two ends.
+	lean = clampf(lean, -box.size.x*.5, box.size.x*.5)
+	var p := box.position
+	var q := box.end
+	canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(lean,0), Vector2(q.x,p.y),
+			q - Vector2(lean,0), Vector2(p.x,q.y)]), tint)
+
+
+static func stripes(canvas: CanvasItem, at: Vector2, tint: Color, height := 24.) -> void:
+	for i in 3:
+		slash(canvas, Rect2(at + Vector2(i*10,0), Vector2(6+height*.34,height)),tint,height*.34)
+
+
+static func star(canvas: CanvasItem, at: Vector2, radius: float, tint: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 8:
+		var dir := Vector2.UP.rotated(i*PI*.25)
+		points.append(at + dir * radius * (.22 if i%2 else 1.))
+	canvas.draw_colored_polygon(points, tint)
 
 
 static func place(parent: Node, child: Control, rect: Rect2) -> void:
@@ -33,7 +77,7 @@ static func fit(stage: Control, bounds: Vector2, design := Vector2(1280, 720)) -
 static func surface(fill: Color, edge := Color.TRANSPARENT, radius := 9, weight := 1) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
-	box.set_corner_radius_all(radius)
+	box.set_corner_radius_all(mini(radius, 4))
 	if edge.a > 0.:
 		box.set_border_width_all(weight)
 		box.border_color = edge
@@ -76,15 +120,16 @@ static func style_button(b: Button, fill := CARD, font_size := 19) -> void:
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_override("font", TITLE)
 	b.add_theme_font_size_override("font_size", font_size)
-	var normal := surface(fill, fill.darkened(.19) if accent else EDGE, 7)
-	var hover := surface(fill.lightened(.16), PAPER if accent else AQUA, 7)
+	var normal := surface(fill, fill.darkened(.29) if accent else EDGE, 3)
+	var hover := surface(fill.lightened(.13), PAPER if accent else AQUA, 3, 2)
 	var focus := surface(Color.TRANSPARENT, PAPER if accent else AQUA, 8, 2)
-	var off := surface(Color("#393456"), Color("#4b4469"), 7)
+	var off := surface(Color("252746"), Color("373a5d"), 3)
 	for style in [normal, hover, off]:
+		style.skew = Vector2(.065,0) if not b is OptionButton else Vector2.ZERO
 		style.border_width_bottom = 4 if accent else 2
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("pressed", surface(fill.darkened(.12), AQUA if not accent else INK, 7))
+	b.add_theme_stylebox_override("pressed", surface(fill.darkened(.12), AQUA if not accent else INK, 3))
 	b.add_theme_stylebox_override("disabled", off)
 	b.add_theme_stylebox_override("focus", focus)
 	for state in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:

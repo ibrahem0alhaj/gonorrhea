@@ -1,4 +1,4 @@
-# 10 Unread · the game
+# Unread · the game
 
 Ten fictional friends agree to meet for one quiet meal at Adham’s kebab shop in Port Said (بور صعيد). Someone has parked a tuk-tuk at the edge of the dry dock, a bucket has its own health bar and the group admin is still saying “real quick”. The best clip should be a clever play that looks completely ridiculous.
 

@@ -3,12 +3,13 @@ extends Control
 
 const UI := preload("res://ui/match_theme.gd")
 const Info := preload("res://ui/roster.gd")
+const Pick := preload("res://ui/lobby_pick.gd")
 const Symbol := preload("res://ui/symbols.gd")
 const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const RIGHT := HORIZONTAL_ALIGNMENT_RIGHT
-const PANEL_W := 952.
+const PANEL_W := 1040.
 const PITCH := 40.
-const COLS := [50, 179, 322, 418, 519, 622, 726, 814, 900]
+const COLS := [118, 302, 434, 509, 600, 692, 792, 883, 973]
 const TITLES := ["PLAYER", "CHARACTER", "KILLS", "DEATHS", "DAMAGE", "K/D", "R1", "R2", "R3"]
 
 var rows: Array[Dictionary] = []
@@ -23,6 +24,7 @@ var _winner := ""
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	get_parent().resized.connect(_layout)
 	_layout()
 
@@ -59,7 +61,7 @@ func render(history: Array, players: Dictionary, kills: Array, deaths: Array,
 				pair = "%d/%d" % [live_kills, live_deaths]
 			rounds.append(pair)
 		var row: Dictionary = players[slot]
-		rows.append({"slot": slot, "name": row.name, "kit": Info.name_for(row.kit),
+		rows.append({"slot": slot, "name": row.name, "kit": Info.name_for(row.kit), "code": row.kit,
 			"team": row.team, "kills": kills[slot], "deaths": deaths[slot],
 			"damage": damage[slot] if slot < damage.size() else 0, "rounds": rounds})
 	rows.sort_custom(_before)
@@ -78,55 +80,111 @@ func _before(a: Dictionary, b: Dictionary) -> bool:
 func _draw() -> void:
 	if rows.is_empty():
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#0a07208c"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#090921ac"))
+	# Ten rows leave room below for the three match-end actions at y = 636.
 	var height := 199. + PITCH * rows.size()
 	var p := ((size - Vector2(PANEL_W, height)) * .5).round()
 	if _winner:
-		p.y -= 41
-	draw_style_box(UI.surface(Color("#18142dfc"), UI.EDGE, 13, 2),Rect2(p,Vector2(PANEL_W,height)))
-	draw_rect(Rect2(p + Vector2(20,0),Vector2(116,5)), UI.GOLD)
-	UI.text(self,_heading,p.x+24,p.y+36,37,UI.PAPER,true)
-	UI.text(self,_subhead,p.x+25,p.y+73,17,UI.DIM,true)
-	var ffa := _mode == &"left_on_read"
-	if not ffa and rows.size() > 1:
-		UI.text(self, "ROUND WINS", p.x+925,p.y+22,15,UI.DIM,true,RIGHT)
-		UI.text(self, "BLUE   %d" % _wins[0],p.x+782,p.y+53,24,UI.BLUE,true,RIGHT)
-		UI.text(self, "%d   ORANGE" % _wins[1],p.x+805,p.y+53,24,UI.ORANGE,true)
-	else:
-		UI.text(self, "%d / 10 PLAYERS" % rows.size(),p.x+925,p.y+48,20,UI.AQUA,true,RIGHT)
-	draw_style_box(UI.surface(UI.CARD,Color.TRANSPARENT,5),Rect2(p+Vector2(16,98),Vector2(PANEL_W-32,32)))
+		p.y -= 41.
+	var panel := Rect2(p, Vector2(PANEL_W, height))
+	draw_rect(Rect2(p + Vector2(4, 6), panel.size), Color("#07071bd0"))
+	draw_rect(panel, UI.INK)
+	draw_rect(panel, UI.EDGE, false, 2.)
+	var teams := _mode != &"left_on_read" and rows.size() > 1
+	_header(p, teams)
+	UI.slash(self, Rect2(p.x + 16, p.y + 98, PANEL_W - 32, 32), UI.CARD, 6.)
+	UI.slash(self, Rect2(p.x + 743, p.y + 98, 281, 32), UI.EDGE, 6.)
 	for i in TITLES.size():
-		var col: int = COLS[i]
-		UI.text(self,TITLES[i],p.x+col,p.y+114,15,UI.DIM,true,HORIZONTAL_ALIGNMENT_LEFT if i < 2 else CENTER)
+		var align := HORIZONTAL_ALIGNMENT_LEFT if i < 2 else CENTER
+		UI.text(self, TITLES[i], p.x + COLS[i], p.y + 114, 16, UI.PAPER, true, align)
 	for i in rows.size():
-		_player(p + Vector2(0,154 + PITCH * i), rows[i], i)
-	var y := p.y + height - 26
+		_player(p + Vector2(0, 154 + PITCH * i), rows[i], i, teams)
+	_footer(p + Vector2(0, height - 25), teams)
+
+
+func _header(p: Vector2, teams: bool) -> void:
+	var banner := UI.GOLD if _winner else UI.COBALT
+	var ink := UI.INK if _winner else UI.PAPER
+	var accent := UI.BERRY if _winner else UI.AQUA
+	UI.slash(self, Rect2(p.x - 6, p.y + 12, 633, 79), accent, 19.)
+	UI.slash(self, Rect2(p.x - 10, p.y + 8, 633, 79), banner, 19.)
+	# Comic halftone ending in a short run of racing stripes.
+	for y in 7:
+		for x in 8:
+			var at := p + Vector2(531 + 10 * x - 2.5 * y, 17 + 10 * y)
+			draw_circle(at, 1. + x * .33, Color(UI.INK, .25))
+	UI.stripes(self, p + Vector2(555, 30), ink, 33.)
+	UI.star(self, p + Vector2(535, 63), 10., ink)
+	var px := 42
+	while px > 21 and UI.TITLE.get_string_size(_heading, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > 494.:
+		px -= 1
+	var label := _heading
+	if px == 21:
+		label = UI.short_name(_heading.trim_suffix(" WINS"), 395, px) + " WINS"
+	UI.text(self, label, p.x + 29, p.y + 34, px, ink, true)
+	Symbol.paint(self, _mode, p + Vector2(38, 68), 18., ink)
+	UI.text(self, _subhead, p.x + 55, p.y + 68, 17, ink, true)
+	if teams:
+		UI.text(self, "ROUND WINS", p.x + 828, p.y + 23, 16, UI.DIM, true, CENTER)
+		for i in 2:
+			var x := p.x + 648 + i * 182
+			var team := UI.team_color(i)
+			UI.slash(self, Rect2(x, p.y + 37, 179, 44), UI.CARD)
+			UI.slash(self, Rect2(x + 113 * (1 - i), p.y + 37, 66, 44), team)
+			UI.text(self, str(_wins[i]), x + 146 - i * 113, p.y + 58, 32, UI.INK, true, CENTER)
+			UI.text(self, "BLUE" if i == 0 else "ORANGE", x + 59 + 61 * i, p.y + 58, 21, team, true, CENTER)
+	else:
+		var solo := rows.size() == 1 and not _winner
+		var count := "PRACTICE" if solo else "%d / 10 PLAYERS" % rows.size()
+		Symbol.paint(self, &"left_on_read" if solo else &"party", p + Vector2(716, 48), 33., UI.AQUA)
+		UI.text(self, count, p.x + 854, p.y + 48, 29, UI.AQUA, true, CENTER)
+
+
+func _footer(p: Vector2, teams: bool) -> void:
+	draw_rect(Rect2(p.x + 22, p.y - 21, PANEL_W - 44, 1), UI.EDGE)
 	var summary := PackedStringArray()
-	if not ffa and rows.size() > 1:
-		for i in mini(3,_rounds.size()):
+	if teams:
+		for i in mini(3, _rounds.size()):
 			var score: Array = _rounds[i].scores
-			summary.append("R%d   %d–%d" % [i+1,score[0],score[1]])
-	UI.text(self,"     /     ".join(summary) if summary else "Damage includes shields. Overkill is excluded.",
-			p.x+26,y,16,UI.DIM)
-	UI.text(self,"R1 – R3    ·    Kills / deaths",p.x+925,y,16,UI.DIM,false,RIGHT)
+			summary.append("R%d   %d–%d" % [i + 1, score[0], score[1]])
+	var hint := "     /     ".join(summary) if summary else "Damage includes shields. Overkill is excluded."
+	UI.text(self, hint, p.x + 26, p.y, 16, UI.DIM)
+	UI.text(self, "R1 – R3    ·    Kills / deaths", p.x + PANEL_W - 26, p.y, 16, UI.DIM, false, RIGHT)
 
 
-func _player(p: Vector2, row: Dictionary, rank: int) -> void:
+func _player(p: Vector2, row: Dictionary, index: int, teams: bool) -> void:
 	var is_local: bool = _local == row.slot
-	var accent := UI.team_color(row.team)
-	var fill := Color("#2b424f") if is_local else UI.PANEL if rank % 2 == 0 else Color("#1f1a39")
-	draw_style_box(UI.surface(fill, UI.AQUA if is_local else Color.TRANSPARENT, 5),
-			Rect2(p + Vector2(16,-18),Vector2(PANEL_W-32,36)))
-	draw_rect(Rect2(p.x+20,p.y-12,4,24),accent)
-	if row.slot == 0:
-		Symbol.paint(self,&"host",p+Vector2(36,0),15,UI.GOLD)
-	UI.text(self,UI.short_name(row.name,74 if is_local else 117,18),p.x+COLS[0],p.y,18,UI.PAPER)
+	var accent := UI.team_color(row.team) if teams else UI.AQUA
+	var fill := UI.PANEL if index % 2 == 0 else Color("#212246")
+	var box := Rect2(p + Vector2(16, -18), Vector2(PANEL_W - 32, 36))
 	if is_local:
-		UI.text(self,"YOU",p.x+131,p.y,13,UI.AQUA,true)
-	UI.text(self,row.kit,p.x+COLS[1],p.y,17,accent)
-	var ratio := "%.2f" % (float(row.kills) / maxi(1,row.deaths))
-	var values := [str(row.kills),str(row.deaths),str(row.damage),ratio]
+		UI.slash(self, box, UI.AQUA, 6.)
+		fill = Color("#173451")
+		box = box.grow(-2.)
+	UI.slash(self, box, fill, 6.)
+	UI.slash(self, Rect2(p.x + 743, p.y - 16, 273, 32), Color(UI.LIGHT, .1), 6.)
+	# Keep team names as well as ink colours so the two sides read in monochrome.
+	UI.slash(self, Rect2(p.x + 16, p.y - 18, 77, 36), accent, 6.)
+	if teams:
+		UI.text(self, "BLUE" if row.team == 0 else "ORANGE", p.x + 55, p.y, 16, UI.INK, true, CENTER)
+	else:
+		Symbol.paint(self, &"left_on_read", p + Vector2(55, 0), 23., UI.INK)
+	if row.slot == 0:
+		Symbol.paint(self, &"host", p + Vector2(104, 0), 17., UI.GOLD)
+	UI.text(self, UI.short_name(row.name, 92 if is_local else 136, 18), p.x + COLS[0], p.y, 18, UI.PAPER)
+	if is_local:
+		UI.slash(self, Rect2(p.x + 214, p.y - 10, 41, 21), UI.AQUA, 4.)
+		UI.text(self, "YOU", p.x + 235, p.y, 14, UI.INK, true, CENTER)
+	if row.code in [&"omar", &"ibrahim"]:
+		var art := Pick.OMER if row.code == &"omar" else Pick.FACE
+		draw_texture_rect(art, Rect2(p.x + 264, p.y - 16, 32, 32), false)
+	else:
+		Symbol.paint(self, row.code, p + Vector2(280, 0), 22., accent)
+	UI.text(self, row.kit, p.x + COLS[1], p.y, 18, accent)
+	var ratio := "%.2f" % (float(row.kills) / maxi(1, row.deaths))
+	var values := [str(row.kills), str(row.deaths), str(row.damage), ratio]
 	for i in 4:
-		UI.text(self,values[i],p.x+COLS[2+i],p.y,19,UI.GOLD if i == 2 else UI.PAPER,i < 3,CENTER)
+		UI.text(self, values[i], p.x + COLS[2+i], p.y, 20, UI.GOLD if i == 2 else UI.PAPER, i < 3, CENTER)
 	for i in 3:
-		UI.text(self,row.rounds[i],p.x+COLS[6+i],p.y,17,UI.DIM,false,CENTER)
+		var color := UI.DIM if row.rounds[i] == "–" else UI.PAPER
+		UI.text(self, row.rounds[i], p.x + COLS[6+i], p.y, 17, color, false, CENTER)

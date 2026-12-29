@@ -61,6 +61,9 @@ func _run() -> void:
 			_fail("Players did not ready")
 			return
 		_check(session.match_view.lobby.players[1].name == "Guest", "Nickname reaches host")
+		_check(panel._bench != null and panel._bench.actors.size() == 2
+				and panel._bench._snapshot[1].ready and panel._bench._snapshot[1].kit == &"adham",
+				"Host lineup receives guest model and ready state")
 		_check(panel._picks[&"adham"].disabled, "Remote pick locked on host")
 		panel._start.pressed.emit()
 	if not await _wait_for(func(): return session.match_view.phase == PeerSession.Phase.LIVE):

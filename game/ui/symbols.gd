@@ -42,6 +42,50 @@ static func paint(c: CanvasItem, symbol: StringName, at: Vector2, width: float, 
 		return
 	c.draw_set_transform(at, 0., Vector2.ONE * width / 24.)
 	match symbol:
+		&"akeel":
+			# Gold card
+			c.draw_rect(Rect2(-11,-7,22,15),color,false,2.1,true)
+			c.draw_line(Vector2(-10,-2),Vector2(10,-2),color,2.6,true)
+			c.draw_rect(Rect2(-7,2,6,2),color)
+			c.draw_circle(Vector2(6,3),1.7,color)
+		&"bajunaid":
+			c.draw_arc(Vector2(-2,0),8.5,0.,TAU,30,color,3.,true)
+			c.draw_arc(Vector2(-2,0),3.7,0.,TAU,22,color,1.4,true)
+			c.draw_polyline(PackedVector2Array([Vector2(-2,8.5),Vector2(10,8.5),Vector2(10,4)]),color,2.6,true)
+		&"weezly":
+			c.draw_polyline(PackedVector2Array([Vector2(-10,5), Vector2(-9,-8), Vector2(-4,-6),
+					Vector2(0,-7), Vector2(3,-2), Vector2(10,2), Vector2(10,6), Vector2(-10,6)]),color,2.4,true)
+			c.draw_line(Vector2(-8,2), Vector2(9,2),color,1.6,true)
+			for i in 2:
+				c.draw_line(Vector2(-3+3*i,-1),Vector2(-1+3*i,-4),color,1.8,true)
+		&"muath":
+			c.draw_rect(Rect2(-10,-6,20,15),color,false,2.3,true)
+			c.draw_rect(Rect2(-4,-10,8,4),color,false,2.,true)
+			c.draw_line(Vector2(-5,1),Vector2(5,1),color,3.,true)
+			c.draw_line(Vector2(0,-3),Vector2(0,6),color,3.,true)
+		&"adham":
+			c.draw_polyline(PackedVector2Array([Vector2(-8,-6),Vector2(-5,10),Vector2(5,10),
+					Vector2(8,-6)]),color,2.5,true)
+			c.draw_line(Vector2(-10,-6),Vector2(10,-6),color,2.5,true)
+			c.draw_line(Vector2(1,-6),Vector2(5,-11),color,2.5,true)
+			c.draw_arc(Vector2(0,1),3.,0.,TAU,18,color,1.7,true)
+		&"osama":
+			var pivot := Vector2(0,9)
+			for i in 7:
+				var tip := pivot + Vector2.UP.rotated((i-3)*.34)*18.
+				c.draw_line(pivot,tip,color,1.6,true)
+			c.draw_arc(pivot,18.,-PI*.5-1.02,-PI*.5+1.02,26,color,2.5,true)
+			c.draw_arc(pivot,13.,-PI*.5-1.02,-PI*.5+1.02,26,color,1.7,true)
+		&"meshari":
+			c.draw_arc(Vector2.ZERO,9.7,0.,TAU,32,color,2.6,true)
+			c.draw_circle(Vector2.ZERO,3.,color)
+			for i in 3:
+				c.draw_line(Vector2.ZERO,Vector2.DOWN.rotated(i*TAU/3.)*9.,color,2.8,true)
+		&"abdulaziz":
+			c.draw_circle(Vector2(3,-4),6.,color,false,2.4,true)
+			c.draw_polyline(PackedVector2Array([Vector2(-3,-3),Vector2(-10,7),
+					Vector2(-7,10),Vector2(3,2)]),color,2.3,true)
+			c.draw_line(Vector2(0,-9),Vector2(8,-1),color,1.7,true)
 		&"sun":
 			c.draw_circle(Vector2.ZERO, 5.4, color)
 			for i in 8:
