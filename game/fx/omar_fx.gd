@@ -19,13 +19,40 @@ const AUDIO := {
 	&"buffet": Bank.SFX[&"buffet"], &"sauce": Bank.SFX[&"sauce"],
 	&"meal": Bank.SFX[&"meal"], &"tick": Bank.SFX[&"heal"]
 }
+# Only idle objects count against these per-thrower limits. Every incoming
+# cue still gets its full visual effect, including overlapping buffet fans.
+const SPARE_THROWS := 9
+const SPARE_BURSTS := 6
+const SPARE_PATCHES := 16
+
 class Toss:
-	var prop: Node3D
+	var prop: MeshInstance3D
 	var streak: MeshInstance3D
 	var from: Vector3
 	var v: Vector3
 	var age := 0.
 
+class Burst extends Node3D:
+	var chips: Array[MeshInstance3D] = []
+	var targets := PackedVector3Array()
+	var plus: Label3D
+	var age := 0.
+
+	func advance(delta: float) -> void:
+		age += delta
+		# The original ease-out, spin and delayed shrink share one clock.
+		var left := maxf(0., 1. - age / .23)
+		var shrink := lerpf(1., .01, clampf((age - .09) / .19, 0., 1.))
+		var spin := Basis(Vector3.RIGHT, 3.8 * minf(age / .24, 1.)).scaled(Vector3.ONE * shrink)
+		for i in targets.size():
+			chips[i].transform = Transform3D(spin, targets[i] * (1. - left * left))
+		if plus and plus.visible:
+			plus.position.y = lerpf(.2, .73, minf(age / .32, 1.))
+
+var _spare_throws: Array[Toss] = []
+var _spare_bursts: Array[Burst] = []
+var _spare_patches: Array[MeshInstance3D] = []
+var _bursts: Array[Burst] = []
 var local_player := false
 var _last_toss := 0
 var flying: Dictionary[int, Toss] = {}
@@ -59,14 +86,25 @@ func _prop(parent: Node3D, kind: StringName) -> MeshInstance3D:
 
 func _launch(data: Dictionary) -> void:
 	_sample(&"toss", data.start, -4.)
+	var kind := &"spicy" if data.hot else &"drum"
+	var tint := RED if data.hot else SUN
 	for i in (3 if data.fan else 1):
-		var toss := Toss.new()
+		_end(data.id + i)
+		var toss: Toss
+		if _spare_throws.is_empty():
+			toss = Toss.new()
+			toss.prop = _prop(self, kind)
+			toss.streak = panel(self, Vector3.ZERO, Vector3(.027,.027,.46), tint,.01,true)
+		else:
+			toss = _spare_throws.pop_back()
+			toss.prop.mesh = Food.mesh(kind)
+			toss.streak.material_override = coat(tint, true)
+		toss.age = 0.
 		toss.from = data.start
 		toss.v = Kit.spread_velocity(data.v, i)
-		toss.prop = _prop(self, &"spicy" if data.hot else &"drum")
-		toss.prop.global_position = toss.from
-		toss.prop.scale = Vector3.ONE * (1.05 if data.fan else 1.24)
-		toss.streak = panel(self, Vector3.ZERO, Vector3(.027,.027,.46), RED if data.hot else SUN,.01,true)
+		var size := 1.05 if data.fan else 1.24
+		toss.prop.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), toss.from)
+		toss.prop.show()
 		toss.streak.hide()
 		flying[data.id + i] = toss
 	set_process(true)
@@ -90,42 +128,77 @@ func _process(delta: float) -> void:
 			toss.streak.show()
 		if toss.age >= 1.02:
 			_end(id)
-	if flying.is_empty() and not is_instance_valid(_danger):
+	for i in range(_bursts.size() - 1, -1, -1):
+		var burst := _bursts[i]
+		burst.advance(delta)
+		if burst.age >= .34:
+			_bursts.remove_at(i)
+			burst.hide()
+			if _spare_bursts.size() < SPARE_BURSTS:
+				_spare_bursts.append(burst)
+			else:
+				burst.queue_free()
+	if flying.is_empty() and _bursts.is_empty() and not is_instance_valid(_danger):
 		set_process(false)
 
 
 func _end(id: int) -> void:
-	if flying.has(id):
-		flying[id].prop.queue_free()
-		flying[id].streak.queue_free()
-		flying.erase(id)
+	if not flying.has(id):
+		return
+	var toss := flying[id]
+	flying.erase(id)
+	toss.prop.hide()
+	toss.streak.hide()
+	if _spare_throws.size() < SPARE_THROWS:
+		_spare_throws.append(toss)
+	else:
+		toss.prop.queue_free()
+		toss.streak.queue_free()
 
 
 func _pop(at: Vector3, heal: bool, hot: bool, count := 6) -> void:
-	var fx := group(self)
+	var fx: Burst
+	if _spare_bursts.is_empty():
+		fx = Burst.new()
+		add_child(fx)
+	else:
+		fx = _spare_bursts.pop_back()
+	fx.age = 0.
 	fx.global_position = at
-	if heal:
-		var sprite := Label3D.new()
-		sprite.text = "+"
-		sprite.font_size = 80
-		sprite.outline_size = 8
-		sprite.modulate = Color("#60ffd0")
-		sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sprite.position = Vector3.UP*.2
-		fx.add_child(sprite)
-		sprite.create_tween().tween_property(sprite,"position:y",.73,.32)
+	if heal and not fx.plus:
+		fx.plus = Label3D.new()
+		fx.plus.text = "+"
+		fx.plus.font_size = 80
+		fx.plus.outline_size = 8
+		fx.plus.modulate = Color("#60ffd0")
+		fx.plus.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		fx.add_child(fx.plus)
+	if fx.plus:
+		fx.plus.visible = heal
+	fx.targets.resize(count)
 	for i in count:
 		var a := TAU * i / count
 		var color := AQUA if heal else RED if hot and i%2 == 0 else SUN
-		var chip := panel(fx,Vector3.ZERO, Vector3(.042,.046,.031), color,.007,true)
-		var end := Vector3(sin(a),.2+i%3*.36,cos(a)) * randf_range(.2,.43)
-		var motion := chip.create_tween().set_parallel()
-		motion.tween_property(chip,"position",end,.23).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		motion.tween_property(chip,"rotation:x",3.8,.24)
-		motion.tween_property(chip,"scale",Vector3.ONE*.01,.19).set_delay(.09)
-	var fade := fx.create_tween()
-	fade.tween_interval(.34)
-	fade.tween_callback(fx.queue_free)
+		if i == fx.chips.size():
+			fx.chips.append(panel(fx,Vector3.ZERO, Vector3(.042,.046,.031), color,.007,true))
+		else:
+			fx.chips[i].material_override = coat(color, true)
+			fx.chips[i].show()
+		fx.targets[i] = Vector3(sin(a),.2+i%3*.36,cos(a)) * randf_range(.2,.43)
+	for i in range(count, fx.chips.size()):
+		fx.chips[i].hide()
+	fx.advance(0.)
+	fx.show()
+	_bursts.append(fx)
+	set_process(true)
+
+
+func _retire_patch(patch: MeshInstance3D) -> void:
+	patch.hide()
+	if _spare_patches.size() < SPARE_PATCHES:
+		_spare_patches.append(patch)
+	else:
+		patch.queue_free()
 
 
 func react(data: Dictionary, pawn: Node3D) -> void:
@@ -153,10 +226,15 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 				var paint := ShaderMaterial.new()
 				paint.shader = SAUCE
 				_pool.material = paint
-			var patch := MeshInstance3D.new()
-			patch.mesh = _pool
-			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(patch)
+			var patch: MeshInstance3D
+			if _spare_patches.is_empty():
+				patch = MeshInstance3D.new()
+				patch.mesh = _pool
+				patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(patch)
+			else:
+				patch = _spare_patches.pop_back()
+				patch.show()
 			patch.global_position = data.at
 			patch.quaternion = Quaternion(Vector3.UP,data.up)
 			patch.scale = Vector3.ONE*.2
@@ -164,7 +242,7 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 			grow.tween_property(patch,"scale",Vector3.ONE * Kit.RADIUS,.07)
 			grow.tween_interval(Kit.TRAIL_TIME-.19)
 			grow.tween_property(patch,"scale",Vector3.ONE*.08,.12)
-			grow.tween_callback(patch.queue_free)
+			grow.tween_callback(_retire_patch.bind(patch))
 		&"bucket":
 			var pail := _prop(self,&"bucket")
 			pail.global_position = data.start
@@ -199,6 +277,16 @@ func react(data: Dictionary, pawn: Node3D) -> void:
 			_sample(data.phase, at,-5.)
 			_pop(at,false,true,14)
 		&"clear":
+			# Detach before deferred deletion so bound tweens cannot return a
+			# cancelled patch or spawn a late bucket impact after a reset.
 			for node in get_children():
+				remove_child(node)
 				node.queue_free()
 			flying.clear()
+			_bursts.clear()
+			_spare_throws.clear()
+			_spare_bursts.clear()
+			_spare_patches.clear()
+			_danger = null
+			_thrower = null
+			set_process(false)

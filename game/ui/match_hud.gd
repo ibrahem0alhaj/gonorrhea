@@ -22,6 +22,7 @@ var crosshair := 0
 var crosshair_size := 1.
 var sight: PlayCamera
 var _aim := SightMark.new()
+var _sight_layer := Control.new()
 var _face := TextureRect.new()
 var _portrait := ShaderMaterial.new()
 var _accent := UI.BLUE
@@ -51,7 +52,10 @@ func _ready() -> void:
 	_face.size = Vector2(55,55)
 	_face.hide()
 	add_child(_face)
-	add_child(_aim)
+	_sight_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_sight_layer)
+	_sight_layer.draw.connect(_reticle)
+	_sight_layer.add_child(_aim)
 	_feather = _make_feather()
 	get_parent().resized.connect(_layout)
 	_layout()
@@ -66,6 +70,8 @@ func _layout() -> void:
 	scale = Vector2.ONE * factor
 	size = bounds/factor
 	_face.position = Vector2(9,size.y-66)
+	_sight_layer.size = size
+	queue_redraw()
 
 
 static func _make_feather() -> ImageTexture:
@@ -124,16 +130,20 @@ func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 
 func _process(delta: float) -> void:
 	if visible and _local:
+		# Keep the sight and trajectory at display rate. The rest of the
+		# HUD can retain its drawing between snapshots unless a fade is active.
+		_sight_layer.queue_redraw()
+		if (_hint_left > 0. and _hint_left - delta < .45) or _lost_hp > 0.:
+			queue_redraw()
 		_hint_left = maxf(0., _hint_left - delta)
 		_flash = maxf(0., _flash - delta)
 		_lost_hp = move_toward(_lost_hp, _last_hp, delta * GameContract.max_health(_local.kit)*.85)
 		if _lost_hp <= _last_hp:
 			_lost_hp = 0.
-		queue_redraw()
 
 
 func _draw() -> void:
-	_aim.visible = _local != null and _local.hp > 0. and _view.phase != Rules.Phase.COUNTDOWN
+	_sight_layer.visible = _local != null and _local.hp > 0. and _view.phase != Rules.Phase.COUNTDOWN
 	if not _local:
 		return
 	_match_strip()
@@ -145,8 +155,6 @@ func _draw() -> void:
 		_banner("RESPAWNING IN %d" % ceili(_view.respawn[_local.slot]),_accent)
 	elif _view.phase == Rules.Phase.COUNTDOWN:
 		_banner("STARTING IN %d" % ceili(_view.seconds),_accent)
-	else:
-		_reticle()
 
 
 func _health(p: Vector2) -> void:
@@ -368,6 +376,8 @@ func _banner(message: String, ink: Color) -> void:
 
 
 func _reticle() -> void:
+	if not _local:
+		return
 	var at := size*.5
 	var aimed := sight.focus if sight else 0.
 	var target := sight.target if sight else PlayCamera.Target.CLEAR
@@ -391,17 +401,17 @@ func _reticle() -> void:
 				continue
 			var pix := sight.unproject_position(pt) / scale
 			if pix.distance_to(at)>16. and pix.distance_to(prev)>5.:
-				draw_circle(pix,2.25,Color(UI.INK,.58*aimed),true,-1.,true)
-				draw_circle(pix,1.3,Color(ink,.93*aimed),true,-1.,true)
+				_sight_layer.draw_circle(pix,2.25,Color(UI.INK,.58*aimed),true,-1.,true)
+				_sight_layer.draw_circle(pix,1.3,Color(ink,.93*aimed),true,-1.,true)
 				prev = pix
 	var healing := target == PlayCamera.Target.HEAL
 	_aim.paint(size * .5, crosshair, crosshair_size, _local.kit, gap, ink, healing)
 	var radius_hit := 13. * crosshair_size + _flash * 19. if _flash > 0. else 0.
 	if chef and sight and sight.bucket_close:
 		var hint := at + Vector2(0,23+11*crosshair_size)
-		UI.slash(self,Rect2(hint-Vector2(16,11),Vector2(32,22)),UI.INK,4.)
-		UI.slash(self,Rect2(hint-Vector2(13,9),Vector2(26,18)),_accent,3.)
-		Style.text(self,"F",hint.x,hint.y,14,UI.INK,true,CENTER)
+		UI.slash(_sight_layer,Rect2(hint-Vector2(16,11),Vector2(32,22)),UI.INK,4.)
+		UI.slash(_sight_layer,Rect2(hint-Vector2(13,9),Vector2(26,18)),_accent,3.)
+		Style.text(_sight_layer,"F",hint.x,hint.y,14,UI.INK,true,CENTER,scale.x)
 	var reload_left: float = _local.cooldowns.get(&"reload",0.)
 	var wind: float = _local.cooldowns.get(&"melee_windup",0.) if chef else 0.
 	var progress := -1.

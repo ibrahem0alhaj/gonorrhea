@@ -18,11 +18,13 @@ func _init() -> void:
 	rng.seed = 91274
 
 
-func bake(parent: Node3D, title: String, material: Material) -> void:
+func bake(parent: Node3D, title: String, material: Material) -> MeshInstance3D:
 	for location in _hooks.values():
 		lamps.append(location)
 	_hooks.clear()
-	super.bake(parent, title, material)
+	var piece := super.bake(parent, title, material)
+	piece.extra_cull_margin = .1 # Maximum wind displacement of fabric and fronds.
+	return piece
 
 
 func turn(start: int, pivot: Vector3, yaw: float) -> void:
@@ -30,9 +32,7 @@ func turn(start: int, pivot: Vector3, yaw: float) -> void:
 	for hook in _hooks:
 		if hook >= start:
 			_hooks[hook] = pivot + basis * (_hooks[hook] - pivot)
-	for i in range(start, vertices.size()):
-		vertices[i] = pivot + basis * (vertices[i] - pivot)
-		normals[i] = basis * normals[i]
+	transform_tail(start, Transform3D(basis, pivot), pivot)
 
 
 func rug(at: Vector3, width: float, length: float, color: Color, angle := 0.0) -> void:

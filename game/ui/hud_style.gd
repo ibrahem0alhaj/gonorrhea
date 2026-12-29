@@ -15,8 +15,8 @@ static func accent(kit: StringName) -> Color:
 ## Lay out in 720p coordinates, then size glyphs and snap their baselines
 ## in actual window pixels. The aim point itself stays at the optical centre.
 static func text(c: Control, title: String, x: float, y: float, px: int, ink := UI.PAPER,
-		bold := false, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	var s := c.scale.x
+		bold := false, align := HORIZONTAL_ALIGNMENT_LEFT, inherited_scale := 1.) -> void:
+	var s := c.scale.x * inherited_scale
 	c.draw_set_transform(Vector2.ZERO,0.,Vector2.ONE/s)
 	UI.text(c,title,x*s,y*s,maxi(9,roundi(px*s)),ink,bold,align)
 	c.draw_set_transform(Vector2.ZERO)

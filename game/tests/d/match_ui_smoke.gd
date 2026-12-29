@@ -20,6 +20,7 @@ func _run() -> void:
 	settings.config_path = "user://match-ui-%d.cfg" % OS.get_process_id()
 	root.add_child(main)
 	await process_frame
+	_check(root.disable_3d, "Home skips the arena")
 	var panel = shell.party_lobby
 	var session: PeerSession = main.get_node("Session")
 	if session.host(17541) != OK:
@@ -27,6 +28,7 @@ func _run() -> void:
 		quit(1)
 		return
 	_check(panel.visible and panel._start.disabled, "Ready gates Start")
+	_check(root.disable_3d, "The picker skips the arena")
 	_check(panel._picks.size() == 10 and panel._modes.size() == 3, "All current choices available")
 	_check(panel._picks[&"ibrahim"].chosen and not panel._start.visible,
 			"Only Ready Up appears before the lineup")
@@ -146,6 +148,7 @@ func _run() -> void:
 	_click(panel._start)
 	await physics_frame
 	_check(shell.instruments.visible and not panel.visible, "Match HUD replaces the roster")
+	_check(not root.disable_3d, "Practice restores the world")
 	_check(session.local_pawn.position.distance_to(session.arena.get_node("Spawns/FFA/Start1").position)<.05, "College FFA")
 	session.set_lobby_arena(Lobby.PORT)
 	_check(session.match_view.lobby.arena_id == Lobby.COLLEGE, "No map changes while playing")
@@ -205,11 +208,13 @@ func _run() -> void:
 	_key(KEY_ESCAPE, true)
 	_key(KEY_ESCAPE, false)
 	_check(not settings.visible and shell.menu.visible, "Settings close into the menu")
+	_check(not root.disable_3d, "Transparent overlays keep the world")
 	shell._resume.pressed.emit()
 	_check(not shell.menu.visible and main.reticle.visible, "Resume play")
 	main._open_menu()
 	shell._back.pressed.emit()
 	_check(panel.visible and not shell.instruments.visible and not shell.menu.visible, "Return to lobby")
+	_check(root.disable_3d, "Leaving practice pauses the world again")
 	panel.leave_requested.emit()
 	_check(shell.connect_panel.visible and not shell.party_scoreboard.visible, "Leave cleanly")
 	_check(session.host(17541) == OK and session.match_view.lobby.arena_id == Lobby.PORT

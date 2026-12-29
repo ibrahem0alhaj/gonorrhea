@@ -172,7 +172,10 @@ func skyline(parent: Node3D, material: Material) -> void:
 			var height := h * rng.randf_range(.65, 1.28)
 			var width := rng.randf_range(5, 19)
 			_headland(at, width, height, rng)
+	bake(parent, "Headlands", material)
 	for i in 52:
+		if i % 13 == 0 and i > 0:
+			bake(parent, "Skyline%d" % i, material)
 		var angle := lerpf(-.42, PI + .42, i / 51.0)
 		var dir := Vector3.RIGHT.rotated(Vector3.UP, angle)
 		var h := rng.randf_range(9, 24)
@@ -187,6 +190,7 @@ func skyline(parent: Node3D, material: Material) -> void:
 		for j in range(-1, 2):
 			box(base + Vector3(2.5 * j, h - 2.4, 5.52), Vector3(1.08, 2.4, .14), WOOD, Finish.WINDOW if (j + i) % 4 != 1 else Finish.PAINT)
 			box(base + Vector3(-5.52 * signf(dir.x), h - 2.4, 2.5 * j), Vector3(.14, 2.4, 1.08), TEAL, Finish.WINDOW if (2 * j + i) % 3 else Finish.PAINT)
+	bake(parent, "OldTown", material)
 	for i in 12:
 		var x := -52 + i * 9
 		box(Vector3(x, 10.27, -39), Vector3(8.9, .59, 2.23), CREAM)
@@ -194,10 +198,11 @@ func skyline(parent: Node3D, material: Material) -> void:
 			box(Vector3(x + j * 2.25 - 3.4, 11, -39), Vector3(1.15, .95, 1.82), STONE)
 		if i % 3 == 0:
 			palm(Vector3(x, 0, -43), rng.randf_range(13, 18))
+	bake(parent, "NorthPalms", material)
 	for s: int in [-1, 1]:
 		for z in range(-34, 39, 12):
 			palm(Vector3(58 * s, 0, z), rng.randf_range(8.8, 13.8))
-	bake(parent, "OldTown", material)
+		bake(parent, "WestPalms" if s < 0 else "EastPalms", material)
 	# Gulls bank above the water, beyond the play space.
 	for i in 13:
 		var origin := Vector3(rng.randf_range(-54, 64), rng.randf_range(13, 30), rng.randf_range(52, 92))
@@ -209,4 +214,5 @@ func skyline(parent: Node3D, material: Material) -> void:
 			tri(origin, back, edge, INK, Finish.GULL)
 			tri(back, edge, tip, INK, Finish.GULL)
 			tri(back, tip, edge, INK, Finish.GULL)
-	bake(parent, "Gulls", material)
+	# The shader moves each gull up to 18 metres from its starting point.
+	bake(parent, "Gulls", material).extra_cull_margin = 18.

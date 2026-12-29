@@ -39,7 +39,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var viewport := get_parent().get_viewport()
 	var eye := viewport.get_camera_3d()
-	var active := eye and eye.projection == Camera3D.PROJECTION_PERSPECTIVE
+	var active := not viewport.disable_3d and eye and eye.projection == Camera3D.PROJECTION_PERSPECTIVE
 	if active:
 		var pos := eye.global_position
 		active = pos.y > _height+.04
