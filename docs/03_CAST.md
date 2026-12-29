@@ -17,7 +17,7 @@ Ibrahim and Omer have individual kits, movement profiles and health pools. Omer 
 
 ## Ibrahim
 
-175 HP. Light movement. A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. Swept hair, beard, cyan visor, teal hoodie, keyboard and an eight-antenna router.
+175 HP. Light movement. A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. A turquoise streak in his spiky hair matches his high-collared jacket. He carries a bright keyboard and an eight-antenna router.
 
 **Packet Loss** · Hold left mouse to fire a 26 m beam. Each 0.1 s tick costs one cell and deals 6.75 damage. Press R to reseat the USB plug and reload all 50 cells in 1.5 s. F swings the keyboard for the shared 24 damage and 3 m shove.
 
@@ -31,11 +31,7 @@ Ibrahim and Omer have individual kits, movement profiles and health pools. Omer 
 
 **Counter** · Change direction between pings. Leave the router’s radius during the warning, or space out shots and use melee.
 
-**Voice** · Syrian Arabic
-
-لك مين كبس موافق عالكل؟
-
-*Who clicked ‘accept all’ again?*
+**Sound** · [Ibrahim’s effects](../source/cast/ibrahim.md#sound) include positional sonar, the keyboard beam and the EMP warning. He has no dialogue.
 
 **Test** · Check the three directional sounds from an allied position. The opponent should see a warning without private markers. In Solo Practice press T to place a target on open ground. Use E, C, then hold left mouse to trigger Full Bars. Try V beside the target and watch the target bar change color.
 
@@ -77,7 +73,7 @@ English alternate — “Original parts. Different originals.”
 
 ## Omer
 
-300 HP. The Bucket Boss is an Egyptian street-food regular with dark curls, an orange quilted jacket and a red delivery pack. Internal ID `omar` stays stable across game data and assets. The 0.53 m capsule radius gives opponents a wider target and he takes 65% of normal shove distance.
+300 HP. The Bucket Boss is an Egyptian street-food regular who wears his cobalt blue hood up over his curls. White cargo pants and a striped chicken bucket complete the outfit. Internal ID `omar` stays stable across game data and assets. The 0.53 m capsule radius gives opponents a wider target and he takes 65% of normal shove distance.
 
 **Drumsticks** · Eight portions. Hold left mouse to throw once per 0.4 s. A drumstick travels up to 32 m. A hit deals 34 damage or heals an injured ally for 7. Hold right mouse to see the trajectory. R refills in 1.65 s.
 
@@ -95,7 +91,7 @@ English alternate — “Original parts. Different originals.”
 
 **Counter** · Sidestep the bucket warning, stay off the sauce and hit him during Family Meal.
 
-**Voice** · Original Egyptian Arabic. [Model, audio and art notes](../source/cast/omar.md).
+**Sound** · [Omer’s effects](../source/cast/omar.md#audio) distinguish throws, sauce, healing and the buffet. He has no dialogue.
 
 **Test** · Compare a normal throw on an enemy and an injured teammate. Try the bucket at either side of its range limit.
 
@@ -213,12 +209,13 @@ English alternate — “Quick update. Part one of seven.”
 
 ## How C makes it look and sound good
 
+- [Ibrahim](../source/cast/ibrahim.md) and [Omer](../source/cast/omar.md) use Street Ink. Both Blender scenes include modeled facial details, three-tone clothing and team bands on the sleeves. The [game camera effect](../game/fx/world_ink.gdshader) adds contours and color to the lit arenas in Forward+.
 - Use stylized adult humans, readable eyes, strong brows, exaggerated expressions and two or three clean bands of light. Aim for strong silhouettes from 15 m. Give each face a different expression when shoved. Start with a single original rig, a shared animation library and swappable props. Keep the same chest and head centers for every outfit.
 - Bake the humor into reactions. Meshari checks an imaginary mirror after a miss. Muath flashes an empty badge during a rescue. When a voice note misses everyone, a tiny “Played at 2×” pops up. Local visual gags never hide the reticle.
 - Model at game scale. Use one repeatable Blender script and an isolated Godot preview. Authoring source stays under source/cast and runtime GLBs under game/cast. Try 15–30k triangles and one 1K atlas per character initially. Re-evaluate from frame timings. Give the local player a camera fade at close range. Avoid expensive full-screen outlines if an inexpensive rim works.
-- English menus. Saudi banter for Akeel, Meshari and Abdulaziz, Syrian for Ibrahim, Yemeni for Bajunaid, Egyptian for Omer. The two Uzbek characters speak casual Arabic with personal references to places and stories. Ask the friends for their own phrasing, never fake an accent. Adham and Weezly also have short Turkish and Mandarin options. The Arabic lines are drafts to check with the group.
+- English menus. Ibrahim and Omer use sound effects only. The other characters’ lines are drafts to check with the group. Ask the friends for their own phrasing, never fake an accent. Adham and Weezly also have short Turkish and Mandarin options.
 - Use Arabic-capable fonts with an appropriate redistribution license. Use a dedicated auto-direction subtitle label in the English interface. Inspect joined letters, numbers and punctuation on the exported build. Never reverse Arabic strings manually. [Godot internationalization](https://docs.godotengine.org/en/stable/tutorials/i18n/internationalizing_games.html)
-- Use approved original recordings or the Sound tool. Ship the finished lines alone, with voice independent from effects. Dialogue has no captions. Give warnings and ultimate calls priority over banter. Keep unapproved takes and private voice profiles out of Git.
+- Prioritize warnings and ultimate effects during combat. Keep unapproved takes and private voice profiles out of Git.
 - Before recording, each friend picks one phrase they say, one visual signature and a joke to retire. Make sure personal callbacks such as the smaller lunchbox gag are welcome. Keep names fictionalized or use nicknames if requested. The group can remove a line without changing the ability.
 
-[roster.json](roster.json) is a structured planning snapshot for a one-time import. Copy selected gameplay fields to B's runtime resources and approved dialogue to C's bank. Keep the design files out of the exported game.
+[roster.json](roster.json) is a structured planning snapshot for a one-time import. Copy selected gameplay fields to B's runtime resources. Keep the design files out of the exported game.

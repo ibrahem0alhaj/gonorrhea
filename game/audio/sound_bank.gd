@@ -24,22 +24,6 @@ const AMBIENCE := {
 	&"souk": preload("res://assets/audio/ambience/souk.wav"),
 }
 
-const VOICE := {
-	&"accept": preload("res://assets/audio/sfx/voice/accept.wav"),
-	&"catch": preload("res://assets/audio/sfx/voice/catch.wav"),
-	&"empty": preload("res://assets/audio/sfx/voice/empty.wav"),
-	&"enjoy": preload("res://assets/audio/sfx/voice/enjoy.wav"),
-	&"fresh": preload("res://assets/audio/sfx/voice/fresh.wav"),
-	&"hunt": preload("res://assets/audio/sfx/voice/hunt.wav"),
-	&"lag": preload("res://assets/audio/sfx/voice/lag.wav"),
-	&"move": preload("res://assets/audio/sfx/voice/move.wav"),
-	&"open": preload("res://assets/audio/sfx/voice/open.wav"),
-	&"outage": preload("res://assets/audio/sfx/voice/outage.wav"),
-	&"spicy": preload("res://assets/audio/sfx/voice/spicy.wav"),
-	&"task": preload("res://assets/audio/sfx/voice/task.wav"),
-	&"win": preload("res://assets/audio/sfx/voice/win.wav"),
-}
-
 const SFX := {
 	&"ability_end": preload("res://assets/audio/sfx/ability_end.wav"),
 	&"aim": preload("res://assets/audio/sfx/aim.wav"),

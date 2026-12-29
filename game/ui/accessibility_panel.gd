@@ -3,7 +3,7 @@ extends Panel
 signal preferences_changed(sensitivity: float, reduced_shake: bool)
 
 const DEFAULT_SENSITIVITY := 0.0025
-const AUDIO_BUSES := [&"Music", &"Ambience", &"Effects", &"Voice", &"Own steps"]
+const AUDIO_BUSES := [&"Music", &"Ambience", &"Effects", &"Own steps"]
 const DISPLAY := preload("res://ui/menu/BarlowSemiCondensed-ExtraBoldItalic.ttf")
 const BODY := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
 const AQUA := Color("#58efe4")
@@ -16,7 +16,7 @@ var config_path := "user://accessibility.cfg"
 var sensitivity := DEFAULT_SENSITIVITY
 var aim_sensitivity := .68
 var reduced_shake := false
-var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Ambience": 1.0, &"Effects": 1.0, &"Voice": 1.0, &"Own steps": 1.0}
+var volume: Dictionary[StringName, float] = {&"Music": 1.0, &"Ambience": 1.0, &"Effects": 1.0, &"Own steps": 1.0}
 
 
 func _ready() -> void:
@@ -33,7 +33,7 @@ func _ready() -> void:
 	load_preferences()
 	UI.label(controls, Rect2(20,15,310,36), "CONTROLS & AUDIO", 24, UI.AQUA, true)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 1)
+	column.add_theme_constant_override("separation", 4)
 	UI.place(controls, column, Rect2(19,51,316,310))
 	_toggle(column, "Reduced camera shake", reduced_shake, set_reduced_shake)
 	_slider(column, "Mouse sensitivity", 0.25, 4.0, 0.05, sensitivity / DEFAULT_SENSITIVITY,

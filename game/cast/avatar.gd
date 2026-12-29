@@ -6,8 +6,7 @@ const Bucket := preload("res://cast/omar_gear.gd")
 const OMER := preload("res://cast/omar.glb")
 const Gear := preload("res://cast/ibrahim_gear.gd")
 const HERO := preload("res://cast/ibrahim.glb")
-const HERO_SHADER := preload("res://cast/ink.gdshader")
-const EDGE_SHADER := preload("res://cast/outline.gdshader")
+const Ink := preload("res://cast/ink_material.gd")
 const CLIPS := preload("res://cast/mannequin_animations.gd")
 const AIM := preload("res://cast/mannequin_aim.gd")
 const CUE := preload("res://fx/avatar_cue.gd")
@@ -118,19 +117,7 @@ func _apply_look() -> void:
         var template := OMER.instantiate() if _kit == &"omar" else HERO.instantiate()
         body.mesh = template.find_children("*", "MeshInstance3D", true, false)[0].mesh
         template.free()
-        var ink := ShaderMaterial.new()
-        ink.shader = HERO_SHADER
-        if _kit == &"omar":
-            ink.set_shader_parameter(&"portrait",preload("res://cast/omar_face.png"))
-            ink.set_shader_parameter(&"fabric",preload("res://cast/omar_materials.png"))
-            ink.set_shader_parameter(&"nylon",true)
-        else:
-            ink.set_shader_parameter(&"portrait",preload("res://cast/ibrahim_face.png"))
-            ink.set_shader_parameter(&"fabric",preload("res://cast/ibrahim_materials.png"))
-        var outline := ShaderMaterial.new()
-        outline.shader = EDGE_SHADER
-        ink.next_pass = outline
-        body.material_override = ink
+        body.material_override = Ink.new(_kit)
     else:
         body.mesh = _base_mesh
         body.material_override = CEL_MATERIAL

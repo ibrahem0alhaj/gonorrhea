@@ -25,7 +25,6 @@ signal local_impact(eliminated: bool, healed: bool)
 
 const Bar := preload("res://ui/vital_bar.gd")
 const OmerFX := preload("res://fx/omar_fx.gd")
-const Lines := preload("res://fx/ibrahim_lines.gd")
 const Mix := preload("res://fx/game_mix.gd")
 const SFX := Mix.Bank.SFX
 const FIELD_SOUNDS := {
@@ -119,12 +118,10 @@ var last_port := DEFAULT_PORT
 var _round_entities: Node3D
 var _blink_epochs: Dictionary[int, int] = {}
 var _dummy: PracticeTarget
-var _lines := Lines.new()
 var _feedback := preload("res://fx/hit_feedback.gd").new()
 
 
 func _ready() -> void:
-	add_child(_lines)
 	add_child(_feedback)
 	local_impact.connect(_feedback.confirm)
 	play_camera = PlayCamera.new()
@@ -189,7 +186,6 @@ func reconnect() -> void:
 
 
 func leave() -> void:
-	_lines.clear()
 	_feedback.stop()
 	_clear_round_entities()
 	_late_joins.clear()
@@ -468,7 +464,6 @@ func request_lobby() -> void:
 ## Roster changes take effect in a fresh lobby at the round boundary.
 ## D's current set rules keep fixed slot/team history for the lifetime of a set.
 func _return_to_lobby() -> void:
-	_lines.clear()
 	_feedback.stop()
 	_clear_round_entities()
 	_clear_round_cues()
@@ -712,8 +707,6 @@ func _simulate(delta: float) -> void:
 	if _rules.mode == Rules.HOTSPOT and live and not _rules.is_practice():
 		_needs_commit = _needs_commit or prior_mask != _rules.hotspot_mask \
 			or prior_score != _rules.scores[0] + _rules.scores[1]
-	if _rules.phase != phase_before and _rules.phase == Phase.SET_END:
-		_win_line()
 	if _rules.phase != phase_before and _rules.phase != Phase.LIVE:
 		_clear_scan()
 		_clear_round_entities()
@@ -879,11 +872,6 @@ func _collect_event(event: GameEvent) -> void:
 		if _dummy and is_instance_valid(_dummy.pawn) and event.target == _dummy.pawn._state.slot and event.kind in [&"hit", &"ko"]:
 			_dummy.impact(event)
 			local_impact.emit(event.kind == &"ko",false)
-			if event.kind == &"ko":
-				if local_pawn._state.kit == &"ibrahim":
-					_lines.say(&"task")
-				elif local_pawn._state.kit == &"omar":
-					_lines.say(&"fresh")
 			return
 		_events.append(event)
 		if event.kind == &"skill" and event.value.kit == &"osama" and event.value.phase == &"land":
@@ -1094,10 +1082,7 @@ func _apply_view(states: Dictionary, view: Dictionary, tick: int, motion_ack := 
 		_clear_prediction()
 		_clear_round_cues()
 		_clear_round_entities()
-	var ended: bool = view.phase == Phase.SET_END and match_view.get("phase") != Phase.SET_END
 	match_view = view
-	if ended:
-		_win_line()
 	_present_objective()
 	_round = int(view.get("round", 0))
 	for peer_id: int in states:
@@ -1219,23 +1204,6 @@ func _present_event(event: GameEvent) -> void:
 	var avatar := pawn.get_node("VisualRoot/Avatar")
 	if local_pawn and event.source == local_pawn._state.slot and event.kind in [&"hit",&"ko"]:
 		local_impact.emit(event.kind == &"ko",false)
-	if local_pawn and local_pawn._state.kit == &"ibrahim":
-		var own := local_pawn._state.slot
-		if event.kind == &"skill" and event.source == own and event.value.kit == &"ibrahim":
-			if event.value.phase == &"boot":
-				_lines.say(&"outage")
-			elif event.value.phase == &"cast":
-				_lines.say(&"hunt")
-		elif event.kind == &"ko":
-			if event.target == own:
-				_lines.say(&"lag")
-			elif event.source == own:
-				_lines.say(&"task")
-	if local_pawn == pawn and pawn._state.kit == &"omar":
-		if event.kind == &"dash":
-			_lines.say(&"move")
-		elif event.kind == &"reload" and pawn._state.ammo == 0:
-			_lines.say(&"empty")
 	if event.kind != &"skill":
 		if event.kind == &"ko":
 			_clear_field_cues(event.target)
@@ -1254,15 +1222,8 @@ func _present_event(event: GameEvent) -> void:
 			effects.local_player = pawn == local_pawn
 			_round_entities.add_child(effects)
 		effects.react(event.value, pawn)
-		if local_pawn == pawn:
-			match event.value.phase:
-				&"buffet": _lines.say(&"open")
-				&"hot": _lines.say(&"spicy")
-				&"bucket": _lines.say(&"catch")
-				&"splat":
-					if event.value.heal:
-						local_impact.emit(false,true)
-						_lines.say(&"enjoy")
+		if local_pawn == pawn and event.value.phase == &"splat" and event.value.heal:
+			local_impact.emit(false, true)
 	elif FieldCue.LABELS.has(event.value.kit):
 		_present_field_cue(event)
 	elif event.value.kit == &"meshari":
@@ -1454,7 +1415,6 @@ func _start_set() -> void:
 
 func _reset_round() -> void:
 	_round += 1
-	_lines.clear()
 	_feedback.stop()
 	_clear_round_entities()
 	_clear_round_cues()
@@ -1594,14 +1554,3 @@ func place_target() -> void:
 		local_pawn._state.cooldowns[&"target_blocked"] = .95
 	else:
 		Mix.one_shot(_round_entities, SFX[&"target"], _dummy.pawn.global_position, -6.)
-		if local_pawn._state.kit == &"ibrahim":
-			_lines.say(&"accept")
-		elif local_pawn._state.kit == &"omar":
-			_lines.say(&"fresh")
-
-
-func _win_line() -> void:
-	if local_pawn and local_pawn._state.kit in [&"ibrahim", &"omar"]:
-		var side := local_pawn._state.slot if match_view.mode == &"left_on_read" else local_pawn._state.team
-		if side in match_view.set_winners:
-			_lines.say(&"win" if local_pawn._state.kit == &"ibrahim" else &"fresh")

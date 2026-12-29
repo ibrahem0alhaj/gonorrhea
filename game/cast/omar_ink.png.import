@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3u2qcdhswe1a"
-path="res://.godot/imported/ibrahim_face.png-8533c0c79e3eb32781f9743d8be32c8e.ctex"
+uid="uid://cerg0qy3pdpk6"
+path="res://.godot/imported/omar_ink.png-fc86eeb129ba7e334cc72f0d0380a2d9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://cast/ibrahim_face.png"
-dest_files=["res://.godot/imported/ibrahim_face.png-8533c0c79e3eb32781f9743d8be32c8e.ctex"]
+source_file="res://cast/omar_ink.png"
+dest_files=["res://.godot/imported/omar_ink.png-fc86eeb129ba7e334cc72f0d0380a2d9.ctex"]
 
 [params]
 
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

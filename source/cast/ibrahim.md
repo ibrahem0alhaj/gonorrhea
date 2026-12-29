@@ -2,30 +2,34 @@
 
 | Port Said | Fakeeh | Port Said at night |
 | --- | --- | --- |
-| ![Ibrahim in the tiled courtyard](ibrahim_portrait.jpg) | ![Full outfit with the blue team bands](ibrahim_fakeeh_full.jpg) | ![Router with the battery at full charge](ibrahim_night.jpg) |
+| ![Ibrahim in the tiled courtyard](ibrahim_portrait.jpg) | ![Ibrahim’s team bands at the college](ibrahim_fakeeh_full.jpg) | ![Router with the battery at full charge](ibrahim_night.jpg) |
 
-Ibrahim keeps his original painted face, beard and teal silhouette. The cream shoulder panels and sun compass pick up Port Said’s stone and arch motifs. Dark cuffs, navy trousers and the smoke-tinted visor keep their outlines against Fakeeh’s bright walls. Team bands wrap the sleeves, with matching accents on the harness and heels.
+Ibrahim’s turquoise hair streak, raised collar and lime sling carry through from his [lobby portrait](../../game/ui/ibrahim.png) to the playable model. His ear monitor leaves his eyes visible over the keyboard. Team bands wrap both sleeves.
 
 ## Edit and rebuild
 
-1. Open [ibrahim.blend](ibrahim.blend) in Blender 5.3. Keep the two linked PNGs in `game/cast/`. Timeline markers at frames 1, 25 and 49 show character select, in-match grip and rest pose. The first two use the game’s post-IK bone transforms. The studio, sample keys and cable are preview props.
-2. Edit the meshes in **Ibrahim • skin** or the direct children of the named pivots in **Ibrahim • equipment**. The seven extra aerials are linked previews of **Aerial**. Keep its origin at the hinge. Keep the 20 rest joints and bind transforms unchanged.
-3. Save, then run `python -B source/cast/build_ibrahim.py` from the repository root. Set `BLENDER` to the executable if Blender is outside the default Windows 5.3 folder and absent from PATH. The launcher opens the saved scene in background mode and runs [export_cast.py](export_cast.py).
-4. Let Godot reimport `game/cast/ibrahim.glb` and `game/cast/ibrahim_parts.glb`. Run `godot --headless --path game --script res://tests/c/c2_smoke.gd` to check the skin, part names, sockets, battery arcs and kit swap.
+1. Open [ibrahim.blend](ibrahim.blend) in Blender 5.3. Press F12 at frame 73 to render the cover pose. Frames 1, 25 and 49 show character select, the in-match grip and the bind pose.
+2. Edit the meshes in **Ibrahim • skin** or the direct children of the named pivots in **Ibrahim • equipment**. Keep the 20 rest joints and bind transforms unchanged. The seven extra aerials are linked previews of **Aerial**. Keep its origin at the hinge.
+3. Save, then run `python -B source/cast/build_ibrahim.py` from the repository root. Set `BLENDER` to the executable if Blender is outside the default Windows 5.3 folder and absent from PATH.
+4. Let Godot reimport `ibrahim.glb`, `ibrahim_parts.glb` and `ibrahim_ink.png` together under `game/cast/`. Run `godot --headless --path game --script res://tests/c/c2_smoke.gd` to check the skin, part names, sockets, battery arcs and kit swap.
 
-The body uses one skinned surface. The exporter offsets portrait U by one and packs team regions in vertex alpha. The equipment file stores eight meshes in pivot-local coordinates. Their vertex alpha identifies lights and graphite. `ibrahim_gear.gd` shares the meshes, attaches them to the existing sockets and animates the antenna pivots, charge arcs, keys, USB lead and emitter.
+[The equipment script](../../game/cast/ibrahim_gear.gd) shares eight meshes between players. It mounts the monitor, router and keyboard and animates the aerials, battery display, keys, USB lead and emitter.
 
-## Art direction
+## Street Ink materials
 
-The built-in image generator made the portrait and two texture sources. The following are prompt summaries.
+Both characters use the [same exporter](export_cast.py). Edit the `Ink /` materials in Blender. Keep each shaded material’s color ramp at three constant steps. Flat colors repeat across all three rows of the exported palette. Use the `team` flag for team fabric and `lit` for lamps. The exporter records those flags in vertex alpha.
 
-- `game/ui/ibrahim.png` · An original adult Syrian IT specialist with short swept dark hair, neat facial hair and a skeptical expression. Give him a teal visor and hoodie, a graphite router with illuminated antennas, comic ink over dimensional shapes, and a gold halftone circle on plum.
-- `game/cast/ibrahim_face.png` · Paint the same character head-on in neutral diffuse light, with both ears visible, no glasses, an angular beard, expressive brows and half-lidded brown eyes. Center the facial landmarks for projection onto the sculpt.
-- `game/cast/ibrahim_materials.png` · Create four equal, unlabelled quadrants. Use pine teal hoodie fabric, charcoal cargo twill, swept espresso hair and brushed graphite hardware with subtle red and cyan accents.
+On palette-painted parts, the [game shader](../../game/cast/ink.gdshader) reads the palette column from U. V encodes [outline width](../../game/cast/outline.gdshader). Set the mesh object’s `pen` property in millimeters for the game and match it in the `stroke_width` point attribute in meters for the Blender preview. For example, a 4 mm outline uses `pen = 4` and `stroke_width = 0.004`.
+
+## Matching the arenas
+
+The [gameplay camera](../../game/core/play_camera.gd) draws a [Street Ink pass](../../game/fx/world_ink.gdshader) in Forward+. It uses changes in depth and surface normals to outline architectural edges. It grades the lit scene, including characters, with warmer highlights and cooler shadows. The effect fades near bright lights and in the distance. The HUD, kit viewer and reflection cameras skip this pass.
+
+[Compare the same views with the effect off and on](street_ink_maps.jpg). Check Port Said’s sunlit courtyard and the reflections beneath Fakeeh’s night lights. Keep the map environment and sun settings unchanged when tuning the effect.
 
 ## Sound
 
-OpenAI Sound produced six new readings by a fictional Syrian Arabic speaker and new effects for Ibrahim. The [stereo WAV bank](../../game/assets/audio/sfx) uses separate Voice and Effects sliders. The beam loops through its Godot import settings. Ping uses three positional cues delivered to the caster and living teammates. Both heroes use audio-only lines without dialogue captions. See the [trigger inventory](../../docs/AUDIO.md).
+Ibrahim uses effects only. The [stereo WAV bank](../../game/assets/audio/sfx) routes his sounds through Effects. The beam loops through its Godot import settings. Ping sends three positional cues to the caster and living teammates. See the [trigger inventory](../../docs/AUDIO.md).
 
 The reload uses a single recording timed to the USB release and insertion. The beam has separate key press and release samples around a fading loop. Movement uses distance traveled for footstep timing. The jetty, its ramp and wooden crates use the timber group. Walking, running and sprinting have distinct levels and audible ranges. To check the sound transitions and plug animation in Solo Practice, run `res://tests/b/motion_audio_smoke.gd`.
 

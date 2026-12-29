@@ -61,6 +61,8 @@ func _run() -> void:
 	await create_timer(.44).timeout
 	_check(ally.local_pawn._state.hp == 148. and friend._state.hp == 148. and
 			client.local_pawn._state.ammo == 7, "A small heal from one portion")
+	_check(client._feedback.stream == PeerSession.SFX.heal and client._feedback.bus == &"Effects",
+			"Omer receives the ally heal confirmation")
 	_place(friend, Vector3(4, 0, 3))
 	_place(victim, Vector3(.93, 0, -4))
 	await create_timer(.35).timeout
@@ -88,7 +90,10 @@ func _run() -> void:
 	await create_timer(.32).timeout
 	client.set_local_input(Vector2.ZERO, 0., -.035, Action.ULTIMATE)
 	await create_timer(.56).timeout
-	_check(client._lines._voice.stream == client._lines.CUES[&"open"], "Omer's Egyptian ultimate line")
+	var samples := client._round_entities.find_children("*", "AudioStreamPlayer3D", true, false)
+	_check(samples.any(func(player: AudioStreamPlayer3D):
+		return player.stream == PeerSession.SFX.buffet and player.bus == &"Effects" and player.playing
+	), "Caster hears Open Buffet on Effects")
 	_check(ally.pawn_for_slot(1)._state.cooldowns.buffet > 5. and
 			ally.pawn_for_slot(1)._state.cooldowns.ult_lock > 60., "Remote ultimate and lockout")
 	client.set_local_input(Vector2.ZERO, 0., -.035, Action.FIRE, false, 0, true)
@@ -102,5 +107,5 @@ func _run() -> void:
 	_check(cook._state.hp == 300. and cook._state.cooldowns.get(&"melee",0.) > 8.
 			and cook._state.cooldowns.get(&"ult_lock",0.) > 50., "Respawn retains long cooldowns")
 	_check(packets > 50, "Real delayed traffic")
-	print("B14 night, team throws, sauce, bucket, buffet and voice: ", failures, " failures")
+	print("B14 night, team throws, sauce, bucket, buffet and effects: ", failures, " failures")
 	await _finish()

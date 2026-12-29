@@ -60,7 +60,6 @@ func _run() -> void:
 	# Isolate positional effects from the continuously playing background buses.
 	controls.set_volume(0., &"Music")
 	controls.set_volume(0., &"Ambience")
-	controls.set_volume(0., &"Voice")
 	controls.set_volume(1., &"Effects")
 	controls.set_volume(1., &"Own steps")
 	capture.buffer_length = 2.

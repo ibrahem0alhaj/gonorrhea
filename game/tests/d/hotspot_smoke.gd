@@ -63,11 +63,11 @@ func _run() -> void:
 
 	var settings = shell.settings
 	settings.set_volume(0.0, &"Music")
-	settings.set_volume(0.5, &"Voice")
+	settings.set_volume(0.5, &"Ambience")
 	settings.set_volume(1.0, &"Effects")
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music"))
 			and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Effects"))
-			and is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Voice")), linear_to_db(0.5)), "Volume controls are independent")
+			and is_equal_approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Ambience")), linear_to_db(0.5)), "Volume controls are independent")
 	settings.set_sensitivity(0.004)
 	settings.set_aim_sensitivity(.57)
 	settings.set_reduced_shake(true)

@@ -57,6 +57,18 @@ func _check_skin(avatar: Node3D, template: PackedScene) -> void:
     var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
     var body := avatar._meshes[0] as MeshInstance3D
     assert(body.mesh == model.mesh and body.mesh.get_surface_count() == 1)
+    var ink := body.material_override as ShaderMaterial
+    var palette := ink.get_shader_parameter(&"swatches") as Texture2D
+    assert(palette.get_height() == 3 and palette.get_width() > 0)
+    assert(ink.next_pass != null)
+    assert(body.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV)
+    var colors: PackedColorArray = body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+    var team_fabric := false
+    for swatch in colors:
+        if absf(swatch.a - .45) < .01:
+            team_fabric = true
+            break
+    assert(team_fabric)
     assert(model.skin.get_bind_count() == 20 and body.skin.get_bind_count() == 20)
     for index in 20:
         assert(body.skin.get_bind_name(index) == model.skin.get_bind_name(index))
@@ -64,11 +76,25 @@ func _check_skin(avatar: Node3D, template: PackedScene) -> void:
     source.free()
 
 
+func _check_badge(mesh: Mesh, material: ShaderMaterial) -> void:
+    assert(material.get_shader_parameter(&"badge") == preload("res://cast/omar_badge.png"))
+    var arrays := mesh.surface_get_arrays(0)
+    var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+    var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+    var bounds := Rect2(.5, .5, 0., 0.)
+    for i in colors.size():
+        if absf(colors[i].a - .75) < .01:
+            bounds = bounds.expand(uv[i])
+    assert(bounds.position.is_zero_approx() and bounds.end.is_equal_approx(Vector2.ONE))
+
+
 func _check_ibrahim(avatar: Node3D) -> void:
     var gear := avatar._looks as Gear
     var visor := avatar.get_socket(&"Head").get_node("Visor") as Node3D
     assert(visor.get_node("Frame").mesh and visor.get_node("Lens").mesh)
     assert(gear.router.get_node("Router").mesh and gear.board.get_node("Deck").mesh)
+    assert(gear._keys.instance_count == gear._key_colors.size())
+    assert(gear.board.get_node("Deck").mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV)
     for arm in gear.arms:
         assert(arm.get_node("Aerial").mesh == gear.arms[0].get_node("Aerial").mesh)
     var battery := PawnState.new()
@@ -97,7 +123,14 @@ func _check_omer() -> void:
     assert(gear._jar.get_child(0).mesh == Food.mesh(&"flask"))
     assert(gear._pail.get_child(0).mesh == Food.mesh(&"bucket"))
     assert(gear._drum.mesh == Food.mesh(&"drum") and gear._pieces.size() == Kitchen.PORTIONS)
+    var body := avatar._meshes[0] as MeshInstance3D
+    _check_badge(body.mesh, body.material_override)
+    for kind in [&"pack", &"bucket", &"flask"]:
+        var part := Food.mesh(kind)
+        _check_badge(part, part.surface_get_material(0))
     assert(Food.mesh(&"spill").get_surface_count() == 1)
+    assert(Food.mesh(&"drum").surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV)
+    assert(Food.mesh(&"spicy").surface_get_material(0).get_shader_parameter(&"hot"))
     var order := PawnState.new()
     order.kit = &"omar"
     for amount in range(Kitchen.PORTIONS + 1):

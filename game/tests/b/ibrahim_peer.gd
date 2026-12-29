@@ -74,6 +74,10 @@ func _run() -> void:
 	_check(ally.pawn_for_slot(1)._state.cooldowns.get(&"emp_boot", 0.) > 0. and
 			enemy._state.cooldowns.outage == 0., "EMP windup before disruption")
 	_check(not sounds._reload.playing, "EMP interrupts remote reload")
+	var samples := client.local_pawn.find_children("*", "AudioStreamPlayer3D", true, false)
+	_check(samples.any(func(player: AudioStreamPlayer3D):
+		return player.stream == PeerSession.SFX.boot and player.bus == &"Effects" and player.playing
+	), "Caster hears EMP windup on Effects")
 	await create_timer(.92).timeout
 	_check(enemy._state.cooldowns.outage > 3. and client.pawn_for_slot(0)._state.cooldowns.outage > 3.
 			and ally.local_pawn._state.cooldowns.outage == 0., "Replicated outage affects enemies only")
@@ -81,7 +85,6 @@ func _run() -> void:
 	await create_timer(.52).timeout
 	client.set_local_input(Vector2.ZERO, 0., -.035)
 	_check(sounds._last_index >= 0, "Teammate hears remote footsteps")
-	_check(client._lines._voice.stream == client._lines.CUES[&"outage"], "Only the local caster plays his EMP line")
 	_check(packets > 50, "Real delayed traffic")
 	# The test ends during the EMP. Allow audio playback to finish before teardown.
 	await create_timer(2.).timeout
