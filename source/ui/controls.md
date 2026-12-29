@@ -32,7 +32,7 @@ Choose an available character under **Characters**. Select **Party** to see who�
 
 The host opens the **Arena** dropdown to choose **Port Said** (بور صعيد) or **Fakeeh** (فقيه). The small sun or moon menu on the preview switches between **Day** and **Night**. Open **Game Mode** to select Team Deathmatch, Free For All or King of the Hill.
 
-Press **Ready Up** to see the full lineup with a status above each player. Choose **Unready** or press **Esc** to change your pick. Changing characters clears your ready state. Changing the arena, time of day or mode, or swapping sides, clears everyone’s ready state. The host confirms uneven teams if needed and presses **Start Game**. A solo host can use **Start Practice**. Between rounds, keep your character or choose another available one.
+Press **Ready Up** to see the lineup and each player’s status. Choose **View Kit** beneath any character to inspect their equipment and abilities. **Back** or **Esc** returns to the lineup and keeps you ready. From the lineup, choose **Unready** or press **Esc** to change your pick. Changing characters clears your ready state. Changing the arena, time of day or mode, or swapping sides, clears everyone’s ready state. The host confirms uneven teams if needed and presses **Start Game**. A solo host can use **Start Practice**. Between rounds, keep your character or choose another available one.
 
 ## Reading the HUD
 
@@ -40,7 +40,7 @@ The score and clock sit at the top in multiplayer. In Free For All, **Rival** sh
 
 - **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim and Omer have a small gray passive icon beside their name.
 - **Bottom center** shows each ability and its key. Watch the line underneath fill as it recharges. The icon lights up when ready.
-- **Bottom right** shows ammunition in segments. Each segment is one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A small ring to the right of your crosshair tracks the reload.
+- **Bottom right** shows ammunition in segments. Each segment is one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
 
 A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
@@ -48,7 +48,7 @@ Each character has a HUD color. Ibrahim’s is blue and Omer’s is red. Their u
 
 ## Omer
 
-Choose Omer, then **View Kit**. Drag to rotate. **Pack** shows his delivery bag, **Full Body** shows his stance. Omer has 300 health, a wider body and less knockback.
+Choose Omer, press **Ready Up** and select **View Kit** under him. Drag to rotate. **Pack** shows his delivery bag, **Full Body** shows his stance. Omer has 300 health, a wider body and less knockback.
 
 - **Left mouse** throws one drumstick. Hold to keep throwing. Eight portions per bucket, 34 damage on an enemy or 7 healing on an injured teammate. In Free For All, everyone else is an enemy. Hold **right mouse** for the dotted trajectory.
 - **R** refills in 1.65 seconds. If wounded, **Family Meal** restores up to 40 health over 4 seconds, once every 22 seconds. Taking damage interrupts the meal.
@@ -60,7 +60,7 @@ Choose Omer, then **View Kit**. Drag to rotate. **Pack** shows his delivery bag,
 
 ## Ibrahim
 
-Ibrahim has 175 health and faster movement. Choose Ibrahim, then **View Kit** to rotate his model. Select **Router** to inspect the backpack and **Full Body** to zoom out. Escape returns to the lobby.
+Ibrahim has 175 health and faster movement. Choose Ibrahim, press **Ready Up** and select **View Kit** under him to rotate his model. Select **Router** to inspect the backpack and **Full Body** to zoom out. Escape returns to the lineup.
 
 - **Hold left mouse** for Packet Loss. Keep the Wi-Fi beam on the target within 26 m. Each of its 50 cells deals 6.75 damage. **R** reloads in 1.5 seconds.
 - **E** marks the nearest opponent within 20 m. Three directional pings reveal where they were at each pulse. Only you and living teammates receive the pings. The opponent sees a warning. Ping recharges in 18 seconds.

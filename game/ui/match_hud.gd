@@ -397,7 +397,6 @@ func _reticle() -> void:
 	var healing := target == PlayCamera.Target.HEAL
 	_aim.paint(size * .5, crosshair, crosshair_size, _local.kit, gap, ink, healing)
 	var radius_hit := 13. * crosshair_size + _flash * 19. if _flash > 0. else 0.
-	_aim.feedback(target == PlayCamera.Target.BLOCKED, target == PlayCamera.Target.FAR, radius_hit, _hit_tint)
 	if chef and sight and sight.bucket_close:
 		var hint := at + Vector2(0,23+11*crosshair_size)
 		UI.slash(self,Rect2(hint-Vector2(16,11),Vector2(32,22)),UI.INK,4.)
@@ -405,11 +404,10 @@ func _reticle() -> void:
 		Style.text(self,"F",hint.x,hint.y,14,UI.INK,true,CENTER)
 	var reload_left: float = _local.cooldowns.get(&"reload",0.)
 	var wind: float = _local.cooldowns.get(&"melee_windup",0.) if chef else 0.
-	if reload_left>0. or wind>0.:
-		var fraction := 1.-(wind/Chef.BUCKET_TIME if wind>0. else reload_left/Combat.reload_time(_kit))
-		# A small independent ring clears the largest sight, including kick.
-		var side := at + Vector2(13.+17.*crosshair_size,0.)
-		draw_arc(side,5.6,0.,TAU,36,Color("070b20d9"),3.6,true)
-		draw_arc(side,5.6,0.,TAU,36,Color("ffffff56"),1.,true)
-		if fraction>0.:
-			draw_arc(side,5.6,-PI*.5,TAU*minf(1.,fraction)-PI*.5,36,_pale if wind>0. else _accent,1.9,true)
+	var progress := -1.
+	if wind > 0.:
+		progress = 1. - wind / Chef.BUCKET_TIME
+	elif reload_left > 0.:
+		progress = 1. - reload_left / Combat.reload_time(_kit)
+	_aim.feedback(target == PlayCamera.Target.BLOCKED, target == PlayCamera.Target.FAR,
+			radius_hit, _hit_tint, progress, _pale if wind > 0. else _accent)

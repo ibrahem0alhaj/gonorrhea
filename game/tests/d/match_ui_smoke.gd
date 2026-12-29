@@ -28,7 +28,8 @@ func _run() -> void:
 		return
 	_check(panel.visible and panel._start.disabled, "Ready gates Start")
 	_check(panel._picks.size() == 10 and panel._modes.size() == 3, "All current choices available")
-	_check(panel._inspect.visible, "Ibrahim has a kit preview")
+	_check(panel._picks[&"ibrahim"].chosen and not panel._start.visible,
+			"Only Ready Up appears before the lineup")
 	_click(panel._arena_select)
 	_check(panel._maps[Lobby.COLLEGE].is_visible_in_tree() and not panel._lighting[1].is_visible_in_tree(),
 			"Show one expanded menu at a time")
@@ -42,15 +43,6 @@ func _run() -> void:
 	_check(session.match_view.lobby.night and panel._open == null, "Time selection applies and closes")
 	_click(panel._time_select)
 	_click(panel._lighting[0])
-	panel._inspect.pressed.emit()
-	await process_frame
-	_check(panel._preview._actor._looks.arms.size() == 8, "Living character, same router")
-	panel._preview._back.pressed.emit()
-	panel._preview._zoom.pressed.emit()
-	_check(panel._preview._reverse and panel._preview._full, "Full body and router views")
-	_key(KEY_ESCAPE, true)
-	_key(KEY_ESCAPE, false)
-	_check(panel._preview == null and panel._inspect.has_focus(), "Esc restores the lobby")
 	var controls := settings.get_node("ControlsAudio") as Panel
 	var sliders := controls.find_children("*", "HSlider", true, false)
 	_check(sliders.any(func(slider: HSlider): return slider.accessibility_name == "Effects volume")
@@ -66,6 +58,17 @@ func _run() -> void:
 	_check(not panel._start.disabled, "Solo player can start")
 	_check(panel._bench != null and panel._bench.actors.size() == 1 and not panel._selection.visible,
 			"Ready up opens a live lineup")
+	var inspect: Button = panel._bench.kit_buttons[0]
+	_click(inspect)
+	await process_frame
+	_check(panel._preview._actor._looks.arms.size() == 8, "Living character, same router")
+	panel._preview._back.pressed.emit()
+	panel._preview._zoom.pressed.emit()
+	_check(panel._preview._reverse and panel._preview._full, "Full body and router views")
+	_key(KEY_ESCAPE, true)
+	_key(KEY_ESCAPE, false)
+	_check(panel._preview == null and inspect.has_focus() and session.match_view.lobby.players[0].ready,
+			"Esc restores focus on the lineup without unreadying")
 	_key(KEY_ESCAPE, true)
 	_key(KEY_ESCAPE, false)
 	_check(panel._selection.visible and panel._bench == null and not session.match_view.lobby.players[0].ready,
@@ -120,23 +123,27 @@ func _run() -> void:
 	_check(sky.environment == bright and sun.rotation.is_equal_approx(angle), "Port lighting fully restored")
 	panel._maps[Lobby.COLLEGE].pressed.emit()
 	_check(panel._photo.texture == panel.COLLEGE_DAY and not session.arena.night, "College daytime card")
-	panel._picks[&"omar"].pressed.emit()
-	_check(panel._inspect.visible and panel._portrait.texture == panel.Pick.OMER, "Omer portrait")
-	panel._inspect.pressed.emit()
+	_click(panel._picks[&"omar"])
+	_check(panel._picks[&"omar"].chosen, "Omer portrait selects through the artwork")
+	_click(panel._ready_pick)
+	_click(panel._bench.kit_buttons[0])
 	await process_frame
 	_check(panel._preview.kit == &"omar" and panel._preview._actor._looks._pieces.size() == 8,
 			"Omer's turntable displays the full bucket")
-	panel._close_preview()
-	panel._ready_pick.pressed.emit()
+	panel.render(session.match_view.lobby,0,true)
+	_check(panel._preview != null, "Refreshing the lobby preserves an open kit")
+	panel._preview.closed.emit()
 	# The picker is hidden when ready. The host can unready, edit, and start again.
 	_click(panel._ready_pick)
 	_click(panel._mode_select)
 	_click(panel._modes[&"left_on_read"])
 	_check(panel._start.disabled and session.match_view.mode == &"left_on_read", "Mode clears ready")
 	panel._picks[&"akeel"].pressed.emit()
-	_check(not panel._inspect.visible, "Switching kit removes the character preview")
 	panel._ready_pick.pressed.emit()
-	panel._start.pressed.emit()
+	_click(panel._bench.kit_buttons[0])
+	_check(panel._preview.kit == &"akeel" and panel._preview._full, "Other kits open their own full body and skills")
+	panel._preview.closed.emit()
+	_click(panel._start)
 	await physics_frame
 	_check(shell.instruments.visible and not panel.visible, "Match HUD replaces the roster")
 	_check(session.local_pawn.position.distance_to(session.arena.get_node("Spawns/FFA/Start1").position)<.05, "College FFA")
@@ -155,6 +162,15 @@ func _run() -> void:
 		await physics_frame
 	_check(shell.instruments._local.ammo < 18, "Fire updates ammunition")
 	_check(shell.instruments._hint_left == 0., "Stats and menu hint expired across HUD refreshes")
+	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.RELOAD)
+	for i in 4:
+		await physics_frame
+	var arc = shell.instruments._aim._brush
+	# The headless renderer does not draw the canvas. Feed the HUD's live state.
+	shell.instruments._reticle()
+	_check(arc.get_shader_parameter("progress") >= 0. and arc.get_shader_parameter("progress") < 1.,
+			"Reload drives the reticle arc")
+	session.set_local_input(Vector2.ZERO, 0., 0.)
 	var accents := {}
 	for kit in GameContract.KIT_IDS:
 		var ink: Color = shell.instruments.Style.accent(kit)
@@ -199,11 +215,46 @@ func _run() -> void:
 	_check(session.host(17541) == OK and session.match_view.lobby.arena_id == Lobby.PORT
 			and sky.environment == bright, "A fresh room starts on Port Said day")
 	session.leave()
+	_check_lineup()
 	# Stop the menu and arena players before giving the mixer time to release them.
 	main.queue_free()
 	await create_timer(.3).timeout
 	print("Match UI smoke failures ", failures)
 	quit(int(failures > 0))
+
+
+func _check_lineup() -> void:
+	var panel := preload("res://ui/party_lobby_view.gd").new()
+	root.add_child(panel)
+	var room := Lobby.new()
+	for slot in GameContract.KIT_IDS.size():
+		room.add_player(slot, "Player %d" % (slot + 1))
+		room.pick(slot, GameContract.KIT_IDS[slot])
+	room.set_ready(0,true)
+	panel.size = Vector2(1280,720)
+	panel.render(room.view(),0,true)
+	var stage := panel._bench
+	_check(stage.kit_buttons.size() == 10, "One kit control for each occupied slot")
+	for slot in stage.kit_buttons:
+		var button: Button = stage.kit_buttons[slot]
+		_check(button.is_visible_in_tree() and button.get_global_rect().end.y < 615., "Kit fits under player")
+		for other in stage.kit_buttons:
+			if other > slot:
+				_check(not button.get_global_rect().intersects(stage.kit_buttons[other].get_global_rect()),
+						"Adjacent players have separate kit controls")
+	panel.size = Vector2(2560,1440)
+	_check(stage._scene.size.y >= 1080, "Ready surface follows the displayed lineup on resize")
+	stage.kit_buttons[3].pressed.emit()
+	_check(panel._preview.kit == &"omar", "View Kit uses the requested player")
+	room.set_ready(2,true)
+	panel.render(room.view(),0,true)
+	_check(panel._preview != null, "Other readiness changes keep the preview open")
+	room.remove_player(3)
+	room.set_ready(0,true)
+	panel.render(room.view(),0,true)
+	_check(panel._preview == null and not stage.kit_buttons.has(3) and panel._is_ready,
+			"Removed player closes the old preview without a local input")
+	panel.queue_free()
 
 
 func _key(code: Key, pressed: bool) -> void:

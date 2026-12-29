@@ -2,6 +2,9 @@ extends Control
 ## One transparent 3D stage for all occupied slots. This is a visual copy of
 ## the host's lineup. No lobby actor touches physics, team state or game audio.
 
+signal kit_requested(slot: int)
+
+const Surface := preload("res://ui/character_surface.gd")
 const UI := preload("res://ui/match_theme.gd")
 const Info := preload("res://ui/roster.gd")
 const Symbol := preload("res://ui/symbols.gd")
@@ -10,12 +13,14 @@ const AVATAR := preload("res://cast/avatar.tscn")
 const BACKDROP := preload("res://ui/ready_backdrop.gdshader")
 const CENTER := HORIZONTAL_ALIGNMENT_CENTER
 const STAGE := Vector2(1280,540)
-const FEET := 412.
+const FEET := 386.
 
 var actors: Dictionary[int, Node3D] = {}
 var _photo := TextureRect.new()
 var _scene := SubViewport.new()
+var _surface: Surface
 var _camera := Camera3D.new()
+var kit_buttons: Dictionary[int, Button] = {}
 var _floor := Control.new()
 var _labels := Control.new()
 var _entries: Array = []
@@ -34,7 +39,6 @@ func _ready() -> void:
 	_floor.draw.connect(_draw_platforms)
 	_scene.own_world_3d = true
 	_scene.transparent_bg = true
-	_scene.size = Vector2i(STAGE*1.25)
 	_scene.msaa_3d = Viewport.MSAA_4X
 	_scene.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(_scene)
@@ -54,9 +58,8 @@ func _ready() -> void:
 		light.light_color = Color("ffe0b9") if i==0 else Color("74fff2")
 		light.light_energy = 1.08 if i==0 else .76
 		_scene.add_child(light)
-	var surface := TextureRect.new()
-	surface.texture = _scene.get_texture()
-	_layer(surface)
+	_surface = Surface.new(_scene)
+	add_child(_surface)
 	_layer(_labels)
 	_labels.draw.connect(_draw_tags)
 
@@ -67,6 +70,10 @@ func _layer(layer: Control) -> void:
 		layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		layer.texture_filter = TEXTURE_FILTER_LINEAR
 	UI.place(self,layer,Rect2(Vector2.ZERO,STAGE))
+
+
+func fit() -> void:
+	_surface.fit()
 
 
 func present(players: Dictionary, local_slot: int, photo: Texture2D) -> void:
@@ -80,13 +87,20 @@ func present(players: Dictionary, local_slot: int, photo: Texture2D) -> void:
 		if not players.has(slot):
 			actors[slot].queue_free()
 			actors.erase(slot)
+			kit_buttons[slot].hide()
+			kit_buttons[slot].queue_free()
+			kit_buttons.erase(slot)
 	var order := players.keys()
 	order.sort()
 	if players.size()>1 and players[local_slot].team >= 0:
 		order.sort_custom(func(a: int,b: int):
 			return a < b if players[a].team == players[b].team else players[a].team < players[b].team)
 	_spacing = minf(346.,1216./float(players.size()))
-	_height = minf(328.,_spacing*1.39)
+	_height = minf(310.,_spacing*1.39)
+	# The camera keeps its vertical size. Narrowing its frame simply omits the
+	# transparent margins of a small party, leaving actors in the same places.
+	var width := minf(STAGE.x, _spacing * players.size() + 24.)
+	_surface.frame(Rect2((STAGE.x-width)*.5,0,width,STAGE.y))
 	var px := _height/1.85
 	_camera.size = STAGE.y/px
 	for i in order.size():
@@ -108,6 +122,15 @@ func present(players: Dictionary, local_slot: int, photo: Texture2D) -> void:
 			var motion: AnimationPlayer = model.get_node("AnimationPlayer")
 			motion.seek(slot*.19,true)
 			actors[slot] = model
+			var inspect := UI.button(self,Rect2(),"VIEW KIT",UI.CARD,16)
+			inspect.pressed.connect(kit_requested.emit.bind(slot))
+			kit_buttons[slot] = inspect
+		var button := kit_buttons[slot]
+		var button_width := minf(135.,_spacing-18.)
+		button.size = Vector2(button_width,34)
+		button.position = foot + Vector2(-button_width*.5,103.)
+		button.visible = kit in Info.CAST
+		button.accessibility_name = "View %s’s kit" % Info.name_for(kit)
 		var actor = actors[slot]
 		actor.configure(kit,-1)
 		actor.position = Vector3(-pos/px,(STAGE.y*.5-foot.y)/px,offset/px)
@@ -181,4 +204,7 @@ func _draw_tags() -> void:
 		UI.text(c,name,p.x+shift,banner.get_center().y+1,px,UI.GOLD if local else UI.PAPER,false,CENTER)
 		var kit := Info.name_for(person.kit).to_upper() if person.kit else "CHOOSING"
 		var title := kit if not local else "YOU  /  " + kit
-		UI.text(c,title,p.x,banner.end.y+14,14 if small else 17,UI.GOLD if local else UI.DIM,true,CENTER)
+		var label_size := 14 if small else 17
+		if UI.TITLE.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,label_size).x > name_width:
+			label_size = 12
+		UI.text(c,title,p.x,banner.end.y+14,label_size,UI.GOLD if local else UI.DIM,true,CENTER)

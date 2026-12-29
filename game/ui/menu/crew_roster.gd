@@ -17,6 +17,9 @@ const MIDDLE := [
 const INK := Color("17162f")
 const DARK := Color("3d3d56")
 const RIM := Color("ece7e1")
+# An individual portrait uses the same silhouette as its slot on the homepage.
+var portrait: StringName
+var tint: Color
 var _base: Color
 var _light: Color
 var _shade: Color
@@ -27,6 +30,16 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	if portrait:
+		_base = Color("9298b2").lerp(tint,.22)
+		_light = Color("c0c5d5").lerp(tint,.16)
+		_shade = Color("555a77").lerp(tint,.14)
+		var mirror := -1. if portrait in [&"bajunaid",&"weezly",&"adham",&"abdulaziz"] else 1.
+		var zoom := size.x / 165.
+		draw_set_transform(Vector2(size.x*.5,23),0.,Vector2(mirror,1.) * zoom)
+		_standin(portrait)
+		draw_set_transform(Vector2.ZERO)
+		return
 	for layer in [BACK,MIDDLE]:
 		var behind: bool = layer == BACK
 		_base = Color("9298b2") if behind else Color("646982")
