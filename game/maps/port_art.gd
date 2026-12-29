@@ -9,9 +9,9 @@ const SIGN_FONT := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
 func signboard(parent: Node3D, pos: Vector3, title: String, accent: Color,
 		yaw := 0.0, width := 3.94) -> void:
 	var frame := Basis(Vector3.UP, yaw)
-	var brass := Color("d6a45d")
-	var walnut := Color("5b3424")
-	var enamel := accent.lerp(Color("181b22"), .45)
+	var brass := SAFFRON
+	var walnut := INK
+	var enamel := accent.lerp(INDIGO, .68)
 	var half := width * .5
 	# The timber backing seats against the wall behind the raised tablet.
 	box(pos - frame.z * .06, Vector3(width - .31, .77, .24), walnut, Finish.TIMBER, frame)
@@ -43,7 +43,7 @@ func signboard(parent: Node3D, pos: Vector3, title: String, accent: Color,
 	var advance := SIGN_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 160,
 			TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_RTL).x
 	label.pixel_size = minf(.00288, (width - 2.17) / advance)
-	label.modulate = Color("ffe7ae")
+	label.modulate = CREAM
 	label.outline_size = 2
 	label.outline_modulate = Color("361f14")
 	label.text = title
@@ -62,33 +62,52 @@ func _tablet(pos: Vector3, frame: Basis, x: float, h: float, depth: float, tone:
 	for i in outline.size():
 		var a := center + frame.x * outline[i-1].x + Vector3.UP * outline[i-1].y
 		var b := center + frame.x * outline[i].x + Vector3.UP * outline[i].y
-		tri(center, a, b, tone, Finish.TIMBER)
+		tri(center, a, b, tone)
 		if depth < .07:
 			quad(a, a - frame.z * .12, b - frame.z * .12, b, tone, Finish.TIMBER)
 
 
 func star() -> void:
-	var at := Vector3.UP * .025
-	drum(Vector3.UP * .001, 5.8, 5.8, .012, Color("efe0ba"), 48, Finish.PAVING)
-	band(at, 5.12, 5.52, TEAL)
-	band(at, 5.58, 5.71, INK)
-	band(at, 4.52, 4.67, SAFFRON)
-	band(at, 3.86, 4.14, INK)
-	band(at, 1.47, 1.59, TEAL)
+	# A screen-printed wind rose with folded rays and a border of breaking waves.
+	# Markings stay flush with the original plaza disc.
+	var at := Vector3.UP * .021
+	drum(Vector3.UP * .001, 5.8, 5.8, .012, INDIGO, 64)
+	band(at, 5.52, 5.8, INK, 64)
+	band(at, 5.3, 5.52, SAFFRON, 64)
+	band(at, 4.45, 5.3, LAGOON, 64)
+	band(at, 4.34, 4.45, FOAM, 64)
+	band(at, 1.05, 4.11, CREAM, 64)
+	band(at, .83, 1.05, INK, 64)
+	band(at, .02, .83, RED, 32)
+	at += Vector3.UP * .006
+	for i in 32:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 32)
+		var b := a.rotated(Vector3.UP, TAU / 32)
+		var mid := a.lerp(b, .57)
+		tri(at + a * 4.53, at + mid * 5.26, at + mid * 4.53, FOAM)
+		tri(at + mid * 4.53, at + mid * 5.26, at + b * 4.53, TEAL)
 	for i in 16:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16)
 		var b := a.rotated(Vector3.UP, TAU / 32)
 		var c := a.rotated(Vector3.UP, -TAU / 32)
-		var extent := 3.58 if i % 2 == 0 else 2.55
-		tri(at + a * 1.82, at + c * 2.06, at + a * extent, TEAL)
-		tri(at + a * 1.82, at + a * extent, at + b * 2.06, INK)
-		tri(at + a * 4.97, at + c * 4.72, at + b * 4.72, RED)
-	# Stylized four-point rose at the exact origin.
+		var extent := 4.33 if i % 4 == 0 else (3.45 if i % 2 == 0 else 2.59)
+		var fold := at + a * 1.02
+		var outer := at + a * extent
+		var tip := at + a * 1.63
+		var bright := SAFFRON if i % 4 == 0 else TEAL
+		var dark := RED if i % 4 == 0 else (INDIGO if i % 2 == 0 else LAGOON)
+		quad(fold, at + c * 1.9, outer, at + b * 1.9, INK)
+		var raise := Vector3.UP * .005
+		tri(tip + raise, at + c * 1.9 + raise, outer + raise, bright)
+		tri(tip + raise, outer + raise, at + b * 1.9 + raise, dark)
+		if i % 2:
+			quad(at + a * 3.09, at + c.lerp(a, .63) * 3.52, at + a * 3.97,
+				at + b.lerp(a, .63) * 3.52, PLANK)
 	for i in 4:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4)
 		var b := a.rotated(Vector3.UP, TAU / 8)
-		tri(at, at + a * 1.38, at + b * .48, RED)
-		tri(at, at + b * .48, at + a.rotated(Vector3.UP, TAU / 4) * 1.38, SAFFRON)
+		tri(at, at + a * .72, at + b * .28, CREAM)
+		tri(at, at + b * .28, at + a.rotated(Vector3.UP, TAU / 4) * .72, SAFFRON)
 
 
 func route(pos: Vector3, along: Vector3, color: Color) -> void:
@@ -193,11 +212,24 @@ func _awning(at: Vector3, frame: Basis, width: float, color: Color) -> void:
 	for i in 11:
 		var p := at + step * (i - 5.5)
 		var tint := color if i % 2 == 0 else CREAM
-		quad(p, p + extent, p + extent + step, p + step, tint)
-		quad(p, p + step, p + extent + step, p + extent, tint.darkened(.17))
+		# Bent canvas facets catch the sun. Ink and lining continue around the hem.
+		var fold := p + extent * .65 + Vector3.UP * .135
+		quad(p, fold, fold + step, p + step, tint)
+		quad(fold, p + extent, p + extent + step, fold + step, tint.lerp(INDIGO, .21))
+		quad(p, p + step, fold + step, fold, tint.lerp(INDIGO, .48))
+		quad(fold, fold + step, p + extent + step, p + extent, tint.lerp(INDIGO, .48))
 		var hem := p + extent
-		box(hem + step * .5 - Vector3.UP * .113, Vector3(width / 11, .226, .044), tint, Finish.PAINT, frame)
-		tri(hem - Vector3.UP * .22, hem + step * .5 - Vector3.UP * .32, hem + step - Vector3.UP * .22, tint)
+		var l := hem - Vector3.UP * .18
+		var r := l + step
+		var low := hem + step * .5 - Vector3.UP * .34
+		quad(l, r, hem + step, hem, tint)
+		tri(l, low, r, tint)
+		quad(hem, hem + step, r, l, tint.lerp(INDIGO, .35))
+		tri(r, low, l, tint.lerp(INDIGO, .35))
+		var drop := Vector3.DOWN * .06
+		quad(l + drop, low + drop, low, l, INK)
+		quad(low + drop, r + drop, r, low, INK)
+		box(hem + step * .5, Vector3(width / 11, .054, .044), SAFFRON, Finish.PAINT, frame)
 	for s: int in [-1, 1]:
 		var side := at + frame.x * s * width * .48
 		beam(side, side + extent, .079, WOOD)
@@ -250,7 +282,8 @@ func crate(base: Vector3, size: Vector3) -> void:
 	# Keep the inset boards separate from posts and battens on every face.
 	var h := size.y
 	var edge := size.x * .5 - .082
-	box(base + Vector3.UP * (h - .047) * .5, size - Vector3(.103, .047, .103), WOOD, Finish.TIMBER)
+	var stain := LAGOON if base.x < 0. else WOOD
+	box(base + Vector3.UP * (h - .047) * .5, size - Vector3(.103, .047, .103), stain, Finish.TIMBER)
 	for i in 4:
 		var frame := Basis(Vector3.UP, i * PI * .5)
 		var face := base + frame.z * (edge + .035)
@@ -262,12 +295,27 @@ func crate(base: Vector3, size: Vector3) -> void:
 				var nail := face + frame.x * s * edge + frame.z * .056 + Vector3.UP * y
 				box(nail, Vector3(.047, .047, .031), INK, Finish.PAINT, frame)
 		var inset := frame.x * (edge - .082)
-		beam(face - inset + Vector3.UP * .16, face + inset + Vector3.UP * (h - .16), .14, PLANK)
+		beam(face - inset + Vector3.UP * .16, face + inset + Vector3.UP * (h - .16), .16, PLANK)
+		var across := frame.x * (edge - .11)
+		var lower := face + frame.z * .01 + Vector3.UP * .19
+		tri(lower + across, lower + across + Vector3.UP * (h - .41), lower - across, stain.lerp(INK, .39))
 		if h > 2:
-			var pos := face + frame.z * .023 - inset * .49 + Vector3.UP * (h - .57)
-			box(pos, Vector3(.57, .36, .024), CREAM, Finish.PAINT, frame)
-			for n in 3:
-				box(pos + frame.z * .019 + frame.x * (n - 1) * .13, Vector3(.065, .24, .018), RED, Finish.PAINT, frame)
+			# Stencilled dhow stamp. The two sails face the positive local X axis.
+			var pos := face + frame.z * .018 - inset * .54 + Vector3.UP * (h - .66)
+			_dhow_stamp(pos, frame, .43, CREAM)
+			for j in 3:
+				var stripe := lower + across * .78 + frame.z * .018 + Vector3.UP * (.21 + j * .165)
+				quad(stripe - frame.x * .29, stripe, stripe + frame * Vector3(.055,.09,0),
+					stripe + frame * Vector3(-.235,.09,0), SAFFRON)
+
+
+func _dhow_stamp(center: Vector3, frame: Basis, scale: float, color: Color) -> void:
+	var x := frame.x * scale
+	var y := frame.y * scale
+	tri(center - x * .76 - y * .25, center - x * .08 - y * .25, center - x * .08 + y, color)
+	tri(center + x * .05 - y * .25, center + x * .79 - y * .25, center + x * .05 + y * .68, SAFFRON)
+	quad(center - x * .66 - y * .8, center + x * .56 - y * .8, center + x - y * .39,
+		center - x - y * .39, color)
 
 
 func arch(at: Vector3, width: float, height: float) -> void:
@@ -279,14 +327,22 @@ func arch(at: Vector3, width: float, height: float) -> void:
 		var b := Vector3(width * .5 * cos(v), sin(v), 0)
 		var upper_a := Vector3(a.x, 1.11, 0)
 		var upper_b := Vector3(b.x, 1.11, 0)
-		quad(origin + a, origin + upper_a, origin + upper_b, origin + b, STONE)
+		quad(origin + a, origin + upper_a, origin + upper_b, origin + b, INDIGO)
 		quad(origin + b - Vector3.BACK * .36, origin + upper_b - Vector3.BACK * .36,
 			origin + upper_a - Vector3.BACK * .36, origin + a - Vector3.BACK * .36, STONE)
 		quad(origin + a, origin + b, origin + b - Vector3.BACK * .36, origin + a - Vector3.BACK * .36, CREAM)
 		var trim := origin + Vector3.BACK * .085
-		var outer_a := a + Vector3(cos(u), sin(u), 0) * .215
-		var outer_b := b + Vector3(cos(v), sin(v), 0) * .215
-		quad(trim + a, trim + outer_a, trim + outer_b, trim + b, TEAL if i % 2 == 0 else CREAM)
+		var da := Vector3(cos(u), sin(u), 0)
+		var db := Vector3(cos(v), sin(v), 0)
+		var tint := TEAL if i % 2 == 0 else LAGOON
+		if i in [7, 8]:
+			tint = RED
+		quad(trim + a, trim + a + da * .11, trim + b + db * .11, trim + b, INK)
+		quad(trim + a + da * .11, trim + a + da * .38, trim + b + db * .38, trim + b + db * .11, tint)
+		quad(trim + a + da * .38, trim + a + da * .46, trim + b + db * .46, trim + b + db * .38, SAFFRON)
+		var gloss := trim + Vector3.BACK * .012
+		tri(gloss + a + da * .11, gloss + a + da * .38,
+			gloss + a.lerp(b, .64) + da.lerp(db, .64) * .38, CREAM if i % 2 else FOAM)
 		quad(trim + a, trim + b, origin + b, origin + a, CREAM)
 
 

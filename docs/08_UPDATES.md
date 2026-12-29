@@ -8,6 +8,8 @@ Build 14 (v1.8.0) replaces the sound bank, adds music and location-specific ambi
 
 Build 15 (v1.9.0) gives Ibrahim and Omer new character models and equipment. It keeps wire 13 and the build 13 compatibility ID. Controls, collision and combat rules are unchanged.
 
+Build 16 (v1.10.0) updates both characters, both arenas and their day and night lobby cards in Street Ink. Character dialogue and the Voice slider are gone. Gameplay effects, music and ambience remain. The maps keep the same routes, collision, wire 13 and build 13 compatibility ID.
+
 ## Prepare approved files privately
 
 Use the owner’s Windows account, PowerShell 7.2 or newer and the Stage 6 Godot 4.8 Standard editor with its matching x64 release template. Run the following from the checkout root. Set `$editor` to the console executable on this machine.

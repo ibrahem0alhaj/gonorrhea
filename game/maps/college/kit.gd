@@ -7,21 +7,24 @@ const ContactShadow := preload("res://maps/contact_shadow.gd")
 const ARABIC := preload("res://maps/lettering/tajawal/Tajawal-Bold.ttf")
 const LATIN := preload("res://ui/menu/BarlowSemiCondensed-SemiBold.ttf")
 const SIDES := [-1, 1]
-const WHITE := Color("fffaf1")
-const STONE := Color("e7decd")
-const INK := Color("17354a")
-const SLATE := Color("476278")
-const MINT := Color("1bb1a8")
-const TEAL := Color("08797f")
-const BLUE := Color("216baa")
-const CORAL := Color("e96a3b")
-const SAFFRON := Color("ffba39")
-const OAK := Color("cb8c55")
-const WALNUT := Color("754632")
-const BRASS := Color("edb96b")
+const WHITE := Color("fff6df")
+const STONE := Color("d8e3fc")
+const INK := Color("1c1439")
+const SLATE := Color("393668")
+const MINT := Color("18eac7")
+const TEAL := Color("078c9f")
+const BLUE := Color("374cdd")
+const CORAL := Color("ff5824")
+const SAFFRON := Color("ffcb24")
+const OAK := Color("ffae59")
+const WALNUT := Color("8f352f")
+const BRASS := Color("ffad21")
+const AZURE := Color("3caaff")
+const INDIGO := Color("302b88")
+const PUNCH := Color("cb214d")
 const LED := Color("ffe4af")
 const ICE := Color("99edff")
-const GLASS := Color("7bd3e4")
+const GLASS := Color("48dcf0")
 const GALLERY := 4.4
 const WATER_WALL := 12
 
@@ -130,14 +133,65 @@ func hoop(center: Vector3, radius: float, width: float, tint: Color, surface: in
 		a = b
 
 
+# Draw a flat illustration directly into its room mesh. Local +Z faces
+# the viewer, +Y is up and the layers follow a sign's orientation.
+func decal(plane: Transform3D, shape: PackedVector2Array, tint: Color, depth := 0.) -> void:
+	var indices := Geometry2D.triangulate_polygon(shape)
+	var points := PackedVector3Array()
+	for p in shape:
+		points.append(plane * Vector3(p.x, p.y, depth))
+	for i in range(0, indices.size(), 3):
+		tri(points[indices[i]], points[indices[i+1]], points[indices[i+2]], tint)
+
+
+func disc(plane: Transform3D, radius: float, tint: Color, depth := 0.) -> void:
+	var center := plane * Vector3(0, 0, depth)
+	var right := plane.basis.x * radius
+	var up := plane.basis.y * radius
+	var last := center + right
+	for i in range(1, 33):
+		var pt := center + right * cos(TAU*i/32.) + up * sin(TAU*i/32.)
+		tri(center, last, pt, tint)
+		last = pt
+
+
+func symbol(plane: Transform3D, clinical: bool) -> void:
+	# A cut-paper heart for the clinic, an open spine for the library.
+	disc(plane, 1., INK)
+	disc(plane, .91, MINT if clinical else SAFFRON, .009)
+	disc(plane, .83, INDIGO, .016)
+	if clinical:
+		decal(plane, [Vector2(-.69,.18),Vector2(-.56,.46),Vector2(-.29,.57),Vector2(0,.4),
+				Vector2(.29,.57),Vector2(.56,.46),Vector2(.69,.18),Vector2(.6,-.13),
+				Vector2(0,-.68),Vector2(-.6,-.13)], CORAL, .024)
+		decal(plane, [Vector2(-.69,.18),Vector2(-.56,.46),Vector2(-.29,.57),Vector2(0,.4),
+				Vector2(-.4,.3),Vector2(-.54,.01)], SAFFRON, .031)
+		var pulse := PackedVector2Array([Vector2(-1.,0),Vector2(-.24,0),Vector2(-.09,.29),
+				Vector2(.06,-.26),Vector2(.2,.09),Vector2(.32,0),Vector2(1.,0)])
+		for width: float in [.08,.038]:
+			for outline in Geometry2D.offset_polyline(pulse, width, Geometry2D.JOIN_MITER):
+				decal(plane, outline, INK if width>.05 else WHITE, .05 - width*.11)
+	else:
+		for s: int in SIDES:
+			decal(plane, [Vector2(0,-.48),Vector2(.7*s,-.34),Vector2(.7*s,.32),
+					Vector2(0,.11)], MINT, .024)
+			decal(plane, [Vector2(.035*s,-.38),Vector2(.56*s,-.21),Vector2(.56*s,.46),
+					Vector2(.23*s,.39),Vector2(.035*s,.27)], WHITE, .032)
+			for y: float in [.075, -.08]:
+				decal(plane, [Vector2(.14*s,y),Vector2(.44*s,y+.105),
+						Vector2(.44*s,y+.16),Vector2(.14*s,y+.055)], INDIGO, .04)
+
+
 func planter(base: Vector3, radius := .63, height := 1.8) -> void:
 	var shape := CylinderShape3D.new()
 	shape.height = .78
 	shape.radius = radius
 	collider(base + Vector3.UP * .39, shape)
-	drum(base, radius * .78, radius, .77, WHITE, 16)
-	drum(base + Vector3.UP * .68, radius, radius, .055, BRASS, 16, Finish.TILE)
-	drum(base + Vector3.UP * .77, radius * .90, radius * .90, .025, WALNUT, 16)
+	drum(base, radius * .77, radius * .835, .17, INK, 12)
+	drum(base + Vector3.UP * .17, radius * .835, radius * .97, .475, BLUE, 12)
+	drum(base + Vector3.UP * .645, radius * .97, radius, .038, WHITE, 12)
+	drum(base + Vector3.UP * .683, radius, radius, .087, SAFFRON, 12, Finish.TILE)
+	drum(base + Vector3.UP * .77, radius * .90, radius * .90, .025, INK, 12)
 	leaves(base + Vector3.UP * .79, height)
 
 
@@ -145,18 +199,19 @@ func leaves(base: Vector3, height: float) -> void:
 	for i in 15:
 		var dir := Vector3.RIGHT.rotated(Vector3.UP, i * 2.39996)
 		var h := height * (.53 + .47 * (i % 5) / 4.)
-		var w := dir.cross(Vector3.UP) * height * .059
+		var w := dir.cross(Vector3.UP) * height * .084
 		var bend := dir * height * (.71 - h / height * .48)
 		var mid := base + bend * .46 + Vector3.UP * h * .77
 		var tip := base + bend + Vector3.UP * h * .92
 		var spine := mid + Vector3.UP * height * .059
-		var tint: Color = [Color("18755c"), Color("559852"), Color("94bb54"), Color("278568")][i % 4]
+		var tint: Color = [Color("00c599"), Color("2bd779"), Color("bfe742"), Color("009dab")][i % 4]
 		for s: int in SIDES:
 			var edge := mid + w * s
-			tri(base, spine, edge, tint, Finish.FROND)
-			tri(edge, spine, base, tint.darkened(.17), Finish.FROND)
-			tri(spine, tip, edge, tint, Finish.FROND)
-			tri(edge, tip, spine, tint.darkened(.12), Finish.FROND)
+			var green := tint if s>0 else tint.lerp(INDIGO,.45)
+			tri(base, spine, edge, green, Finish.FROND)
+			tri(edge, spine, base, green.darkened(.17), Finish.FROND)
+			tri(spine, tip, edge, green, Finish.FROND)
+			tri(edge, tip, spine, green.darkened(.12), Finish.FROND)
 
 
 func couch(base: Vector3, length: float, tint: Color, facing: int) -> void:
@@ -164,8 +219,12 @@ func couch(base: Vector3, length: float, tint: Color, facing: int) -> void:
 	solid(base + Vector3.UP * .27, Vector3(length, .54, 1.04))
 	cornice(base, Vector3(length - .2, .19, .84), .12, INK)
 	cornice(base + Vector3.UP * .15, Vector3(length, .39, 1.04), .22, tint, Finish.CLOTH)
+	cornice(base + Vector3.UP * .21, Vector3(length+.005, .045, 1.05), .22, INK)
 	var back := base + Vector3(0, .5, -.39 * facing)
-	cornice(back, Vector3(length, .47, .26), .11, tint.darkened(.08), Finish.CLOTH)
+	cornice(back, Vector3(length, .47, .26), .11, tint.lerp(INDIGO,.3), Finish.CLOTH)
+	for s: int in SIDES:
+		var pad := back + Vector3(.5*(length-.35)*s, .245, .136*facing)
+		box(pad, Vector3(.13,.43,.014), SAFFRON, Finish.CLOTH, Basis(Vector3.BACK, -.37))
 	solid(back + Vector3.UP * .24, Vector3(length, .46, .26))
 	for i in range(1, 3):
 		box(base + Vector3(length * (i / 3. - .5), .541, .09 * facing),
@@ -209,7 +268,8 @@ func workstation(top: Vector3, check_in := false) -> void:
 	cornice(keys,Vector3(.576,.027,.213),.024,INK)
 	for row in 4:
 		for col in 11:
-			box(keys + Vector3((col-5)*.049,.032,(row-1.5)*.044),Vector3(.041,.012,.034),SLATE)
+			var cap := SAFFRON if col == 10 else WHITE if row == 0 else BLUE
+			box(keys + Vector3((col-5)*.049,.032,(row-1.5)*.044),Vector3(.041,.012,.034),cap)
 	var mouse := keys + right*.432
 	cornice(mouse,Vector3(.196,.012,.231),.028,TEAL)
 	cornice(mouse + Vector3.UP*.012,Vector3(.092,.053,.144),.043,WHITE)

@@ -26,4 +26,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **D16** · Fix Fakeeh door flicker, desk seating and monitor direction, bilingual sign clearance, map-specific lettering and lift depth. Check both lighting modes, map switching, spawn routes, two peers and the signed Windows candidate.
 
+- [x] **D17** · Give both arenas and their lobby images the Street Ink style. Keep collision, gameplay routes and lighting features. Check day and night, movement, the lobby and the signed Windows build with both characters.
+
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

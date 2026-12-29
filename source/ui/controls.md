@@ -67,4 +67,4 @@ Open **Settings** from the main menu, lobby or match menu. **Windowed** uses the
 
 Walk for quieter steps or sprint for louder ones. Listen for the change from stone to wood on the jetty. **Own footsteps** adjusts your steps, slide, jump and landing from silent to 1.50× without changing other players’ sounds. **Effects** controls both players’ movement, weapons, abilities and menu clicks. Dash and Blink stay on Effects. **Ambience** controls water and other environmental sounds.
 
-Mouse sensitivity, aim sensitivity, reduced camera shake and the Music, Ambience, Effects, Own footsteps and Voice sliders save locally as you adjust them. **Aim sensitivity** controls the fraction of normal sensitivity used while focusing. Dialogue plays through **Voice**.
+Mouse sensitivity, aim sensitivity, reduced camera shake and the Music, Ambience, Effects and Own footsteps sliders save locally as you adjust them. **Aim sensitivity** controls the fraction of normal sensitivity used while focusing. Ibrahim and Omer use sound effects for their abilities and reactions.

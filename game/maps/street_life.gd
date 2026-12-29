@@ -2,12 +2,12 @@ extends "res://maps/port_art.gd"
 ## Human-scale set dressing. All variation is local and seeded so that
 ## building the street never consumes a gameplay random number.
 
-const JADE := Color("3d7967")
-const CLAY := Color("b35e3f")
-const COBALT := Color("324882")
-const ROSE := Color("a23643")
-const LIME := Color("93ac3c")
-const LINEN := Color("f0d29e")
+const JADE := Color("169a81")
+const CLAY := Color("e1653c")
+const COBALT := Color("4048bc")
+const ROSE := Color("d62952")
+const LIME := Color("b8d83e")
+const LINEN := Color("ffc980")
 
 var rng := RandomNumberGenerator.new()
 var lamps := PackedVector3Array()
@@ -73,11 +73,12 @@ func leaves(at: Vector3, size: float, count := 14) -> void:
 		var edge := d.cross(Vector3.UP) * size * rng.randf_range(.06, .16)
 		var joint := at + (Vector3.UP * .52 + d * rng.randf_range(.13, .52)) * size
 		var tip := joint + (Vector3.UP * rng.randf_range(-.23, .53) + d * .44) * size
-		var green: Color = [JADE, Color("61944b"), LIME, Color("246658")][i % 4]
+		var green: Color = [JADE, Color("47bc68"), LIME, Color("066b78")][i % 4]
 		for side: Vector3 in [edge, -edge]:
 			var mid := joint + side - Vector3.UP * .09 * size
-			quad(at, mid, tip, joint, green)
-			quad(joint, tip, mid, at, green.darkened(.14))
+			var leaf := green if side == edge else green.lerp(INDIGO, .31)
+			quad(at, mid, tip, joint, leaf)
+			quad(joint, tip, mid, at, leaf.darkened(.14))
 
 
 func lantern(at: Vector3, length: float, outside := true) -> void:
@@ -130,6 +131,7 @@ func stall(at: Vector3, yaw: float, fruit: bool) -> void:
 				drum(pot + Vector3.UP * h * .81, .18, .108, h * .19, LINEN, 8)
 		box(p + Vector3(0, .47, s * .43), Vector3(4.92, .94, .92), tint, Finish.TIMBER)
 		box(p + Vector3(0, .96, s * .47), Vector3(5, .1, .98), PLANK)
+		_counter_art(p + frame * Vector3(0, .49, .9), frame, fruit)
 		if fruit:
 			for j in 3:
 				_fruit(p + Vector3((j - 1) * 1.54, 1.08, s * .53), [Color("ff8d12"), LIME, Color("dc3527")][j])
@@ -143,6 +145,56 @@ func stall(at: Vector3, yaw: float, fruit: bool) -> void:
 		_hanging(at + Vector3(2.6 * s, 2.72, 0), Basis(Vector3.UP, s * PI * .5), trim, 2.54)
 	rug(at + Vector3(.26, .022, -3.06), 2.2, 4.05, tint, 1.5)
 	turn(start, at, yaw)
+
+
+func _counter_art(at: Vector3, frame: Basis, fruit: bool) -> void:
+	# Twin cuts in a painted wave frame a citrus slice or a terracotta amphora.
+	var x := frame.x
+	var y := frame.y
+	var z := frame.z
+	var edge := FOAM if fruit else LINEN
+	var shade := LAGOON if fruit else INDIGO
+	box(at, Vector3(4.92, .83, .018), shade, Finish.PAINT, frame)
+	for side: int in [-1, 1]:
+		var u := x * side
+		var start := at + z * .017
+		for i in 4:
+			var point := start + u * (i * .47 + .48)
+			var a := point - y * .405
+			var b := a + u * .462
+			var c := b + y * (.57 + i * .068)
+			var d := a + u * .1 + y * .29
+			if side < 0:
+				tri(a, c, b, TEAL if fruit else RED)
+				tri(a, d, c, edge)
+			else:
+				tri(a, b, c, TEAL if fruit else RED)
+				tri(a, c, d, edge)
+		var ribbon := at + u * 1.48 + z * .022
+		box(ribbon + y * .35, Vector3(1.95, .094, .018), SAFFRON, Finish.PAINT, frame)
+		box(ribbon - y * .391, Vector3(1.95, .062, .018), INK, Finish.PAINT, frame)
+	var label := at + z * .034
+	for i in 16:
+		var a := x.rotated(z, TAU * i / 16.)
+		var b := x.rotated(z, TAU * (i + 1) / 16.)
+		tri(label, label + a * .401, label + b * .401, CREAM if fruit else INK)
+		quad(label + a * .401, label + a * .446, label + b * .446, label + b * .401, INK if fruit else edge)
+	label += z * .012
+	if fruit:
+		for i in 8:
+			var a := x.rotated(z, i * PI * .25 + .065)
+			var b := x.rotated(z, (i + 1) * PI * .25 - .065)
+			var mid := (a + b).normalized()
+			var inner := label + mid * .044
+			quad(inner, label + a * .33, label + mid * .348, label + b * .33, PLANK if i % 2 else SAFFRON)
+	else:
+		var vase := [Vector2(.117,-.288), Vector2(.216,-.102), Vector2(.217,.054),
+			Vector2(.095,.166), Vector2(.095,.239), Vector2(.14,.243), Vector2(.14,.301)]
+		for i in range(1, vase.size()):
+			var a: Vector2 = vase[i-1]
+			var b: Vector2 = vase[i]
+			quad(label - x * a.x + y * a.y, label + x * a.x + y * a.y,
+				label + x * b.x + y * b.y, label - x * b.x + y * b.y, RED if i == 2 else CREAM)
 
 
 func laundry(a: Vector3, b: Vector3) -> void:
@@ -245,7 +297,7 @@ func boat(base: Vector3, yaw: float) -> void:
 	for i in 7:
 		var a := top.lerp(bottom, float(i) / 7)
 		var b := top.lerp(bottom, float(i + 1) / 7)
-		var tint := RED if i == 5 else LINEN
+		var tint: Color = [INDIGO, TEAL, FOAM, CREAM, LINEN, RED, SAFFRON][i]
 		tri(corner, a, b, tint)
 		tri(corner, b, a, tint)
 	turn(start, base, yaw)
@@ -357,7 +409,20 @@ func arcade() -> void:
 			var p := Vector3(x + s * 2.12, top - 1.55, -37.97)
 			_shutter(p, Basis.IDENTITY, WOOD)
 	box(Vector3(0, 5.12, -21.99), Vector3(47.9, .17, .15), CREAM)
-	box(Vector3(0, 4.51, -21.966), Vector3(47.85, .27, .09), TEAL, Finish.TILE)
+	box(Vector3(0, 4.856, -21.966), Vector3(47.85, .46, .09), INDIGO)
+	box(Vector3(0, 4.51, -21.966), Vector3(47.85, .27, .09), LAGOON, Finish.TILE)
+	for side: int in [-1, 1]:
+		var column := Vector3(side * 3.65, 2., -21.947)
+		box(column, Vector3(1.08, 2.13, .036), LAGOON)
+		box(column, Vector3(.85, 1.93, .081), INDIGO)
+		_dhow_stamp(column + Vector3.BACK * .06, Basis.IDENTITY, .356, CREAM)
+		for h: int in [-1, 1]:
+			box(column + Vector3(0, .677 * h, .068), Vector3(.188,.188,.025), SAFFRON,
+				Finish.PAINT, Basis(Vector3.BACK, PI * .25))
+		for i in 4:
+			var pennant := Vector3(side * (i * 1.35 + 2.5), 4.84, -21.902)
+			tri(pennant + Vector3(-.47,.165,0), pennant + Vector3(0,-.162,0),
+				pennant + Vector3(.47,.165,0), SAFFRON if i == 0 else TEAL)
 	garden(Vector3(16.82, 0, -21.41))
 	garden(Vector3(-22.43, 0, -21.41))
 

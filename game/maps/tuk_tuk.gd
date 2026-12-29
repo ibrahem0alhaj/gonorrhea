@@ -5,17 +5,17 @@ extends RefCounted
 const LETTERING := preload("res://maps/lettering/ArefRuqaa-Bold.ttf")
 const Art := preload("res://maps/masonry.gd")
 const Finish := Art.Finish
-const RUBBER := Color("272526")
-const BODY := Color("24545a")
-const CANVAS := Color("34343a")
-const YELLOW := Color("dd9637")
-const LEMON := Color("ffc36a")
-const CREAM := Color("e9d5ae")
-const RED := Color("b34430")
-const CHROME := Color("b3ad98")
-const GLASS := Color("34535d")
-const TEAL := Color("33938e")
-const SEAT := Color("944430")
+const RUBBER := Color("17122d")
+const BODY := Color("154682")
+const CANVAS := Color("231838")
+const YELLOW := Color("ffa129")
+const LEMON := Color("ffdf53")
+const CREAM := Color("fff1c7")
+const RED := Color("f35032")
+const CHROME := Color("9ae3e5")
+const GLASS := Color("176ca3")
+const TEAL := Color("00b5ba")
+const SEAT := Color("923248")
 const SIDES := [-1, 1]
 
 var art: Art
