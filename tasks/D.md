@@ -32,4 +32,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **D19** · Sharpen characters and lettering, compact the HUD, add personal colors and make the live scoreboard hold-only. Check both heroes, charge and reload displays, Tab input and the signed Windows update.
 
+- [x] **D20** · Render the Ready lineup sharply, simplify character and match selection, put View Kit under each player and wrap reload progress around the right of the sight. Check resizing, kit return, multiplayer layouts, reload behavior and the signed Windows build.
+
 For a later task use a fresh branch such as `codex/d1-rounds`. If the prior PR is still open, respond to feedback there before starting dependent work.

@@ -42,8 +42,6 @@ var _cast_tab: Button
 var _party_tab: Button
 var _grid := Control.new()
 var _list: Panel
-var _poster := Control.new()
-var _figure := TextureRect.new()
 var _goal: Label
 var _cards: Dictionary = {}
 var _count: Label
@@ -55,10 +53,6 @@ var _swap := OptionButton.new()
 var _uneven := CheckBox.new()
 var _rotation := CheckBox.new()
 var _settings: Button
-var _character: Label
-var _ability: Label
-var _tip: Label
-var _picked: StringName
 var _photo := TextureRect.new()
 var _arena_select: Button
 var _time_select: Button
@@ -67,18 +61,12 @@ var _dropdowns: Dictionary[Button, Panel] = {}
 var _open: Button
 var _night := false
 var _mode: StringName
-var _rules: Label
 var _maps: Dictionary[StringName, Button] = {}
 var _map_arabic: Label
 var _map_name: Label
 var _lighting: Array[Button] = []
-var _portrait := TextureRect.new()
-var _inspect: Button
-var _preview: Control
-var _bindings := Control.new()
-var _keys: Array[Label] = []
-var _actions: Array[Label] = []
-var _cooldown: Label
+var _preview: HeroPreview
+var _preview_slot := -1
 var _permission: Label
 var _progress: Label
 var _team: Label
@@ -97,9 +85,9 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	_stage.draw.connect(_draw_stage)
-	_title = UI.label(_stage,Rect2(88,5,865,65),"Party lobby",42,UI.PAPER,true)
+	_title = UI.label(_stage,Rect2(88,5,885,65),"Party lobby",42,UI.PAPER,true)
 	_title.uppercase = true
-	_team = UI.label(_stage,Rect2(401,20,208,40),"",18,UI.AQUA,true)
+	_team = UI.label(_stage,Rect2(360,20,208,40),"",18,UI.AQUA,true)
 	_settings = UI.button(_stage, Rect2(992,17,125,41), "SETTINGS")
 	_settings.pressed.connect(settings_requested.emit)
 	var leave := UI.button(_stage, Rect2(1130,17,110,41), "LEAVE")
@@ -112,6 +100,7 @@ func _ready() -> void:
 	_build_roster()
 	_toggle_party(false)
 	_build_match()
+	_size_arabic()
 	_build_characters()
 	_build_actions()
 	visibility_changed.connect(func():
@@ -128,43 +117,65 @@ func _ready() -> void:
 
 func _layout() -> void:
 	UI.fit(_stage, size)
+	if _bench:
+		_bench.fit()
+	if _map_arabic:
+		_size_arabic()
 	queue_redraw()
 
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO,size),UI.INK)
+func _size_arabic() -> void:
+	# These two Arabic faces are raster fonts. Request glyphs at their actual
+	# display size instead of enlarging a 720p glyph along with the controls.
+	_native_label(_map_arabic,32,Vector2(131,59))
+	for id in _cards:
+		_native_label(_cards[id].arabic,25 if id == Lobby.PORT else 27,Vector2(109,53))
+
+
+func _native_label(label: Label, pixels: int, box: Vector2) -> void:
 	var factor := _stage.scale.x
-	for i in 9:
-		var x := size.x*.44 + factor*(70*i-250)
-		draw_line(Vector2(x,0),Vector2(x-size.y*.68,size.y),Color("191b40"),44.*factor)
+	label.add_theme_font_size_override("font_size",maxi(1,roundi(pixels*factor)))
+	label.scale = Vector2.ONE / factor
+	label.size = (box*factor).round()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO,size),Color("10122b"))
+	var factor := _stage.scale.x
 	draw_rect(Rect2(0,0,size.x,_stage.position.y+74*factor),Color("0c0e26"))
 	draw_rect(Rect2(0,_stage.position.y+614*factor,size.x,size.y),Color("0c0e26"))
 
 
 func _draw_stage() -> void:
-	UI.stripes(_stage,Vector2(32,27),UI.GOLD,26)
-	UI.slash(_stage,Rect2(0,73,1280,2),UI.EDGE,1.)
-	UI.slash(_stage,Rect2(29,72,217,4),UI.GOLD,1.)
-	UI.slash(_stage,Rect2(844,72,165,4),UI.AQUA,1.)
+	UI.stripes(_stage,Vector2(39,25),UI.GOLD,25)
+	_stage.draw_rect(Rect2(0,73,1280,1),Color("343854"))
 
 
 func _toggle_party(open: bool) -> void:
 	_list.visible = open
 	_grid.visible = not open
-	UI.style_button(_party_tab,UI.GOLD if open else UI.CARD,19)
-	UI.style_button(_cast_tab,UI.CARD if open else UI.GOLD,19)
+	for tab in [_cast_tab,_party_tab]:
+		var selected: bool = (tab == _party_tab) == open
+		tab.add_theme_color_override("font_color",UI.GOLD if selected else UI.DIM)
+		var style := UI.surface(Color.TRANSPARENT)
+		if selected:
+			style.border_width_bottom = 3
+			style.border_color = UI.GOLD
+		tab.add_theme_stylebox_override("normal",style)
+		tab.add_theme_stylebox_override("hover",style)
+		tab.add_theme_stylebox_override("pressed",style)
 
 
 func _build_tabs() -> void:
-	_cast_tab = UI.button(_selection,Rect2(32,95,200,41),"CHARACTERS",UI.GOLD)
-	_party_tab = UI.button(_selection,Rect2(242,95,190,41),"PARTY")
+	_cast_tab = UI.button(_selection,Rect2(40,92,148,44),"CHARACTERS",UI.CARD,23)
+	_party_tab = UI.button(_selection,Rect2(202,92,146,44),"PARTY",UI.CARD,21)
 	_cast_tab.pressed.connect(_toggle_party.bind(false))
 	_party_tab.pressed.connect(_toggle_party.bind(true))
-	UI.place(_selection,_grid,Rect2(32,153,400,448))
+	UI.place(_selection,_grid,Rect2(40,155,763,430))
 
 
 func _build_name() -> void:
-	UI.place(_selection, _identity, Rect2(630,17,338,41))
+	UI.place(_selection, _identity, Rect2(640,17,338,41))
 	UI.label(_identity, Rect2(0,0,88,41), "Your name", 17, UI.DIM)
 	_nickname.max_length = 12
 	_nickname.select_all_on_focus = true
@@ -181,7 +192,7 @@ func _build_name() -> void:
 	_save = UI.button(_identity, Rect2(259,0,79,41), "SAVE", UI.CARD, 17)
 	_save.pressed.connect(_submit_name)
 	_nickname.text_changed.connect(func(value: String):
-		_save.disabled = value.strip_edges() == _current_name
+		_save.visible = value.strip_edges() != _current_name
 		show_feedback(""))
 	_nickname.text_submitted.connect(func(_text: String): _submit_name())
 
@@ -198,25 +209,26 @@ func _submit_name() -> void:
 
 
 func _build_roster() -> void:
-	var panel := UI.panel(_selection, Rect2(32,151,400,449), UI.PANEL)
+	var panel := UI.panel(_selection, Rect2(40,155,763,430), UI.PANEL)
 	_list = panel
-	UI.label(panel,Rect2(18,0,196,35),"PLAYERS",19,UI.PAPER,true)
-	_count = UI.label(panel, Rect2(292,0,88,35), "", 20, UI.AQUA, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	UI.label(panel,Rect2(57,0,196,35),"PLAYER",15,UI.DIM,true)
+	UI.label(panel,Rect2(369,0,170,35),"CHARACTER",15,UI.DIM,true)
+	_count = UI.label(panel, Rect2(638,0,101,35), "", 20, UI.AQUA, true, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in GameContract.MAX_PLAYERS:
-		var row := UI.panel(panel, Rect2(11,36 + i * 40,378,37), UI.CARD, Color.TRANSPARENT, 6)
+		var row := UI.panel(panel, Rect2(11,36 + i * 38,741,35), UI.CARD, Color.TRANSPARENT, 6)
 		_lineup.append(row)
 		_cells.append(UI.label(row, Rect2(4,0,33,39), "%02d" % (i + 1), 16, UI.DIM, true, HORIZONTAL_ALIGNMENT_CENTER))
-		_cells.append(UI.label(row, Rect2(40,0,108,36), "", 17))
-		_cells.append(UI.label(row, Rect2(130,0,40,36), "", 13, UI.AQUA, true))
-		_cells.append(UI.label(row, Rect2(176,0,95,36), "", 16, UI.DIM))
-		_cells.append(UI.label(row, Rect2(278,0,86,36), "", 15, UI.AQUA, true, HORIZONTAL_ALIGNMENT_RIGHT))
+		_cells.append(UI.label(row, Rect2(46,0,213,36), "", 17))
+		_cells.append(UI.label(row, Rect2(264,0,65,36), "", 13, UI.AQUA, true))
+		_cells.append(UI.label(row, Rect2(358,0,225,36), "", 16, UI.DIM))
+		_cells.append(UI.label(row, Rect2(611,0,112,36), "", 15, UI.AQUA, true, HORIZONTAL_ALIGNMENT_RIGHT))
 		if i == 0:
 			Symbol.add(row, &"host", Vector2(20,19), 20, UI.GOLD)
 		UI.panel(row, Rect2(0,6,3,27), UI.BLUE, Color.TRANSPARENT, 2).name = "Team"
 	UI.style_option(_swap)
 	_swap.accessibility_name = "Swap sides with another player"
 	_swap.item_selected.connect(func(index: int): swap_requested.emit(_slot, _swap.get_item_id(index)))
-	UI.place(panel, _swap, Rect2(12,404,376,37))
+	UI.place(panel, _swap, Rect2(12,382,342,38))
 	_uneven.text = "Allow uneven"
 	_rotation.text = "Rotate extra"
 	_rotation.tooltip_text = "The extra player rotates each round if everyone agrees."
@@ -226,7 +238,7 @@ func _build_roster() -> void:
 		option.add_theme_color_override("checkbox_checked_color", UI.AQUA)
 		option.add_theme_color_override("checkbox_unchecked_color", UI.DIM)
 		option.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		UI.place(panel, option, Rect2(13 if option == _uneven else 205,404,185,37))
+		UI.place(panel, option, Rect2(386 if option == _uneven else 575,382,174,38))
 	_uneven.toggled.connect(func(value: bool): uneven_requested.emit(value))
 	_rotation.toggled.connect(func(value: bool): rotation_requested.emit(_slot, value))
 
@@ -234,18 +246,29 @@ func _build_roster() -> void:
 func _build_match() -> void:
 	# The landscape is the selector. Only the chosen destination and rules
 	# stay on screen. All three menus expand within the same right column.
-	var panel := UI.panel(_selection,Rect2(847,94,399,503),UI.PANEL,Color.TRANSPARENT,0)
+	UI.label(_selection,Rect2(841,92,209,44),"MATCH SETUP",22,UI.PAPER,true)
+	_permission = UI.label(_selection,Rect2(1050,92,190,44),"",16,UI.DIM,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	var panel := UI.panel(_selection,Rect2(841,155,399,430),UI.PANEL,Color.TRANSPARENT,0)
 	_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_photo.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_photo.mouse_filter = MOUSE_FILTER_IGNORE
-	UI.place(panel,_photo,Rect2(0,0,399,227))
-	UI.panel(panel,Rect2(0,227,399,3),UI.GOLD,Color.TRANSPARENT,0)
-	_permission = UI.label(panel,Rect2(190,240,190,25),"",16,UI.DIM,false,HORIZONTAL_ALIGNMENT_RIGHT)
-	_arena_select = _selector(panel,Rect2(0,0,399,316),Rect2(0,320,399,157),UI.GOLD,Vector2(367,280))
-	UI.label(_arena_select,Rect2(19,239,119,25),"ARENA",16,UI.GOLD,true)
-	_map_name = UI.label(_arena_select,Rect2(18,259,181,47),"",34,UI.PAPER,true)
-	_map_arabic = UI.label(_arena_select,Rect2(201,253,130,54),"",32,UI.GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	UI.place(panel,_photo,Rect2(0,0,399,265))
+	# Keep the map name readable over both skies without a second card.
+	var shade := GradientTexture2D.new()
+	shade.width = 2
+	shade.height = 128
+	shade.fill_to = Vector2(0,1)
+	shade.gradient = Gradient.new()
+	shade.gradient.offsets = PackedFloat32Array([0.,.57,1.])
+	shade.gradient.colors = PackedColorArray([Color("0a0e2600"),Color("0a0e26bb"),Color("0a0e26fc")])
+	var overlay := TextureRect.new()
+	overlay.texture = shade
+	overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	UI.place(panel,overlay,Rect2(0,124,399,141))
+	_arena_select = _selector(panel,Rect2(0,0,399,265),Rect2(0,270,399,157),UI.GOLD,Vector2(369,222))
+	_map_name = UI.label(_arena_select,Rect2(19,191,191,56),"",37,UI.PAPER,true)
+	_map_arabic = UI.label(_arena_select,Rect2(206,187,131,59),"",32,UI.GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT)
 	_map_arabic.language = "ar"
 	_map_arabic.text_direction = Control.TEXT_DIRECTION_RTL
 	for id: StringName in [Lobby.PORT, Lobby.COLLEGE]:
@@ -277,12 +300,11 @@ func _build_match() -> void:
 		option.pressed.connect(_select_time.bind(i == 1))
 		Symbol.add(option,&"sun" if i==0 else &"moon",Vector2(36,22),19,UI.GOLD)
 		_lighting.append(option)
-	UI.panel(panel,Rect2(18,320,363,1),UI.EDGE,Color.TRANSPARENT,0)
-	_mode_select = _selector(panel,Rect2(0,328,399,92),Rect2(0,126,399,198),UI.AQUA,Vector2(367,57))
-	UI.label(_mode_select,Rect2(19,2,145,26),"GAME MODE",16,UI.AQUA,true)
+	UI.panel(panel,Rect2(0,265,399,2),UI.GOLD,Color.TRANSPARENT,0)
+	_mode_select = _selector(panel,Rect2(0,267,399,163),Rect2(0,65,399,198),UI.AQUA,Vector2(369,81))
+	UI.label(_mode_select,Rect2(21,17,145,26),"GAME MODE",16,UI.AQUA,true)
 	_mode_select.draw.connect(_draw_mode)
-	_rules = UI.label(panel,Rect2(20,421,367,31),"",18,UI.PAPER)
-	_goal = UI.label(panel,Rect2(20,453,358,33),"",18,UI.DIM)
+	_goal = UI.label(_mode_select,Rect2(79,108,300,32),"",17,UI.DIM)
 	for i in GameContract.MODE_IDS.size():
 		var id := GameContract.MODE_IDS[i]
 		var choice := Pick.new()
@@ -347,9 +369,9 @@ func _draw_mode() -> void:
 	if _mode not in Info.MODES:
 		return
 	var b := _mode_select
-	UI.slash(b,Rect2(17,34,53,47),UI.AQUA,6.)
-	Symbol.paint(b,_mode,Vector2(44,57),30.,UI.INK)
-	UI.text(b,Info.MODES[_mode][0].to_upper(),83,56,29,UI.PAPER,true)
+	UI.slash(b,Rect2(20,58,49,44),UI.AQUA,5.)
+	Symbol.paint(b,_mode,Vector2(44,80),27.,UI.INK)
+	UI.text(b,Info.MODES[_mode][0].to_upper(),79,78,28,UI.PAPER,true)
 
 
 func _toggle_menu(button: Button) -> void:
@@ -392,6 +414,8 @@ func _close_menu(restore := true) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _preview:
+		return
 	if _bench and is_visible_in_tree() and event.is_action_pressed(&"ui_cancel") and focus_behavior_recursive != FOCUS_BEHAVIOR_DISABLED:
 		ready_requested.emit(_slot,false)
 		get_viewport().set_input_as_handled()
@@ -438,83 +462,41 @@ func _build_characters() -> void:
 		card.code = id
 		_picks[id] = card
 		card.pressed.connect(_choose_kit.bind(id))
-		UI.place(_grid,card,Rect2((i%2)*205,floori(i/2.)*92,195,78))
-	UI.place(_selection,_poster,Rect2(455,94,367,503))
-	_poster.clip_contents = true
-	_poster.mouse_filter = MOUSE_FILTER_IGNORE
-	_poster.draw.connect(_draw_cover)
-	UI.cover(_poster,Rect2(),false,_figure)
-	var info := UI.panel(_poster,Rect2(0,319,367,184),UI.PANEL,Color.TRANSPARENT,0)
-	var nameplate := UI.panel(_poster,Rect2(0,258,367,62),Color("0e1029f5"),Color.TRANSPARENT,0)
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_portrait.mouse_filter = MOUSE_FILTER_IGNORE
-	UI.place(nameplate,_portrait,Rect2(9,2,55,55))
-	_character = UI.label(nameplate,Rect2(72,0,193,60),"",34,UI.PAPER,true)
-	_inspect = UI.button(nameplate, Rect2(249,12,105,38),"VIEW KIT",UI.GOLD,17)
-	_inspect.pressed.connect(_open_preview)
-	_ability = UI.label(info,Rect2(15,7,246,39),"",24,UI.AQUA,true)
-	_cooldown = UI.label(info,Rect2(242,11,110,32),"",16,UI.AQUA,false,HORIZONTAL_ALIGNMENT_RIGHT)
-	_tip = UI.label(info,Rect2(16,45,334,52),"",17,UI.PAPER)
-	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	UI.panel(info,Rect2(16,100,335,1),UI.EDGE,Color.TRANSPARENT,0)
-	UI.place(info,_bindings,Rect2(16,110,335,66))
-	_bindings.mouse_filter = MOUSE_FILTER_IGNORE
-	for i in 4:
-		var x := 0 if i%2 == 0 else 170
-		var y := 31 if i > 1 else 0
-		var cap := UI.panel(_bindings,Rect2(x,y,37,24),UI.CARD,UI.EDGE,3)
-		_keys.append(UI.label(cap,Rect2(0,-1,37,24),["LMB","C","F","V"][i],14,
-				UI.PAPER,true,HORIZONTAL_ALIGNMENT_CENTER))
-		_actions.append(UI.label(_bindings,Rect2(x+45,y-1,122,25),"",16,UI.DIM))
+		card.size = Vector2(143,207)
+		card.position = Vector2((i%5)*155,floori(i/5.)*223)
+		_grid.add_child(card)
 
 
-func _draw_cover() -> void:
-	var p := _poster
-	var color := Color("3f5ae2") if _picked == &"ibrahim" else Color("f85237") if _picked == &"omar" else UI.LIGHT
-	if _picked in Info.CAST and not _figure.visible:
-		color = Info.CAST[_picked][3].darkened(.28)
-	p.draw_rect(Rect2(0,0,367,320),color)
-	var at := Vector2(181,176)
-	p.draw_circle(at,149.,UI.INK,true,-1.,true)
-	p.draw_circle(at+Vector2(0,-5),146.,UI.GOLD,true,-1.,true)
-	for x in 38:
-		for y in 27:
-			var dot := Vector2(x*10+5*(y%2),y*10)
-			var d := at.distance_to(dot)
-			if d < 143.:
-				p.draw_circle(dot,2.45*smoothstep(41.,150.,d),Color("ffa826"))
-			elif d > 160.:
-				p.draw_circle(dot,2.,Color(UI.INK,.22))
-	UI.stripes(p,Vector2(10,12),UI.PAPER,17)
-	UI.star(p,Vector2(308,63),17.,UI.PAPER)
-	UI.star(p,Vector2(52,141),11.,UI.PAPER)
-	if not _figure.visible:
-		Symbol.paint(p,_picked if _picked else &"party",Vector2(182,144),136,UI.INK)
-
-
-func _open_preview() -> void:
-	if is_instance_valid(_preview) or not _inspect.visible:
+func _open_preview(slot: int) -> void:
+	if _preview or not _bench or slot not in _players:
 		return
-	_stage.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
-	var viewer := HeroPreview.new()
-	viewer.kit = _picked
-	_preview = viewer
-	viewer.closed.connect(_close_preview)
-	add_child(viewer)
-	viewer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var kit: StringName = _players[slot].kit
+	if kit not in Info.CAST:
+		return
+	_preview_slot = slot
+	_preview = HeroPreview.new()
+	_preview.kit = kit
+	_preview.closed.connect(_close_preview)
+	# Hide the lineup's viewport while the user is inspecting the kit.
+	_stage.hide()
+	add_child(_preview)
+	_preview.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 func _close_preview() -> void:
-	if not is_instance_valid(_preview):
+	if not _preview:
 		return
 	_preview.hide()
 	_preview.queue_free()
 	_preview = null
-	_stage.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
-	if is_visible_in_tree() and _inspect.visible:
-		_inspect.grab_focus()
+	_stage.show()
+	if is_visible_in_tree() and _bench:
+		var button: Button = _bench.kit_buttons.get(_preview_slot)
+		if button and button.is_visible_in_tree():
+			button.grab_focus()
+		elif _ready_pick.is_visible_in_tree():
+			_ready_pick.grab_focus()
+	_preview_slot = -1
 
 
 func _choose_kit(code: StringName) -> void:
@@ -523,7 +505,7 @@ func _choose_kit(code: StringName) -> void:
 
 
 func _build_actions() -> void:
-	UI.panel(_stage, Rect2(40,620,1200,2), UI.EDGE, Color.TRANSPARENT, 0)
+	UI.panel(_stage, Rect2(40,614,1200,1), Color("343854"), Color.TRANSPARENT, 0)
 	_progress = UI.label(_stage, Rect2(42,631,301,36), "", 22, UI.AQUA, true)
 	_prompt = UI.label(_stage, Rect2(42,660,660,36), "", 17, UI.DIM)
 	_feedback = UI.label(_stage, Rect2(42,660,660,36), "", 17, UI.GOLD)
@@ -544,7 +526,7 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	if nickname != _current_name or not is_visible_in_tree():
 		_nickname.text = nickname
 		_current_name = nickname
-	_save.disabled = _nickname.text.strip_edges() == _current_name
+	_save.visible = _nickname.text.strip_edges() != _current_name
 	_title.text = repick_title if repicking else ("Solo practice" if players.size() == 1 else "Party lobby")
 	_title.add_theme_font_size_override("font_size", 33 if repicking else 45)
 	_team.visible = players.size() > 1 and not repicking
@@ -555,11 +537,11 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	var mode: Array = Info.MODES[_mode]
 	var locked := not is_host or repicking
 	_permission.text = "Host chooses" if not is_host and not repicking else "Locked" if repicking else ""
-	_goal.text = "First to %s    /    %s per round" % [mode[2],mode[3]]
+	_goal.text = "%s    ·    %s per round" % [mode[2],mode[3]]
 	match _mode:
-		&"receipts": _rules.text = "Score together by taking out the other team."
-		&"left_on_read": _rules.text = "Every player for themselves."
-		&"hotspot": _rules.text = "Hold the zone to score for your team."
+		&"receipts": _mode_select.tooltip_text = "Score together by taking out the other team."
+		&"left_on_read": _mode_select.tooltip_text = "Every player for themselves."
+		&"hotspot": _mode_select.tooltip_text = "Hold the zone to score for your team."
 	_night = view.get("night",false)
 	var arena: StringName = view.get("arena_id", Lobby.PORT)
 	_cards[Lobby.PORT].image.texture = NIGHT_MAP if _night else MAP
@@ -590,13 +572,15 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	_render_picks(players, local)
 	var ready: bool = local.get("ready", false)
 	_ready_pick.visible = not repicking
-	_ready_pick.position.x = 754 if is_host else 1029
+	_ready_pick.position.x = 754 if is_host and ready else 1029
 	_ready_pick.disabled = local.get("kit", &"") == &""
 	_is_ready = ready
 	_ready_pick.text = "UNREADY" if ready else "READY UP"
 	_start.text = "START PRACTICE" if players.size() == 1 else "START GAME"
-	_start.visible = is_host and not repicking
+	_start.visible = is_host and ready and not repicking
 	_start.disabled = not view.can_start
+	if _start.disabled and _start.has_focus() and _ready_pick.is_visible_in_tree():
+		_ready_pick.grab_focus()
 	show_feedback("")
 	_progress.text = "%d / %d READY" % [count_ready, players.size()]
 	if repicking:
@@ -605,15 +589,19 @@ func render(view: Dictionary, local_slot: int, is_host: bool, repick_title := ""
 	elif view.needs_confirmation and not view.uneven_confirmed:
 		_prompt.text = "Open Party and confirm uneven teams to start." if is_host else "Waiting for the host to confirm uneven teams."
 	elif not ready:
-		_prompt.text = "Select a character, then ready up."
+		_prompt.text = "Choose a character." if _ready_pick.disabled else "Selected   /   " + Info.name_for(local.kit)
 	elif not view.can_start:
 		_prompt.text = "Waiting for the other players to ready up."
+	elif players.size() == 1:
+		_prompt.text = "Start when you’re ready."
 	else:
 		_prompt.text = "Everyone is ready." if is_host else "Waiting for the host to start."
 	_show_lineup(view,local_slot,ready and not repicking,is_host)
-	if not get_viewport().gui_get_focus_owner() and is_visible_in_tree() and focus_behavior_recursive != FOCUS_BEHAVIOR_DISABLED:
+	if not _preview and not get_viewport().gui_get_focus_owner() and is_visible_in_tree() and focus_behavior_recursive != FOCUS_BEHAVIOR_DISABLED:
 		if not _start.disabled and _start.visible:
 			_start.grab_focus()
+		elif ready and _ready_pick.visible:
+			_ready_pick.grab_focus()
 		elif _picks.has(local.get("kit", &"")):
 			_picks[local.kit].grab_focus()
 
@@ -623,34 +611,38 @@ func _show_lineup(view: Dictionary, local_slot: int, show_stage: bool, host: boo
 	_summary.visible = show_stage
 	if show_stage:
 		_close_menu(false)
-		_close_preview()
 		_title.text = "LINEUP"
 		_team.hide()
 		_summary.text = "%s     /     %s     /     %s" % [Info.MODES[_mode][0].to_upper(),
 				_map_name.text,"NIGHT" if _night else "DAY"]
 		if not _bench:
 			_bench = Lineup.new()
+			_bench.kit_requested.connect(_open_preview)
 			UI.place(_stage,_bench,Rect2(0,75,1280,540))
 			if host and not _start.disabled:
 				_start.grab_focus()
 			else:
 				_ready_pick.grab_focus()
 		_bench.present(view.players,local_slot,_photo.texture)
-		if view.needs_confirmation:
-			_prompt.text = "Confirm uneven teams to start." if host and not view.uneven_confirmed else "Waiting for the host to start."
+		if _preview and _players.get(_preview_slot,{}).get("kit",&"") != _preview.kit:
+			_close_preview()
+		if view.needs_confirmation and not view.uneven_confirmed and host:
+			_prompt.text = "Confirm uneven teams to start."
 	elif _bench:
+		_close_preview()
 		_bench.hide()
 		_bench.queue_free()
 		_bench = null
-		_ready_pick.grab_focus()
+		if _ready_pick.visible:
+			_ready_pick.grab_focus()
 	# Keep the host's odd-team consent and the rotation vote available after
 	# readying. Reuse the actual controls, so their state has only one owner.
 	var parent: Control = _stage if show_stage else _list
 	if _uneven.get_parent() != parent:
 		_uneven.reparent(parent,false)
 		_rotation.reparent(parent,false)
-		_uneven.position = Vector2(374,648) if show_stage else Vector2(13,404)
-		_rotation.position = Vector2(563,648) if show_stage else Vector2(205,404)
+		_uneven.position = Vector2(374,648) if show_stage else Vector2(386,382)
+		_rotation.position = Vector2(563,648) if show_stage else Vector2(575,382)
 
 
 func _render_options(view: Dictionary, local: Dictionary, is_host: bool, repicking: bool) -> void:
@@ -668,13 +660,13 @@ func _render_options(view: Dictionary, local: Dictionary, is_host: bool, repicki
 				_swap.add_item(other.name, slot)
 	_swap.select(0)
 	_swap.visible = _swap.item_count > 1
-	_swap.position.y = 364 if _rotation.visible else 404
+	_swap.position.y = 382
 
 
 func _render_players(players: Dictionary, local_slot: int, repicking: bool) -> int:
 	_count.text = "%d / %d" % [players.size(), GameContract.MAX_PLAYERS]
 	var ready := 0
-	var pitch := 32 if _rotation.visible else 36 if _swap.visible else 40
+	var pitch := 34 if _rotation.visible or _swap.visible else 38
 	for slot in GameContract.MAX_PLAYERS:
 		var row := _lineup[slot]
 		var player: Dictionary = players.get(slot, {})
@@ -704,7 +696,7 @@ func _render_players(players: Dictionary, local_slot: int, repicking: bool) -> i
 		var colors := [accent, UI.PAPER, UI.AQUA, UI.DIM, UI.AQUA if state == "READY" else UI.GOLD]
 		for col in 5:
 			var cell := _cells[slot * 5 + col]
-			cell.text = UI.short_name(content[col], 70 if you else 100, 17) if col == 1 else content[col]
+			cell.text = UI.short_name(content[col], 207, 17) if col == 1 else content[col]
 			cell.size.y = row.size.y
 			cell.add_theme_color_override("font_color", Color("#867da7") if empty else colors[col])
 		row.tooltip_text = "" if empty else player.name + " · " + ("Host · " if slot == 0 else "") + (
@@ -721,35 +713,6 @@ func _render_picks(players: Dictionary, local: Dictionary) -> void:
 		var owner: int = owners.get(kit, -1)
 		var locked := owner >= 0 and owner != _slot
 		_picks[kit].refresh(kit == pick, locked or local.is_empty(), players[owner].name if locked else "")
-	var data: Array = Info.CAST.get(pick, [])
-	_character.text = Info.name_for(pick).to_upper() if data else "CHOOSE A CHARACTER"
-	_ability.text = "E   " + str(data[1]).to_upper() if data else "SIGNATURE ABILITY"
-	_tip.text = data[2] if data else "Select an available character to see their kit."
-	_cooldown.text = "%ds cooldown" % Info.cooldown(pick) if data else ""
-	if pick != _picked:
-		_close_preview()
-	_picked = pick
-	var hero := pick in [&"ibrahim",&"omar"]
-	var heavy := pick == &"omar"
-	_figure.visible = hero
-	_figure.size = Vector2(371,445) if heavy else Vector2(431,517)
-	_figure.position = Vector2(-2,-15) if heavy else Vector2(-32,-5)
-	_figure.material.set_shader_parameter("side",1. if heavy else 0.)
-	_portrait.visible = hero
-	_portrait.texture = Pick.OMER if heavy else Pick.FACE
-	_character.position.x = 72 if hero else 16
-	_character.size.x = 177 if hero else 337
-	_inspect.visible = hero
-	_poster.queue_redraw()
-	_bindings.visible = not data.is_empty()
-	var actions := ["Fire","Dash","Shove","Reload"]
-	if heavy:
-		actions = ["Drumsticks","Belly Rush","Whole Bucket","Open Buffet"]
-	elif hero:
-		actions = ["Wi-Fi beam","Lag Spike","Keyboard slap","Network Outage"]
-	_keys[3].text = "V" if hero else "R"
-	for i in 4:
-		_actions[i].text = actions[i]
 
 
 func show_feedback(message: String) -> void:

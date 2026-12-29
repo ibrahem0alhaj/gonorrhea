@@ -12,6 +12,8 @@ uniform bool blocked;
 uniform bool out_of_range;
 uniform float hit_radius;
 uniform vec4 hit_tint : source_color;
+uniform float progress = -1.;
+uniform vec4 progress_ink : source_color;
 
 const int BRACKETS = 0;
 const int CROSS = 1;
@@ -40,17 +42,30 @@ vec4 brush(float distance_to_edge, float feather, vec3 tint) {
 	return vec4(tint * light + vec3(0.023, 0.024, 0.08) * shade, light + shade);
 }
 
+// A clockwise stroke from twelve to six on the sight's right edge.
+// Outside the sweep, measure to the nearer endpoint for rounded caps.
+float right_arc(vec2 p, float radius, vec2 end) {
+	if (p.x >= 0. && p.y * end.x <= p.x * end.y) {
+		return abs(length(p) - radius);
+	}
+	return min(length(p + vec2(0.,radius)),length(p - end * radius));
+}
+
 void fragment() {
 	vec2 p = (UV - 0.5) * extent;
 	float feather = max(0.4, 0.82 * fwidth(p.x));
 	vec2 q = p / sight_scale;
 	float opening = healing ? max(gap, 6.4) : gap;
 	float d = healing ? cross_strokes(q, 0.0, 3.2) - 1.1 : length(q) - (shape == DOT ? 2.05 : 1.35);
+	float rim = healing ? 4.3 : 2.05;
 	if (shape == ARCS) {
+		rim = opening + 2.98;
 		d = min(d, brackets(q.yx, vec2(0.47, 0.88267), opening + 2.1) - 0.88);
 	} else if (shape == BRACKETS) {
+		rim = opening + 1.92;
 		d = min(d, brackets(q, vec2(0.7518, 0.65938), opening + 1.0) - 0.92);
 	} else if (shape == CROSS) {
+		rim = opening + 5.07;
 		d = min(d, cross_strokes(q, opening, opening + 4.2) - 0.87);
 	}
 
@@ -62,6 +77,19 @@ void fragment() {
 		d = min(d, stroke(p, -3.2, 3.2) - 0.68);
 	}
 	vec4 mark = brush(d, feather, COLOR.rgb);
+	if (progress >= 0.) {
+		float radius = rim * sight_scale + 3.9;
+		float half_width = .79 * max(1.,sight_scale);
+		float track = right_arc(p,radius,vec2(0.,1.));
+		vec4 meter = brush(track - half_width,feather,vec3(.34,.37,.46));
+		if (progress > 0.) {
+			float angle = PI * min(progress,1.);
+			float sweep = right_arc(p,radius,vec2(sin(angle),-cos(angle)));
+			vec4 fill = brush(sweep - half_width,feather,progress_ink.rgb);
+			meter = fill + meter * (1. - fill.a);
+		}
+		mark += meter * (1. - mark.a);
+	}
 	if (hit_radius > 0.0) {
 		float hit = cross_strokes(diagonal, hit_radius, hit_radius + 5.0) - 1.07;
 		vec4 flash = brush(hit, feather, hit_tint.rgb);

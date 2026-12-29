@@ -35,4 +35,4 @@ The reload uses a single recording timed to the USB release and insertion. The b
 
 ## Review
 
-Pick Ibrahim and open **View Kit**. Rotate the model and inspect both hands as well as the router. In Solo Practice use T in an open lane. Watch the keys while transmitting, the USB plug during reload and the antennas during the EMP warning. Run `res://tests/b/ibrahim_smoke.gd` for the combat rules and `res://tests/b/ibrahim_peer.gd` for three local ENet peers.
+Pick Ibrahim, press **Ready Up** and open **View Kit** beneath his name. Rotate the model and inspect both hands as well as the router. In Solo Practice use T in an open lane. Watch the keys while transmitting, the USB plug during reload and the antennas during the EMP warning. Run `res://tests/b/ibrahim_smoke.gd` for the combat rules and `res://tests/b/ibrahim_peer.gd` for three local ENet peers.

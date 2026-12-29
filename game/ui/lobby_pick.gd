@@ -6,11 +6,18 @@ const Info := preload("res://ui/roster.gd")
 const Symbol := preload("res://ui/symbols.gd")
 const FACE := preload("res://ui/ibrahim.png")
 const OMER := preload("res://ui/omar.png")
+const Standin := preload("res://ui/menu/crew_roster.gd")
+const Style := preload("res://ui/hud_style.gd")
 var code: StringName
 var chosen := false
 var taken_by := ""
 var is_mode := false
 var _hot := false
+var _art: Control
+var _legend: Control
+var _fade: GradientTexture2D
+var _accent: Color
+var _lift: Tween
 
 
 func _ready() -> void:
@@ -23,10 +30,17 @@ func _ready() -> void:
 	mouse_exited.connect(_hover.bind(false))
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
+	if not is_mode:
+		_build_portrait()
 
 
 func _hover(active: bool) -> void:
 	_hot = active
+	if _art and not disabled:
+		if _lift:
+			_lift.kill()
+		_lift = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_lift.tween_property(_art,"position:y",-4. if active else 0.,.15)
 	queue_redraw()
 
 
@@ -39,15 +53,21 @@ func refresh(selected: bool, locked: bool, owner := "") -> void:
 		accessibility_name += ", selected"
 	if owner:
 		accessibility_name += ", taken by " + owner
+	tooltip_text = "Taken by " + owner if owner else ""
+	if _art:
+		_art.modulate = Color("9293a79c") if locked else Color.WHITE
 	mouse_default_cursor_shape = Control.CURSOR_ARROW if locked else Control.CURSOR_POINTING_HAND
 	queue_redraw()
 
 
 func _draw() -> void:
+	if not is_mode:
+		_pick()
+		return
 	var active := not disabled and (_hot or has_focus())
 	var fill := Color("313b73") if active else UI.CARD
 	if chosen:
-		fill = UI.AQUA if is_mode else UI.GOLD
+		fill = UI.AQUA
 	elif disabled:
 		fill = Color("1b1c38")
 	var box := Rect2(Vector2.ZERO,size)
@@ -55,10 +75,7 @@ func _draw() -> void:
 	if active:
 		UI.slash(self,box.grow(2.),UI.PAPER,6.)
 	UI.slash(self,box,fill,6.)
-	if is_mode:
-		_mode()
-	else:
-		_pick()
+	_mode()
 
 
 func _mode() -> void:
@@ -74,23 +91,82 @@ func _mode() -> void:
 		Symbol.paint(self,&"ready",Vector2(size.x-27,mid),18,UI.INK)
 
 
-func _pick() -> void:
-	var data: Array = Info.CAST[code]
-	var accent: Color = data[3]
-	var fg := UI.INK if chosen else UI.DIM if disabled else UI.PAPER
-	var detail := Color("56381c") if chosen else UI.DIM
-	var photo := code in [&"ibrahim",&"omar"]
-	var center := Vector2(40,size.y*.5)
-	UI.slash(self,Rect2(0,0,11,size.y),UI.INK if chosen else accent,6.)
-	if photo:
-		draw_texture_rect(FACE if code == &"ibrahim" else OMER,Rect2(10,7,61,61),false,
-				Color("ffffff85") if disabled else Color.WHITE)
+func _build_portrait() -> void:
+	_accent = Style.accent(code)
+	var crop := Control.new()
+	crop.mouse_filter = MOUSE_FILTER_IGNORE
+	crop.clip_contents = true
+	add_child(crop)
+	crop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	crop.offset_left = 2
+	crop.offset_top = 2
+	crop.offset_right = -2
+	crop.offset_bottom = -2
+	if code in [&"omar",&"ibrahim"]:
+		var photo := TextureRect.new()
+		var atlas := AtlasTexture.new()
+		atlas.atlas = UI.CREW
+		# Crop the high resolution art to the head and shoulders, leaving
+		# breathing room above the hair on both portraits.
+		atlas.region = Rect2(1805,69,715,984) if code == &"omar" else Rect2(390,28,670,922)
+		photo.texture = atlas
+		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo.mouse_filter = MOUSE_FILTER_IGNORE
+		_art = photo
 	else:
-		draw_circle(center,25.,UI.INK if chosen else accent.darkened(.67),true,-1.,true)
-		draw_arc(center,25.,-2.7,1.8,42,UI.INK if chosen else accent,1.5,true)
-		Symbol.paint(self,code,center,31.,accent)
-	UI.text(self,Info.name_for(code).to_upper(),76,28,20,fg,true)
-	var hint := UI.short_name(taken_by,104,15) if taken_by else str(data[0])
-	UI.text(self,hint,76,50,15,detail)
+		var drawing := Standin.new()
+		drawing.portrait = code
+		drawing.tint = _accent
+		_art = drawing
+	crop.add_child(_art)
+	_art.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_fade = GradientTexture2D.new()
+	_fade.width = 2
+	_fade.height = 128
+	_fade.fill_to = Vector2(0,1)
+	_fade.gradient = Gradient.new()
+	_fade.gradient.offsets = PackedFloat32Array([0.,.43,.75,1.])
+	_fade.gradient.colors = PackedColorArray([Color("11132a00"),Color("11132a5c"),Color("11132af8"),Color("11132a")])
+	_legend = Control.new()
+	_legend.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_legend)
+	_legend.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_legend.draw.connect(_draw_legend)
+
+
+func _pick() -> void:
+	var box := Rect2(Vector2.ZERO,size)
+	var active := not disabled and (_hot or has_focus())
+	var outline := UI.GOLD if chosen else UI.PAPER if active else Color.TRANSPARENT
+	if outline.a > 0.:
+		draw_rect(box.grow(2.),outline)
+	var ink := UI.PANEL.lerp(_accent,.32 if chosen or active else .15)
+	draw_rect(box,ink)
+	var halo := Color(_accent,.44 if chosen else .21 if not disabled else .07)
+	draw_circle(Vector2(size.x*.5,83),size.x*.44,halo,true,-1.,true)
+	# Printed dots fade toward the face.
+	for i in 18:
+		for j in 9:
+			var origin := Vector2(6+i*8+(j%2)*4,7+j*7)
+			if origin.x < size.x-3:
+				draw_circle(origin,1.6-j*.15,Color(UI.INK,.26))
+	_legend.queue_redraw()
+
+
+func _draw_legend() -> void:
+	var c := _legend
+	var focus := not disabled and (_hot or has_focus())
+	var tint := UI.GOLD if chosen else UI.PAPER if focus else _accent
+	var w := size.x
+	var h := size.y
+	c.draw_texture_rect(_fade,Rect2(0,h*.38,w,h*.62),false)
 	if chosen or taken_by:
-		Symbol.paint(self,&"ready" if chosen else &"lock",Vector2(size.x-14,12),13,fg)
+		var mark := Vector2(w-17,17)
+		c.draw_circle(mark,12.,UI.GOLD if chosen else UI.INK,true,-1.,true)
+		Symbol.paint(c,&"ready" if chosen else &"lock",mark,15.,UI.INK if chosen else UI.PAPER)
+	if disabled:
+		c.draw_rect(Rect2(Vector2.ZERO,size),Color("0c0e2655"))
+	var title := Info.name_for(code).to_upper()
+	var ink := UI.DIM if disabled else UI.GOLD if chosen else UI.PAPER
+	UI.text(c,title,w*.5,h-26,23,ink,true,HORIZONTAL_ALIGNMENT_CENTER)
+	c.draw_rect(Rect2(0,h-3,w,3),Color(tint,.32 if disabled else .94))

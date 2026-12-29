@@ -33,8 +33,12 @@ func paint(at: Vector2, mode: int, factor: float, kit: StringName, gap: float,
 	_brush.set_shader_parameter(&"healing", healing)
 
 
-func feedback(blocked: bool, out_of_range: bool, hit_radius: float, tint: Color) -> void:
+func feedback(blocked: bool, out_of_range: bool, hit_radius: float, tint: Color,
+		progress: float, progress_ink: Color) -> void:
 	_brush.set_shader_parameter(&"blocked", blocked)
 	_brush.set_shader_parameter(&"out_of_range", out_of_range)
 	_brush.set_shader_parameter(&"hit_radius", hit_radius)
 	_brush.set_shader_parameter(&"hit_tint", tint)
+	_brush.set_shader_parameter(&"progress", progress)
+	if progress >= 0.:
+		_brush.set_shader_parameter(&"progress_ink", progress_ink)
