@@ -25,7 +25,6 @@ var _yaw := 0.0
 var _pitch := 0.0
 var _score_signature := 0
 var _show_stats := false
-var _tab_down := -1
 var _last_picks: Dictionary = {}
 var _repick := false
 var _shown_phase := PeerSession.Phase.LOBBY
@@ -148,7 +147,6 @@ func _winner_label(winner: int, ffa: bool) -> String:
 func _clear_stats() -> void:
 	_score_signature = 0
 	_show_stats = false
-	_tab_down = -1
 	shell.party_scoreboard.hide()
 
 
@@ -228,9 +226,6 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"menu"):
 		if shell.settings.visible:
 			shell.settings.hide()
-		elif _show_stats:
-			_audio.play(&"ui_back", -12., 65)
-			_clear_stats()
 		elif phase in [Phase.COUNTDOWN, Phase.LIVE]:
 			if shell.menu.visible:
 				_resume()
@@ -239,17 +234,10 @@ func _input(event: InputEvent) -> void:
 		else:
 			return
 		get_viewport().set_input_as_handled()
-	elif phase not in [Phase.LOBBY, Phase.SET_END] and not shell.menu.visible and not shell.settings.visible:
-		# A held key is momentary. A short tap pins the board until the next tap.
-		if event.is_action_pressed(&"scoreboard"):
-			_show_stats = not _show_stats
-			_tab_down = Time.get_ticks_msec() if _show_stats else -1
-		elif event.is_action_released(&"scoreboard"):
-			if _tab_down >= 0 and Time.get_ticks_msec() - _tab_down >= 240:
-				_show_stats = false
-			_tab_down = -1
-		else:
+	elif phase in [Phase.LIVE, Phase.COUNTDOWN] and not shell.menu.visible and not shell.settings.visible:
+		if not event.is_action(&"scoreboard"):
 			return
+		_show_stats = event.is_action_pressed(&"scoreboard")
 		if _show_stats != shell.party_scoreboard.visible:
 			_audio.play(&"board" if _show_stats else &"ui_back", -12., 65)
 		_render_scoreboard(session.match_view, phase)

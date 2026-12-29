@@ -92,7 +92,7 @@ func sign_at(at: Vector3, message: String, height: float, color: Color, yaw: flo
 	text.pixel_size = minf(height / text.font_size, width / pixels)
 	text.outline_size = 0
 	text.double_sided = false
-	text.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	text.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	text.modulate = color
 	if arabic:
 		text.language = "ar"

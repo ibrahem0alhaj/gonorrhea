@@ -140,14 +140,22 @@ func _set_display(mode: int, resolution: Vector2i) -> void:
 	var screen := window.current_screen
 	if mode == Window.MODE_WINDOWED:
 		window.mode = Window.MODE_WINDOWED
-		window.scaling_3d_scale = 1.
+		_render_scale(window,1.)
 		window.size = resolution
 		var work := DisplayServer.screen_get_usable_rect(screen)
 		var top := window.position - window.get_position_with_decorations()
 		window.position = (work.get_center() - resolution / 2).max(work.position + top)
 	else:
 		window.mode = mode as Window.Mode
-		window.scaling_3d_scale = clampf(float(resolution.y) / _screen().y, .25, 1.)
+		_render_scale(window,clampf(float(resolution.y)/_screen().y,.25,1.))
+
+
+func _render_scale(window: Window, factor: float) -> void:
+	# When the player requests a smaller fullscreen render, spatial FSR keeps
+	# edges crisp without borrowing samples from the previous frame. At native
+	# size the 3D view passes through untouched. UI always runs at window size.
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if factor < 1. else Viewport.SCALING_3D_MODE_BILINEAR
+	window.scaling_3d_scale = factor
 
 
 func _refresh() -> void:
@@ -165,9 +173,9 @@ func _refresh() -> void:
 		Window.MODE_WINDOWED:
 			help.text = "Resolution sets the size of the game window."
 		Window.MODE_FULLSCREEN:
-			help.text = "Borderless across the whole screen. Resolution changes the 3D view only."
+			help.text = "Borderless. Select Native for the sharpest 3D view."
 		Window.MODE_EXCLUSIVE_FULLSCREEN:
-			help.text = "Exclusive fullscreen. Resolution changes the 3D view and keeps text sharp."
+			help.text = "Exclusive fullscreen. Select Native for the sharpest 3D view."
 
 
 func apply() -> void:

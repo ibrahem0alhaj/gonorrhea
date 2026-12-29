@@ -10,8 +10,16 @@ instance uniform vec4 team_tint : source_color = vec4(0.0);
 void fragment() {
 	// Camera-relative fill keeps the shapes readable as the player turns.
 	float key = dot(NORMAL, vec3(-.54, .691, .481));
-	float band = step(key, .286) + step(key, -.24);
-	vec3 paint = texture(swatches, vec2(UV.x, (band + .5) / 3.)).rgb;
+	// Antialias just the two ink boundaries. Filter between rows of this
+	// material's palette, never between the colours of adjacent materials.
+	float w = clamp(.55 * fwidth(key), .0001, .08);
+	float middle = 1. - smoothstep(.286-w,.286+w,key);
+	float low = 1. - smoothstep(-.24-w,-.24+w,key);
+	float band = middle + low;
+	vec3 lit = textureLod(swatches,vec2(UV.x,1./6.),0.).rgb;
+	vec3 mid = textureLod(swatches,vec2(UV.x,.5),0.).rgb;
+	vec3 dark = textureLod(swatches,vec2(UV.x,5./6.),0.).rgb;
+	vec3 paint = mix(mix(lit,mid,middle),dark,low);
 	// Printed patches use regular UVs. Cut away the clear border before depth is written.
 	if (abs(COLOR.a - .75) < .05) {
 		vec4 logo = texture(badge, UV);

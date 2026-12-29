@@ -12,6 +12,8 @@ Build 16 (v1.10.0) updates both characters, both arenas and their day and night 
 
 Build 17 (v1.11.0) renames the game to Unread. On first launch it copies the old profile’s display, audio and control preferences. The menus, lobby, lineup, HUD and reticles have new artwork and controls. Empty weapons reload automatically. Omer’s bucket reaches 4.5 m and Hot Sauce leaves a 1.7 m wide trail. Wire 13 is unchanged. Everyone in the match needs build 17 for the new combat rules.
 
+Build 18 (v1.11.1) sharpens character edges and lettering, adds compact character-colored health, ability and ammo bars, and shows the live scoreboard only while Tab is held. Build 17 and 18 players can share a match. Combat rules, wire 13 and the compatibility ID are unchanged.
+
 ## Prepare approved files privately
 
 Use the owner’s Windows account, PowerShell 7.2 or newer and the Stage 6 Godot 4.8 Standard editor with its matching x64 release template. Run the following from the checkout root. Set `$editor` to the console executable on this machine.

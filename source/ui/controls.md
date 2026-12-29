@@ -19,8 +19,8 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 | T | Place a target in Solo Practice |
 | Space | Jump |
 | Q | Swap shoulder camera |
-| Tab | Hold for scores, or tap to pin and tap again to close |
-| Esc | Match menu, close Settings or unpin the scoreboard |
+| Tab | Hold to see scores. Release to close. |
+| Esc | Open or close the match menu, or close Settings |
 
 **Try a slide-jump.** Hold W and Shift, tap Ctrl once you’re moving, then press Space during the slide. You can steer gently or pull back to brake. Slopes change how far you slide. Try the downhill roads beside the citadel.
 
@@ -38,13 +38,13 @@ Press **Ready Up** to see the full lineup with a status above each player. Choos
 
 The score and clock sit at the top in multiplayer. In Free For All, **Rival** shows the highest score among your opponents.
 
-- **Bottom left** shows health, shields and active effects. Your bar turns orange at 48% health and red at 28%. A thin blue bar shows your shield.
-- **Bottom center** shows ability keys and cooldowns in seconds.
-- **Bottom right** shows ammo and reload progress. A ring also fills around the crosshair as you reload.
+- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim and Omer have a small gray passive icon beside their name.
+- **Bottom center** shows each ability and its key. Watch the line underneath fill as it recharges. The icon lights up when ready.
+- **Bottom right** shows ammunition in segments. Each segment is one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A small ring to the right of your crosshair tracks the reload.
 
 A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
-Ibrahim and Omer have passive and ultimate icons. In a match their ultimates build over 105 seconds. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
+Each character has a HUD color. Ibrahim’s is blue and Omer’s is red. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
 
 ## Omer
 
@@ -54,7 +54,7 @@ Choose Omer, then **View Kit**. Drag to rotate. **Pack** shows his delivery bag,
 - **R** refills in 1.65 seconds. If wounded, **Family Meal** restores up to 40 health over 4 seconds, once every 22 seconds. Taking damage interrupts the meal.
 - **C** starts Belly Rush. Charge up to 5.4 m and shove the first opponent for 18 damage. Recharges in 10 seconds.
 - **E** coats the drumsticks in Hot Sauce for 6 seconds. Each spill covers a radius of 0.85 m for 2.4 seconds. Direct hits and spills burn enemies. Burns refresh without stacking. Recharges in 21 seconds.
-- **F** throws the whole bucket. Look for the gold **F** under your crosshair. Pressing F locks your aim. After 0.42 seconds, you knock out the nearest visible enemy in that cone within 4.5 m. Hit or miss, you refill and wait 18 seconds before the next bucket.
+- **F** throws the whole bucket. Look for the red **F** under your crosshair. Pressing F locks your aim. After 0.42 seconds, you knock out the nearest visible enemy in that cone within 4.5 m. Hit or miss, you refill and wait 18 seconds before the next bucket.
 - **V** starts Open Buffet. Hold **left mouse** to throw fans of three drumsticks without spending ammo for 6 seconds. Each deals 16 damage or restores 3 health. Add **E** to spread sauce down the middle. Whole Bucket needs a portion and is unavailable during Open Buffet.
 - Try **T** in Solo Practice and watch the target’s health bar. Close in with **C**, then try **F**.
 

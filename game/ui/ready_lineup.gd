@@ -35,7 +35,7 @@ func _ready() -> void:
 	_scene.own_world_3d = true
 	_scene.transparent_bg = true
 	_scene.size = Vector2i(STAGE*1.25)
-	_scene.msaa_3d = Viewport.MSAA_2X
+	_scene.msaa_3d = Viewport.MSAA_4X
 	_scene.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(_scene)
 	var env := Environment.new()

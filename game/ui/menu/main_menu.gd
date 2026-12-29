@@ -144,7 +144,7 @@ func _setup_guide() -> void:
 		"Run": "W A S D", "Walk / Sprint": "Alt / Shift", "Slide": "Ctrl while running",
 		"Jump / Movement skill": "Space / C",
 		"Fire / Aim": "Left / Right click", "Reload": "R or empty", "Melee / Bucket": "F",
-		"Skill / Ultimate": "E / V", "Swap shoulder": "Q", "Scoreboard / Menu": "Tab / Esc", "Practice target": "T",
+		"Skill / Ultimate": "E / V", "Swap shoulder": "Q", "Scoreboard / Menu": "Hold Tab / Esc", "Practice target": "T",
 	}
 	for action in bindings:
 		var label := Label.new()

@@ -80,7 +80,7 @@ func _build_display() -> void:
 	view.size = Vector2i(1200,1176)
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_2X
+	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(view)
 	var env := Environment.new()

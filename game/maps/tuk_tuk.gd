@@ -54,6 +54,7 @@ func build(batch: Art, parent: Node3D, origin: Vector3, yaw: float, solid: Calla
 func _paint(parent: Node3D, pos: Vector3, yaw: float, words: String, scale: float, ink: Color) -> void:
 	var sign := Label3D.new()
 	sign.font = LETTERING
+	sign.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	sign.font_size = 128
 	sign.pixel_size = scale
 	sign.modulate = ink
