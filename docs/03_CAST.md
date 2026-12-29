@@ -17,7 +17,7 @@ Ibrahim and Omer have individual kits, movement profiles and health pools. Omer 
 
 ## Ibrahim
 
-175 HP. Light movement. A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. Swept hair, beard, cyan visor, teal hoodie, keyboard and an eight-antenna router.
+175 HP. Light movement. A Syrian tech wizard blames every loss on the one friend who installed a free toolbar. A turquoise streak in his spiky hair matches his high-collared jacket. He carries a bright keyboard and an eight-antenna router.
 
 **Packet Loss** · Hold left mouse to fire a 26 m beam. Each 0.1 s tick costs one cell and deals 6.75 damage. Press R to reseat the USB plug and reload all 50 cells in 1.5 s. F swings the keyboard for the shared 24 damage and 3 m shove.
 
@@ -73,7 +73,7 @@ English alternate — “Original parts. Different originals.”
 
 ## Omer
 
-300 HP. The Bucket Boss is an Egyptian street-food regular with dark curls, an orange quilted jacket and a red delivery pack. Internal ID `omar` stays stable across game data and assets. The 0.53 m capsule radius gives opponents a wider target and he takes 65% of normal shove distance.
+300 HP. The Bucket Boss is an Egyptian street-food regular who wears his cobalt blue hood up over his curls. White cargo pants and a striped chicken bucket complete the outfit. Internal ID `omar` stays stable across game data and assets. The 0.53 m capsule radius gives opponents a wider target and he takes 65% of normal shove distance.
 
 **Drumsticks** · Eight portions. Hold left mouse to throw once per 0.4 s. A drumstick travels up to 32 m. A hit deals 34 damage or heals an injured ally for 7. Hold right mouse to see the trajectory. R refills in 1.65 s.
 
@@ -209,6 +209,7 @@ English alternate — “Quick update. Part one of seven.”
 
 ## How C makes it look and sound good
 
+- [Ibrahim](../source/cast/ibrahim.md) and [Omer](../source/cast/omar.md) use Street Ink. Both Blender scenes include modeled facial details, three-tone clothing and team bands on the sleeves. The [game camera effect](../game/fx/world_ink.gdshader) adds contours and color to the lit arenas in Forward+.
 - Use stylized adult humans, readable eyes, strong brows, exaggerated expressions and two or three clean bands of light. Aim for strong silhouettes from 15 m. Give each face a different expression when shoved. Start with a single original rig, a shared animation library and swappable props. Keep the same chest and head centers for every outfit.
 - Bake the humor into reactions. Meshari checks an imaginary mirror after a miss. Muath flashes an empty badge during a rescue. When a voice note misses everyone, a tiny “Played at 2×” pops up. Local visual gags never hide the reticle.
 - Model at game scale. Use one repeatable Blender script and an isolated Godot preview. Authoring source stays under source/cast and runtime GLBs under game/cast. Try 15–30k triangles and one 1K atlas per character initially. Re-evaluate from frame timings. Give the local player a camera fade at close range. Avoid expensive full-screen outlines if an inexpensive rim works.

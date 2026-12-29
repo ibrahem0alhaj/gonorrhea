@@ -2,11 +2,11 @@ extends "res://cast/router_model.gd"
 ## The board tracks the chest. Two-bone IK seats both hands on the same animated pose.
 const Kit := preload("res://combat/ibrahim_kit.gd")
 const BACK_OFFSET := Vector3(0.,.035,.14)
+const PLUG_X := -.260
 const PARTS := preload("res://cast/ibrahim_parts.glb")
 const LENGTHS := [1., .86, .66, .68]
 static var _parts: Dictionary[StringName, Mesh] = {}
 static var _finish: ShaderMaterial
-static var _glass: ShaderMaterial
 var board: Node3D
 var router: Node3D
 var emitter: Node3D
@@ -15,6 +15,7 @@ var arms: Array[Node3D] = []
 var signal_bars: Array[Node3D] = []
 var _keys: MultiMesh
 var _rows: Array[Transform3D] = []
+var _key_colors: Array[Color] = []
 var _space: Node3D
 var _plug: Node3D
 var _cable: Node3D
@@ -50,10 +51,11 @@ func build(_kit: StringName, avatar: Node3D) -> void:
 	effects.local_player = avatar._audio.local_player
 	add_child(effects)
 	effects.muted = avatar._muted
-	var visor := mounted(avatar.get_socket(&"Head"), Vector3(0., -.19, -.154))
-	visor.name = "Visor"
-	_part(visor, &"Frame")
-	_part(visor, &"Lens")
+	# Keep the existing attachment path for the new monitor and its pulse light.
+	var monitor := mounted(avatar.get_socket(&"Head"), Vector3(0., -.19, -.154))
+	monitor.name = "Visor"
+	_part(monitor, &"Frame")
+	_part(monitor, &"Lens")
 	var back := avatar.get_socket(&"Back") as Node3D
 	router = mounted(back, Vector3(0., -.102, .063))
 	router.name = "SpiderRouter"
@@ -81,15 +83,11 @@ func _part(parent: Node3D, id: StringName) -> MeshInstance3D:
 		for piece_node: MeshInstance3D in template.find_children("*", "MeshInstance3D", true, false):
 			_parts[piece_node.name] = piece_node.mesh
 		template.free()
-		_finish = ShaderMaterial.new()
-		_finish.shader = preload("res://cast/carbon.gdshader")
-		_finish.set_shader_parameter(&"panels", preload("res://cast/ibrahim_materials.png"))
-		_glass = ShaderMaterial.new()
-		_glass.shader = preload("res://cast/visor.gdshader")
+		_finish = preload("res://cast/ink_material.gd").new(&"ibrahim")
 	var node := MeshInstance3D.new()
 	node.name = id
 	node.mesh = _parts[id]
-	node.material_override = _glass if id == &"Lens" else _finish
+	node.material_override = _finish
 	if id in [&"Frame", &"Lens"] or id.begins_with("Arc"):
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
@@ -113,19 +111,28 @@ func _keyboard() -> void:
 				continue
 			var at := Vector3((col-6.5)*.033,.051,(row-2.)*.032)
 			_rows.append(Transform3D(Basis.IDENTITY,at))
+			var color := Color("#4a53ed")
+			if (row == 1 and col == 2) or (row == 2 and col in [1, 2, 3]):
+				color = Color("#ddff1d")
+			elif col in [0, 13] or row == 4:
+				color = Color("#0dc9c0")
+			elif row == 0:
+				color = Color("#fdf7e8")
+			_key_colors.append(color.srgb_to_linear())
 	_keys.instance_count = _rows.size()
 	var top := ShaderMaterial.new()
 	top.shader = preload("res://cast/keycap.gdshader")
 	batch.material_override = top
 	batch.multimesh = _keys
 	board.add_child(batch)
-	panel(board,Vector3(.199,.054,0.),Vector3(.061,.027,.029),SUN,.006)
+	var lime := Color("#ddff1d")
+	panel(board,Vector3(.199,.054,0.),Vector3(.061,.027,.029),lime,.006, true)
 	strip(board,Vector3(.183,.07,0.),Vector3(.211,.07,0.),.004,ONYX)
 	strip(board,Vector3(.211,.07,0.),Vector3(.211,.07,-.008),.004,ONYX)
-	panel(board,Vector3(-.014,.05,.064),Vector3(.227,.027,.029),ONYX,.006)
+	panel(board,Vector3(-.014,.05,.064),Vector3(.227,.027,.029),lime,.006, true)
 	_space = group(board,Vector3(-.119,.067,.064))
-	panel(_space,Vector3(.104,0.,0.),Vector3(.21,.004,.02),AQUA,.002,true)
-	_plug = group(board, Vector3(-.247,-.012,-.054))
+	panel(_space,Vector3(.104,0.,0.),Vector3(.21,.004,.02),ONYX,.002)
+	_plug = group(board, Vector3(PLUG_X,-.012,-.054))
 	panel(_plug,Vector3(-.026,0.,0.),Vector3(.057,.028,.042),SUN)
 	panel(_plug,Vector3(.012,0.,0.),Vector3(.031,.016,.026),STEEL)
 	_cable = group(_plug)
@@ -190,7 +197,7 @@ func animate(delta: float) -> void:
 	# Release the latch, pull free, then snap the plug home with the second click.
 	var elapsed := Kit.RELOAD - _reload
 	var pull := smoothstep(.12, .52, elapsed) * (1. - smoothstep(1.04, 1.27, elapsed))
-	_plug.position.x = -.247 - pull*.136
+	_plug.position.x = PLUG_X - pull*.136
 	_space.scale.x = maxf(.005,float(_ammo)/Kit.CELLS)
 	var stroke := int(_time*20.) if _beam or _boot>0. else -1
 	if stroke != _stroke or _stamp != _ammo:
@@ -202,8 +209,7 @@ func animate(delta: float) -> void:
 			if lit:
 				t.origin.y -= .008
 			_keys.set_instance_transform(i,t)
-			var ink := Color("#e8a327") if i==0 else Color("#535162") if i%14 in [0,13] else Color("#b8a99a")
-			_keys.set_instance_color(i, (AQUA if lit else ink).srgb_to_linear())
+			_keys.set_instance_color(i, AQUA.srgb_to_linear() if lit else _key_colors[i])
 			_keys.set_instance_custom_data(i, Color(1. if lit else 0.,0.,0.,1.))
 	var swing := 1. - _slap/.40
 	var slap := sin(PI*pow(swing,.62)) if _slap>0. else 0.

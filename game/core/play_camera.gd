@@ -26,6 +26,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(listener)
 	listener.top_level = true
+	add_child(preload("res://fx/world_ink.gd").new())
 
 
 func inspect(pawn: Pawn) -> void:

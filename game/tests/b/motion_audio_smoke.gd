@@ -92,14 +92,15 @@ func _run() -> void:
 	var effects = avatar._looks.effects
 	_check(effects._stream.playing and effects._stream.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
 			"Beam loop starts")
+	var seated_x: float = avatar._looks._plug.position.x
 	session.set_local_input(Vector2.ZERO, 0., 0., A.RELOAD)
 	await _ticks(14)
 	_check(not effects._stream.playing and feet._reload.playing and feet._reload.bus == &"Effects",
 			"Reload silences beam and starts cartridge track")
 	await _ticks(38)
-	_check(avatar._looks._plug.position.x < -.36, "USB plug fully extended")
+	_check(seated_x - avatar._looks._plug.position.x > .13, "USB plug fully extended")
 	await _ticks(28)
-	_check(avatar._looks._plug.position.x > -.26, "USB plug back in after locking sound")
+	_check(absf(avatar._looks._plug.position.x - seated_x) < .005, "USB plug back in after locking sound")
 	await _ticks(13)
 	_check(session.local_pawn._state.ammo == 50, "Full keyboard after 1.5 seconds")
 	session.request_lobby()
