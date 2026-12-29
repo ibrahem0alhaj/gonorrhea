@@ -1,9 +1,9 @@
 10 Unread · Game audio
 
-All current effects, movement, environmental recordings, instrumental music
-and Arabic performances were generated for 10 Unread with OpenAI Sound.
-Two fictional voices perform the lines for Ibrahim and Omer. The recordings
-were edited, filtered, levelled and prepared for stereo WAV playback.
+The effects, movement sounds, environmental recordings and instrumental
+music were generated for 10 Unread with OpenAI Sound. The recordings were
+edited, filtered, levelled and prepared for stereo WAV playback.
+Character dialogue was removed in v1.10.0.
 See docs/AUDIO.md for the trigger list and mix checks.
 
 Historical credits through v1.6.1

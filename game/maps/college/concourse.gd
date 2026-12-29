@@ -13,7 +13,7 @@ const LIFT_DEPTH := 2.8
 
 
 func build() -> void:
-	block(Vector3(0,-.5,0), Vector3(72,1,46), Color("ebe6d9"), Finish.PAVING, "Floor")
+	block(Vector3(0,-.5,0), Vector3(72,1,46), Color("e8ecff"), Finish.PAVING, "Floor")
 	_inlay()
 	finish("Terrazzo")
 	for z: int in SIDES:
@@ -43,19 +43,40 @@ func _inlay() -> void:
 			Vector2(-2.73,-.73),Vector2(-2.08,0),Vector2(-1.34,0),Vector2(-.94,.94),
 			Vector2(-.21,-2.67),Vector2(.54,2.26),Vector2(1.15,0),Vector2(1.94,0),
 			Vector2(2.78,-1.03),Vector2(3.51,0),Vector2(5.3,0)])
-	_trace(pulse,.247,.006,BRASS)
-	_trace(pulse,.179,.011,TEAL)
+	# An offset underprint keeps the pulse legible under the reflected ceiling.
+	var shadow := PackedVector2Array()
+	for pt in pulse:
+		shadow.append(pt + Vector2(.11,.19))
+	_trace(shadow,.286,.006,BLUE)
+	_trace(pulse,.288,.009,INK)
+	_trace(pulse,.197,.012,MINT)
+	_trace(pulse,.071,.015,WHITE)
 	for s: int in SIDES:
 		var p := Vector3(5.3*s,0,0)
-		drum(p,.46,.46,.012,BRASS,32)
-		drum(p,.377,.377,.016,TEAL,32)
-		drum(p,.19,.19,.019,WHITE,24)
+		drum(p,.56,.56,.017,INK,24)
+		drum(p,.47,.47,.02,SAFFRON,24)
+		drum(p,.31,.31,.023,CORAL,24)
+		drum(p,.15,.15,.026,WHITE,24)
+		for i in 3:
+			var at := p + Vector3((1.16+i*.56)*s, .009, 0)
+			var point := Vector3(.56*s, 0, 0)
+			var tail := Vector3(0,0,.57*s)
+			var trail := Vector3(.28*s,0,0)
+			var tint: Color = [INK, BLUE, MINT][i]
+			for tip: int in SIDES:
+				var a := at + tail * tip
+				var b := at + point
+				if tip == 1:
+					quad(a, a+trail, b+trail, b, tint)
+				else:
+					quad(a, b, b+trail, a+trail, tint)
 	for s: int in SIDES:
 		for z: int in SIDES:
 			# Stop at the front of the lift wall, before the spawn corridor.
-			box(Vector3(14.825*s,.006,3.48*z), Vector3(22.35,.012,.115), TEAL)
-			box(Vector3(14.825*s,.006,3.63*z), Vector3(22.35,.012,.043), BRASS)
-			box(Vector3(8.1*s,.006,8.14*z), Vector3(.09,.012,7.85), BRASS)
+			var route := MINT if z > 0 else CORAL
+			box(Vector3(14.825*s,.005,3.53*z), Vector3(22.35,.01,.36), INK)
+			box(Vector3(14.825*s,.008,3.53*z), Vector3(22.35,.011,.21), route)
+			box(Vector3(8.1*s,.006,8.14*z), Vector3(.18,.012,7.85), route)
 
 
 func _trace(path: PackedVector2Array, radius: float, y: float, color: Color) -> void:
@@ -71,7 +92,8 @@ func _trace(path: PackedVector2Array, radius: float, y: float, color: Color) -> 
 func _entrance_sign(face: Vector3, s: int, scale: float) -> void:
 	var yaw := PI if s > 0 else 0.
 	var across := Vector3.RIGHT.rotated(Vector3.UP,yaw)*scale
-	box(face,Vector3(5.44*scale,.95*scale,.14),TEAL if s > 0 else WALNUT)
+	box(face,Vector3(5.44*scale,.95*scale,.14),INK)
+	box(face+Vector3.UP*.46*scale,Vector3(5.44*scale,.075*scale,.151),MINT if s>0 else SAFFRON)
 	var plate := face - Vector3.BACK*.09*s
 	sign_at(plate + across*1.24,"المحاكاة" if s>0 else "المكتبة",.49*scale,WHITE,yaw,true,2.07*scale)
 	sign_at(plate - across*1.14,"SIMULATION" if s>0 else "LIBRARY",.38*scale,WHITE,yaw,false,2.18*scale)
@@ -106,11 +128,11 @@ func _arcade(s: int) -> void:
 				_entrance_sign(at + Vector3(0,4.16,-.27*s),s,1.)
 			else:
 				_entrance_sign(Vector3(at.x,4.17,(FRONT-.17)*s),s,.60)
-	block(Vector3(0,8.5,z), Vector3(52,7,.4), STONE)
+	block(Vector3(0,8.5,z), Vector3(52,7,.4), INDIGO)
 	block(Vector3(0,GALLERY-.27,s*9.6), Vector3(DECK_END*2,.54,4.4), STONE, Finish.PAVING)
 	var rail := FRONT * s
-	box(Vector3(0,4.09,rail), Vector3(23,.48,.20), WHITE)
-	box(Vector3(0,4.,rail-.114*s), Vector3(23,.05,.035), BRASS, Finish.TILE)
+	box(Vector3(0,4.09,rail), Vector3(23,.48,.20), BLUE if s<0 else TEAL)
+	box(Vector3(0,4.,rail-.114*s), Vector3(23,.055,.035), MINT if s>0 else SAFFRON)
 	box(Vector3(0,3.89,rail-.116*s), Vector3(22.96,.064,.04), LED, Finish.LAMP)
 	for x: int in SIDES:
 		for pos: float in [5.12,10.5]:
@@ -119,10 +141,12 @@ func _arcade(s: int) -> void:
 			column.radius = .48
 			column.height = 3.86
 			collider(base + Vector3.UP*1.93, column)
-			drum(base, .48, .48, 3.85, WHITE, 24, Finish.STONE)
-			for y: float in [.1,3.55,3.66]:
-				drum(base + Vector3.UP*y, .493,.493,.06, BRASS, 24, Finish.TILE)
-			drum(base + Vector3.UP*3.71, .49,.66,.18, OAK, 24, Finish.TIMBER)
+			drum(base, .48, .48, 3.85, WHITE, 16, Finish.STONE)
+			drum(base,.491,.491,.97,INDIGO,16)
+			for y: float in [.87,3.47]:
+				drum(base + Vector3.UP*y, .493,.493,.17, INK, 16)
+				drum(base + Vector3.UP*(y+.029), .498,.498,.11, MINT if s>0 else SAFFRON, 16)
+			drum(base + Vector3.UP*3.64, .49,.66,.25, BLUE, 16)
 		# Glass guards stop short of the center so the desk is a drop route.
 		_rail(Vector3(7*x,GALLERY,(FRONT+.09)*s), 9., true)
 		box(Vector3(7.7*x,3.835,s*9.54), Vector3(3.4,.045,.28), WHITE, Finish.LAMP)
@@ -158,18 +182,21 @@ func _balcony(s: int) -> void:
 		var bay := Vector3(x,6.43,face)
 		box(bay, Vector3(3.73,3.85,.15), INK)
 		for side: int in SIDES:
-			box(bay + Vector3(side*.89,0,-.091*s), Vector3(1.695,3.45,.061), Color("457084"), Finish.WINDOW)
-			box(bay + Vector3(side*1.84,0,-.12*s), Vector3(.135,3.82,.32), OAK, Finish.TIMBER)
-		box(bay + Vector3(0,.95,-.129*s), Vector3(3.5,.073,.017), STONE)
-		box(bay + Vector3(0,-.57,-.129*s), Vector3(3.5,.25,.017), GLASS)
-		box(Vector3(x,10.32,s*11.52), Vector3(3.66,3.04,.36), Color("254155"), Finish.WINDOW)
+			box(bay + Vector3(side*.89,0,-.091*s), Vector3(1.695,3.45,.061), Color("3459a1"), Finish.WINDOW)
+			box(bay + Vector3(side*1.84,0,-.12*s), Vector3(.135,3.82,.32), INK)
+			# The slanted reflection planes continue across each window pair.
+			var pane := Transform3D(Basis(Vector3.UP,yaw), bay + Vector3(side*.89,0,-.126*s))
+			decal(pane,[Vector2(-.845,.46),Vector2(.845,1.31),Vector2(.845,1.72),Vector2(-.845,.87)], AZURE)
+			decal(pane,[Vector2(-.845,.22),Vector2(.845,1.07),Vector2(.845,1.16),Vector2(-.845,.31)], GLASS)
+		box(bay + Vector3(0,-.57,-.129*s), Vector3(3.5,.2,.017), TEAL)
+		box(Vector3(x,10.32,s*11.52), Vector3(3.66,3.04,.36), INDIGO, Finish.WINDOW)
 		for j in 5:
 			var p := Vector3(x + (j-2)*.693,10.25,s*11.19)
-			box(p, Vector3(.105,3.14,.38), OAK, Finish.TIMBER)
+			box(p, Vector3(.105,3.14,.38), BLUE)
 			if j == 2 and i % 3:
 				box(p + Vector3(.345,.15,.095*s), Vector3(.54,2.86,.055), LED, Finish.LAMP)
-	box(Vector3(0,8.48,9.87*s), Vector3(52,.44,4.16), WHITE)
-	box(Vector3(0,8.47,7.78*s), Vector3(52,.15,.085), OAK, Finish.TIMBER)
+	box(Vector3(0,8.48,9.87*s), Vector3(52,.44,4.16), INDIGO)
+	box(Vector3(0,8.47,7.78*s), Vector3(52,.15,.085), MINT if s>0 else SAFFRON)
 	box(Vector3(0,8.29,7.80*s), Vector3(51.9,.068,.13), LED, Finish.LAMP)
 	_rail(Vector3(0,8.7,7.9*s), 51.8, false)
 	for x: int in SIDES:
@@ -182,12 +209,21 @@ func _balcony(s: int) -> void:
 		box(front,Vector3(2.08,2.1,.052),INK)
 		for i in range(-5,6):
 			box(front + Vector3(i*.19,0,-.049*s),Vector3(.114,2.06,.06),OAK,Finish.TIMBER)
-		planter(Vector3(4.39*x,GALLERY,10.91*s),.58,1.87)
+		planter(Vector3(4.39*x,GALLERY,10.91*s),.58,.96)
 		pool(Vector3(6.7*x,7.69,9.57*s), LED if s < 0 else ICE, 8.,3.)
 		for i in 4:
 			var under := Vector3((i*5.9 + 2.95)*x,8.24,9.72*s)
 			box(under, Vector3(3.9,.08,.13), WHITE, Finish.LAMP)
-	box(Vector3(0,6.36,s*11.39), Vector3(7.12,3.77,.46), TEAL if s > 0 else WALNUT, Finish.TIMBER)
+	# A broad route sign with a projecting icon at each end, readable from the ramp.
+	var accent := MINT if s>0 else SAFFRON
+	box(Vector3(0,6.36,s*11.39), Vector3(11.18,3.77,.46), INK)
+	var center := Transform3D(Basis(Vector3.UP,yaw), Vector3(0,6.36,11.15*s))
+	for side: int in SIDES:
+		var plate := center.translated_local(Vector3(side*4.34,.28,0))
+		decal(plate,[Vector2(-1.62*side,-2.1),Vector2(-.45*side,1.53),
+				Vector2(1.16*side,1.53),Vector2(1.16*side,-2.1)], TEAL if s>0 else BLUE)
+		symbol(plate.translated_local(Vector3(0,0,.01)).scaled_local(Vector3.ONE*1.12),s>0)
+	box(Vector3(0,5.60,11.127*s),Vector3(4.76,.10,.04),accent)
 	sign_at(Vector3(0,7.13,s*11.13), "مركز المحاكاة" if s > 0 else "المكتبة الطبية", .91, WHITE, yaw,true,6.27)
 	sign_at(Vector3(0,6.27,s*11.13), "SIMULATION CENTER" if s > 0 else "MEDICAL LIBRARY", .54, LED, yaw,false,6.27)
 
@@ -203,8 +239,8 @@ func _ramp(x: int, z: int) -> void:
 	slope.points = PackedVector3Array([-edge,edge,heel-base-edge,heel-base+edge,end-base-edge,end-base+edge])
 	collider(base, slope).add_to_group(&"timber")
 	quad(base-edge,base+edge,end+edge,end-edge, OAK,Finish.TIMBER)
-	tri(base+edge,heel+edge,end+edge, TEAL)
-	tri(base-edge,end-edge,heel-edge, TEAL)
+	tri(base+edge,heel+edge,end+edge, INDIGO)
+	tri(base-edge,end-edge,heel-edge, INDIGO)
 	quad(heel-edge,end-edge,end+edge,heel+edge, WALNUT,Finish.TIMBER)
 	for s: int in SIDES:
 		var offset := (edge - side * .17) * s + Vector3.UP * .018
@@ -215,10 +251,13 @@ func _ramp(x: int, z: int) -> void:
 		var p := base.lerp(end, (i+.5) / 26.)
 		box(p + Vector3.UP*.012,Vector3(.039,.025,3.74), WALNUT)
 	var edge_z := z * (FRONT-.018)
-	rod(Vector3(base.x,0,edge_z), Vector3(end.x,GALLERY,edge_z),.105,BRASS,Finish.TILE)
+	rod(Vector3(base.x,0,edge_z), Vector3(end.x,GALLERY,edge_z),.14,INK)
 	for i in range(1,13):
 		var p := base.lerp(end, i/13.)
-		box(Vector3(p.x,p.y*.5,edge_z),Vector3(.093,p.y,.078),OAK,Finish.TIMBER)
+		var stripe := MINT if z>0 else SAFFRON
+		var top := Vector3(p.x,p.y-.09,edge_z)
+		var foot := Vector3(p.x+.34*x*p.y,.012,edge_z)
+		rod(foot,top,.135 if i<8 else .31,stripe if i>8 else BLUE)
 	pool(Vector3(17.5*x,6.3,9.57*z), LED, 8.7, 3.65)
 
 
@@ -259,8 +298,18 @@ func _lifts(s: int, color: Color) -> void:
 	sign_at(Vector3(front-.14*s,1.86,0),arabic,.4,WHITE,yaw,true,2.57)
 	sign_at(Vector3(front-.14*s,1.41,0),english,.31,LED,yaw,false,2.57)
 	box(Vector3(back+.025*s,.115,0),Vector3(.05,.23,9.96),INK)
-	box(Vector3(back+.05*s,2.53,0),Vector3(.10,2.14,7.2),color)
-	box(Vector3(back+.065*s,1.437,0),Vector3(.13,.046,7.2),BRASS,Finish.TILE)
+	box(Vector3(back+.041*s,2.53,0),Vector3(.08,2.57,9.83),INK)
+	box(Vector3(back+.05*s,2.53,0),Vector3(.10,2.31,9.56),color)
+	var directory := Transform3D(Basis(Vector3.UP,-yaw),Vector3(back+.11*s,2.53,0))
+	for d: int in SIDES:
+		# Point to the same wing from opposite spawn halls.
+		var clinic := d*s<0
+		var pointer := directory.translated_local(Vector3(d*3.49,0,0))
+		decal(pointer,[Vector2(-.77*d,-1.15),Vector2(-.22*d,1.15),Vector2(1.29*d,1.15),
+				Vector2(1.29*d,-1.15)], INK)
+		decal(pointer,[Vector2(.05*d,.61),Vector2(.48*d,.61),Vector2(1.05*d,0),
+				Vector2(.48*d,-.61),Vector2(.05*d,-.61),Vector2(.59*d,0)],
+				MINT if clinic else SAFFRON,.007)
 	sign_at(Vector3(back+.122*s,2.93,0),arabic,.68,WHITE,-yaw,true,6.36)
 	sign_at(Vector3(back+.122*s,2.12,0),english,.48,LED,-yaw,false,6.36)
 
@@ -278,10 +327,12 @@ func _arrivals(s: int) -> void:
 			box(under,Vector3(.13,.085,10.3),LED,Finish.LAMP)
 		pool(Vector3(30.7*s,4.23,5.6*z),WHITE,9.2,4.6)
 		planter(Vector3(34.94*s,0,z*9.7),.8,2.81)
-		box(Vector3(35.97*s,2.27,5.6*z),Vector3(.11,4.54,9.57), OAK,Finish.TIMBER)
+		box(Vector3(35.97*s,2.27,5.6*z),Vector3(.11,4.54,9.57), INDIGO if z<0 else TEAL)
 		var icon := Vector3(35.87*s,2.72,5.6*z)
-		sign_at(icon, "المحاكاة" if z > 0 else "المكتبة", .86, WHITE, -yaw,true,8.52)
-		sign_at(icon - Vector3.UP*1.05, "SIMULATION" if z > 0 else "LIBRARY",.47, INK, -yaw,false,8.52)
+		var badge := Transform3D(Basis(Vector3.UP,-yaw),icon)
+		symbol(badge.translated_local(Vector3(-2.74,-.39,0)).scaled_local(Vector3.ONE*1.37), z>0)
+		sign_at(icon + badge.basis.x, "المحاكاة" if z > 0 else "المكتبة", .86, WHITE, -yaw,true,5.5)
+		sign_at(icon + badge.basis.x - Vector3.UP*1.05, "SIMULATION" if z > 0 else "LIBRARY",.47, LED, -yaw,false,5.5)
 		# Side kiosks break the angle from an entrance to the opposite spawn.
 		var pod := Vector3(20.61*s,0,z*4.68)
 		block(pod + Vector3.UP*1.21,Vector3(2.06,2.42,2.94),color)
@@ -302,7 +353,7 @@ func _arrivals(s: int) -> void:
 	glazing.quad(Vector3(26*s,5,-12),Vector3(26*s,5,12),Vector3(26*s,12,12),Vector3(26*s,12,-12),GLASS)
 	# A core of walnut fins cuts the long center sightline on each approach.
 	var core := Vector3(14.15*s,0,0)
-	block(core+Vector3.UP*2.79,Vector3(3.65,5.58,3.92),WALNUT,Finish.TIMBER)
+	block(core+Vector3.UP*2.79,Vector3(3.65,5.58,3.92),INK,Finish.TIMBER)
 	for z: int in SIDES:
 		# Recessed water walls sit within the existing cover, off the running line.
 		var pane := core + Vector3(0,2.91,1.99*z)
@@ -316,43 +367,88 @@ func _arrivals(s: int) -> void:
 		var face := core+Vector3(x*1.86,2.93,0)
 		box(face,Vector3(.14,4.87,3.66),color)
 		box(face+Vector3(.081*x,0,0),Vector3(.05,4.64,3.36),INK)
-		sign_at(face+Vector3(.117*x,.55,0), "جدة",1.34,WHITE,x*PI*.5,true,2.96)
-		sign_at(face+Vector3(.117*x,-.64,0), "J E D D A H",.42,LED,x*PI*.5,false,2.96)
+		_corniche(Transform3D(Basis(Vector3.UP,x*PI*.5),face+Vector3(.114*x,0,0)),s)
+		sign_at(face+Vector3(.127*x,1.53,0), "جدة",1.11,WHITE,x*PI*.5,true,2.96)
+		sign_at(face+Vector3(.127*x,.63,0), "J E D D A H",.39,LED,x*PI*.5,false,2.96)
 		for z: int in SIDES:
 			box(face+Vector3(.097*x,0,z*1.73),Vector3(.045,4.67,.05),LED,Finish.LAMP)
 	box(core+Vector3.UP*5.6,Vector3(3.84,.18,4.08),BRASS,Finish.TILE)
 	pool(core+Vector3.UP*6.13,LED,9.,4.36)
 	for z: int in SIDES:
 		var low := Vector3(8.27*s,0,z*2.27)
-		cornice(low,Vector3(2.65,1.04,1.26),.19, WHITE, Finish.STONE)
+		cornice(low,Vector3(2.65,1.04,1.26),.19, INDIGO, Finish.STONE)
 		solid(low+Vector3.UP*.55,Vector3(2.72,1.1,1.33))
 		cornice(low+Vector3.UP*1.02,Vector3(2.72,.085,1.33),.19,OAK,Finish.TIMBER)
 		box(low+Vector3(-s*1.326,.54,0),Vector3(.022,.65,.88),color)
 		stool(low + Vector3.RIGHT*1.773*s,color)
 
 
+func _corniche(plane: Transform3D, s: int) -> void:
+	# Two prints of the Jeddah waterfront, sunrise in the east and dusk in the west.
+	var sky := CORAL if s>0 else BLUE
+	var glow := SAFFRON if s>0 else MINT
+	var skyline := PUNCH if s>0 else INDIGO
+	var art := plane.translated_local(Vector3(0,-1.,0))
+	decal(art, [Vector2(-1.59,-1.19),Vector2(1.59,-1.19),
+			Vector2(1.59,1.27),Vector2(-1.59,1.08)], sky)
+	disc(art.translated_local(Vector3(.41,.18,0)),.88,glow,.005)
+	# Low rooftops and a stepped silhouette in front of the sun.
+	var profile := PackedVector2Array([Vector2(-1.59,-.41),Vector2(-1.59,.11),
+			Vector2(-1.45,.11),Vector2(-1.45,.54),Vector2(-1.19,.54),
+			Vector2(-1.19,.02),Vector2(-1.07,.02),Vector2(-1.07,.22),
+			Vector2(-.88,.22),Vector2(-.88,-.17),Vector2(-.43,-.17),
+			Vector2(-.43,.12),Vector2(-.29,.12),Vector2(-.29,.35),Vector2(-.11,.35),
+			Vector2(-.11,.07),Vector2(.09,.07),Vector2(.09,.18),Vector2(.27,.18),
+			Vector2(.27,-.04),Vector2(.69,-.04),Vector2(.69,.1),Vector2(1.12,.1),
+			Vector2(1.12,.52),Vector2(1.33,.34),Vector2(1.33,.02),Vector2(1.59,.02),Vector2(1.59,-.41)])
+	decal(art,profile,skyline,.011)
+	# A minaret, a dome and a distant jet of spray.
+	disc(art.translated_local(Vector3(.55,-.23,0)),.37,INK,.018)
+	decal(art, [Vector2(.92,-.4),Vector2(.92,.39),Vector2(.88,.48),Vector2(.975,.91),
+			Vector2(1.07,.48),Vector2(1.03,.39),Vector2(1.03,-.4)], INK,.021)
+	decal(art, [Vector2(.55,.31),Vector2(.58,.121),Vector2(.52,.121)], INK,.021)
+	decal(art, [Vector2(-.73,-.38),Vector2(-.72,.4),Vector2(-.84,.82),
+			Vector2(-.63,1.13),Vector2(-.42,.71),Vector2(-.58,.43),Vector2(-.61,-.38)], WHITE,.024)
+	decal(art, [Vector2(-.7,-.38),Vector2(-.82,.36),Vector2(-.69,.18),
+			Vector2(-.67,.87),Vector2(-.54,.22),Vector2(-.49,.31),Vector2(-.63,-.38)], GLASS,.029)
+	decal(art,[Vector2(-1.59,-.3),Vector2(1.59,-.3),Vector2(1.59,-1.19),
+			Vector2(-1.59,-1.19)], INK,.034)
+	# Reflections taper to alternating flecks.
+	for i in 5:
+		var y := -.31 - i*.18
+		var span := 1.28 - i*.134
+		var a := -.04 + .15*sin(i*3.92)
+		decal(art,[Vector2(a-span,y),Vector2(a+span,y),Vector2(a+span-.32,y-.085),
+				Vector2(a-span-.15,y-.085)], MINT if i%2 else AZURE,.041)
+		decal(art,[Vector2(a-.26,y),Vector2(a+.79,y),Vector2(a+.58,y-.086),
+				Vector2(a-.38,y-.086)], WHITE if i%2 else glow,.045)
+
+
 func _reception() -> void:
 	# Building 3's raised green, yellow and orange squares around a white sign.
-	var gradient := [Color("008778"), Color("66b64a"), Color("cdd642"), Color("ffbd25"), Color("f68125"), Color("dd493d")]
+	var gradient := [INDIGO,BLUE,TEAL,MINT,SAFFRON,CORAL,PUNCH]
 	for i in 25:
-		var t := i / 24. * 4.999
-		var hue: Color = gradient[int(t)].lerp(gradient[int(t)+1],fmod(t,1.))
 		for j in 9:
+			var hue: Color = gradient[clampi(floori((i+2-j*.53)/3.66),0,6)]
 			var depth := .105 + .041 * ((i*3 + j*j + i*j) % 4)
 			var at := Vector3((i-12)*.43,.213 + j*.43,-11.81+depth*.5)
 			box(at,Vector3(.425,.424,depth),hue)
-	box(Vector3(0,2.49,-11.53), Vector3(7.95,1.74,.15),WHITE)
-	for i in [-7,-5,-4,0,1,4,7]:
-		box(Vector3(i*.43,3.575 if i%2 else 1.405,-11.53),Vector3(.425,.43,.15),WHITE)
-	sign_at(Vector3(0,2.79,-11.435),"كلية فقيه للعلوم الطبية",.69,INK,0.,true,7.22)
-	sign_at(Vector3(0,2.18,-11.435),"Fakeeh College for Medical Sciences",.407,INK,0.,false,7.22)
+	var plaque := Transform3D(Basis.IDENTITY,Vector3(0,2.49,-11.53))
+	var shape := PackedVector2Array([Vector2(-4.71,-.88),Vector2(4.08,-.88),
+			Vector2(4.71,.88),Vector2(-4.08,.88)])
+	decal(plaque.translated(Vector3(.12,-.11,0)), shape, INK)
+	decal(plaque,shape,WHITE,.022)
+	sign_at(Vector3(0,2.79,-11.435),"كلية فقيه للعلوم الطبية",.71,INK,0.,true,7.22)
+	sign_at(Vector3(0,2.18,-11.435),"Fakeeh College for Medical Sciences",.407,INDIGO,0.,false,7.22)
 	# A floating stone lip wraps the fluted reception counter.
 	var base := Vector3(0,0,-8.17)
 	solid(base + Vector3.UP*.565,Vector3(6.42,1.13,1.47))
 	cornice(base,Vector3(6.2,.19,1.31),.35,INK)
-	cornice(base+Vector3.UP*.16,Vector3(6.37,.86,1.41),.39,WALNUT,Finish.TIMBER)
-	for i in range(-23,24):
-		box(base+Vector3(i*.117,.59,.71),Vector3(.057,.8,.052),OAK,Finish.TIMBER)
+	cornice(base+Vector3.UP*.16,Vector3(6.37,.86,1.41),.39,BLUE)
+	for side: int in SIDES:
+		for i in 3:
+			box(base+Vector3((2.02+.29*i)*side,.56,.717),Vector3(.21,.72,.034),
+					MINT if i==0 else AZURE,Finish.PAINT,Basis(Vector3.BACK,-.32))
 	cornice(base+Vector3.UP*.94,Vector3(6.43,.055,1.49),.39,LED,Finish.LAMP)
 	cornice(base+Vector3.UP*.99,Vector3(6.49,.14,1.54),.39,WHITE,Finish.STONE)
 	box(base+Vector3(0,.56,.782),Vector3(3.67,.53,.066),INK)
@@ -367,7 +463,11 @@ func _reception() -> void:
 
 func _cafe() -> void:
 	var base := Vector3(0,0,8.25)
-	block(base+Vector3.UP*.57,Vector3(6.8,1.14,1.36),TEAL)
+	block(base+Vector3.UP*.57,Vector3(6.8,1.14,1.36),INDIGO)
+	for s: int in SIDES:
+		for i in 4:
+			box(base+Vector3((2.78-i*.37)*s,.52,-.69),Vector3(.28,.80,.021),
+					SAFFRON if i==3 else CORAL,Finish.PAINT,Basis(Vector3.BACK,.34))
 	box(base+Vector3.UP*1.13,Vector3(6.9,.11,1.46), OAK,Finish.TIMBER)
 	box(base+Vector3(0,.97,-.69),Vector3(6.8,.075,.035),LED,Finish.LAMP)
 	for i in range(-14,15):
@@ -443,8 +543,8 @@ func _helix() -> void:
 		var delta := Vector3.UP * (8.92/72.)
 		var a := Vector3.RIGHT.rotated(Vector3.UP,TAU*t*1.69)*1.24
 		var b := a.rotated(Vector3.UP,TAU*1.69/72.)
-		rod(p+a,p+delta+b,.174, Color("10c8c2"),Finish.BULB)
-		rod(p-a,p+delta-b,.174, Color("ff9344"),Finish.BULB)
+		rod(p+a,p+delta+b,.246, MINT,Finish.BULB)
+		rod(p-a,p+delta-b,.246, CORAL,Finish.BULB)
 		if i%3 == 0:
 			rod(p-a,p+a,.067,WHITE,Finish.BULB)
 			for s: int in SIDES:

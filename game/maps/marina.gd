@@ -154,8 +154,15 @@ func _sail(b: Art, a: Vector3, left: Vector3, right: Vector3, trim: Color) -> vo
 	for i in 12:
 		var u := i / 12.
 		var v := (i + 1) / 12.
-		var color := trim if i == 10 else Art.CREAM if i % 3 else Art.LINEN
 		for j in 6:
+			# A stepped pennant on each lateen sail, finished with a dark foot.
+			var color := Art.CREAM if i % 3 else Art.LINEN
+			if i == 11:
+				color = Art.INDIGO
+			elif i == 10 or i + j == 8 or i + j == 9:
+				color = trim
+			elif i + j == 10:
+				color = Art.SAFFRON
 			var p := _cloth(a, left, right, u, j / 6.)
 			var q := _cloth(a, left, right, v, j / 6.)
 			var r := _cloth(a, left, right, v, (j + 1) / 6.)

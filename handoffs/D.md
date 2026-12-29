@@ -1,9 +1,9 @@
-# D16 · Fakeeh interiors
-- Branch `codex/d16-fakeeh-polish` from `63a6312` (#34). Windows v1.7.1, build 13, wire 13.
-- Separated trim from the walls at all eight entrances. Both lift banks have a solid 2.8 m shaft with doors only toward the atrium.
-- Aligned eight displays with keyboards and chairs. Added twelve stools. Kept the clinical monitors on the walls and both bedside aisles open.
-- Sized bilingual signs to the available space. Fakeeh uses Tajawal on the card, objective and signs. Port Said keeps Aref Ruqaa.
-- Godot 4.8 passed movement, camera, capture, map switching and two local peers on both packed maps. Builds 12 and 13 refused each other in both directions.
-- Rendered 30 Forward+ views at 1080p. Close-up checks found contrast spikes on 120 of 480 door samples in build 12 and zero in build 13.
-- Windows launched to the menu. Both builds verified the signature and EXE hash `8f32e17109c4` (prefix).
-- No known blocker. WAN and ten human players remain untested. Next, update all players and check the west library entrance in Fakeeh Night.
+# D17 · Street Ink arenas
+- Branch `codex/d17-arena-art` from `4975a13` after #41. Windows v1.10.0, build 16. Wire and compatibility ID stay at 13.
+- Reworked Port Said’s stonework, mosaic, stalls, interiors, boats and sea. [Ibrahim and Omer in the courtyard](../source/maps/street_ink_courtyard.jpg).
+- Reworked Fakeeh’s floor, galleries, furniture, wayfinding and Jeddah murals. Replaced all four lobby images.
+- [Day](../source/maps/street_ink_day.jpg) and [night](../source/maps/street_ink_night.jpg) use the same cameras as #41. Verified shadows, SSAO and volumetric fog in Forward+.
+- Godot 4.8 passed both arena smoke tests, art and rematch, and the lobby test. Reviewed 24 additional views.
+- The EXE returned build 16 at the menu. Both characters fired in Solo Practice using the packed content. Build 15 accepted the signed update.
+- EXE SHA-256 `c07752ead7ba40974195b8b3f933a49f970e601da925f3852f9d8e26144aaeb0`.
+- No blockers. Lower-end GPUs remain untested. Next, publish the requested release and check the live Update button.

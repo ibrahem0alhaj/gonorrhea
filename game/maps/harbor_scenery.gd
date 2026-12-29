@@ -1,28 +1,45 @@
 extends "res://maps/masonry.gd"
 ## Distant harbor, skyline and architectural landmarks. No gameplay logic.
 
-const CREAM := Color("f6e2ba")
-const STONE := Color("d19b69")
-const PAVERS := Color("e4c49c")
-const TEAL := Color("187f91")
-const RED := Color("d24d31")
-const SAFFRON := Color("f6ad34")
-const WOOD := Color("815037")
-const PLANK := Color("b87d4b")
-const INK := Color("25344a")
+const CREAM := Color("fff1c7")
+const STONE := Color("e39a62")
+const PAVERS := Color("f4ce97")
+const TEAL := Color("00b5ba")
+const RED := Color("f35032")
+const SAFFRON := Color("ffbc29")
+const WOOD := Color("6e3545")
+const PLANK := Color("e0793f")
+const INK := Color("231838")
+const INDIGO := Color("283776")
+const LAGOON := Color("0f7399")
+const FOAM := Color("71f5d6")
 
 
 func palace(base: Vector3) -> void:
 	var front := base + Vector3.BACK * 3.05
+	# The guard gallery has a painted deep-blue backing, visible through the upper arches.
+	box(front + Vector3.UP * 4.86, Vector3(8.94, 2.26, .042), INDIGO)
 	for i in 5:
 		var window := front + Vector3.RIGHT * (i - 2) * 1.6
-		box(window + Vector3.UP * 4.88, Vector3(1, 2.03, .13), TEAL, Finish.TILE)
-		box(window + Vector3.UP * 4.9 + Vector3.BACK * .08, Vector3(.6, 1.61, .07), INK, Finish.WINDOW)
-		for j in 3:
-			box(window + Vector3.UP * (4.31 + j * .58) + Vector3.BACK * .125, Vector3(.64, .075, .05), SAFFRON)
-	box(base + Vector3.UP * 6.3, Vector3(9.2, .8, 6.2), TEAL, Finish.TILE)
-	box(base + Vector3.UP * 6.93, Vector3(9.45, .3, 6.45), SAFFRON)
-	box(base + Vector3.UP * 7.36, Vector3(9.8, .36, 6.8), CREAM)
+		box(window + Vector3.UP * 4.88, Vector3(1.19, 2.03, .13), TEAL)
+		box(window + Vector3(0, 4.69, .08), Vector3(.82, 1.6, .07), INK, Finish.WINDOW)
+		tri(window + Vector3(-.41, 5.48, .112), window + Vector3(.41, 5.48, .112),
+			window + Vector3(0, 5.83, .112), INK, Finish.WINDOW)
+		box(window + Vector3(0, 4.69, .128), Vector3(.72, .092, .05), FOAM)
+		box(window + Vector3(0, 3.92, .15), Vector3(1.31, .17, .39), SAFFRON)
+		box(window + Vector3(0, 5.53, .145), Vector3(.22, .22, .05), CREAM,
+			Finish.PAINT, Basis(Vector3.BACK, PI * .25))
+	box(base + Vector3.UP * 6.3, Vector3(9.2, .8, 6.2), LAGOON)
+	box(base + Vector3.UP * 6.74, Vector3(9.28, .1, 6.26), INK)
+	box(base + Vector3.UP * 6.95, Vector3(9.45, .32, 6.45), SAFFRON)
+	box(base + Vector3.UP * 7.15, Vector3(9.72, .17, 6.72), PLANK)
+	box(base + Vector3.UP * 7.39, Vector3(9.8, .31, 6.8), CREAM)
+	for j in 11:
+		var pennant := front + Vector3((j - 5) * .82, 6.3, .075)
+		tri(pennant + Vector3(-.35, .34, 0), pennant + Vector3(0, -.12, 0),
+			pennant + Vector3(.35, .34, 0), FOAM if j % 2 else CREAM)
+		tri(pennant + Vector3(-.17, -.32, 0), pennant + Vector3(.17, -.32, 0),
+			pennant + Vector3(0, -.12, 0), TEAL)
 	dome(base + Vector3.UP * 7.5, 3.35, TEAL)
 
 
@@ -34,10 +51,11 @@ func dome(at: Vector3, radius: float, color: Color) -> void:
 		var a := PI * .5 * i / 7
 		var b := PI * .5 * (i + 1) / 7
 		var p := origin + Vector3.UP * radius * sin(a)
-		drum(p, radius * cos(a), maxf(.04, radius * cos(b)), radius * (sin(b) - sin(a)), color, 20, Finish.TILE)
+		var glaze := color.lerp(INDIGO, .54) if i == 0 else color
+		drum(p, radius * cos(a), maxf(.04, radius * cos(b)), radius * (sin(b) - sin(a)), glaze, 20, Finish.TILE)
 		for j in 10:
 			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * j / 10)
-			beam(p + dir * cos(a) * radius, origin + radius * (Vector3.UP * sin(b) + dir * cos(b)), .067, SAFFRON)
+			beam(p + dir * cos(a) * radius, origin + radius * (Vector3.UP * sin(b) + dir * cos(b)), .109, SAFFRON)
 	drum(origin + Vector3.UP * radius, radius * .13, .035, radius * .56, SAFFRON)
 	drum(origin + Vector3.UP * radius * 1.27, radius * .125, radius * .125, .14, SAFFRON)
 
@@ -93,7 +111,7 @@ func palm(base: Vector3, height: float) -> void:
 		var length := minf(height, 10.) * (.49 - .038 * (i % 4))
 		var rise := length * (.47 + .18 * (i % 4))
 		var drop := length * .91
-		var color: Color = [Color("226951"), Color("358454"), Color("679b3d"), Color("85a941")][i % 4]
+		var color: Color = [Color("136763"), Color("00ad7b"), Color("62c549"), Color("b5d538")][i % 4]
 		var count := 12 if absf(base.z) < 40 and absf(base.x) < 54 else 7
 		for j in count:
 			var a := float(j) / count

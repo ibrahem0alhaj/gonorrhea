@@ -43,14 +43,26 @@ void fragment() {
 	float height = at.y - sea_level;
 	float shore = p.y - 40.;
 	float shallows = 1. - smoothstep(2., 36., shore + (wash - .5) * 18.);
-	vec3 water = mix(vec3(.004,.125,.278), vec3(.008,.437,.44), shallows);
-	water *= .84 + .37 * wash + .31 * (chop - .5) + .7 * height;
+	// Cut the swells into broad pools of blue, teal and jade. The crests and
+	// the moving reflections below share the same tide, normals and wind.
+	float surface = .52 * chop + .08 * ripple + .4 * wash + .96 * height + tilt.y * .72;
+	float detail = 1. - smoothstep(31.,81.,range);
+	vec3 blue = mix(vec3(.007,.031,.22), vec3(.0,.126,.34), shallows);
+	vec3 teal = mix(vec3(.004,.147,.44), vec3(.0,.409,.55), shallows);
+	vec3 jade = mix(vec3(.0,.385,.69), vec3(.05,.83,.65), shallows);
+	vec3 paint = mix(blue, teal, smoothstep(.343,.398,surface));
+	paint = mix(paint, jade, smoothstep(.612,.669,surface));
+	vec3 water = mix(teal, paint, detail);
 	float sky = pow(1. - max(.0, dot(toward, n)), 3.);
 	vec3 reflection = mix(vec3(.79,.86,.87), vec3(.17,.51,.82), smoothstep(.0,.61,bounce.y));
-	water = mix(water, reflection, sky * .42);
+	water = mix(water, reflection, sky * .255);
 	water += vec3(1.,.85,.54) * (.42 * pow(lit,16.) + 1.45 * pow(lit,175.));
-	float sparkle = smoothstep(.31, .45, abs(ripple - chop) + tilt.y * .48);
-	water += sparkle * vec3(.62,.94,1.) * (.12 + .39 * lit) * (1. - smoothstep(55.,125.,range));
+	// Fast broken glints stretch across the wind and ride on a dark lip.
+	float glint = abs(ripple - chop) + tilt.y * .48;
+	float sparkle = smoothstep(.396,.446,glint);
+	float lip = smoothstep(.355,.396,glint) - sparkle;
+	water *= 1. - .38 * detail * lip;
+	water += sparkle * vec3(.77,.98,1.) * (.28 + .6 * lit) * detail;
 
 	// Soft silhouettes broken up by the glancing surface normal. Intersect
 	// the reflection with each sail plane in the boat's own coordinates.
@@ -61,7 +73,8 @@ void fragment() {
 		vec2 rel = (p - hull.xy) / hull.w;
 		vec2 deck = vec2(dot(bow, rel), dot(lateral, rel));
 		float footprint = length(deck / vec2(7.8, 1.94));
-		water *= .57 + .43 * smoothstep(.54, 1.62, footprint + chop * .18);
+		water *= .43 + .26 * smoothstep(.65, .86, footprint + chop * .18)
+			+ .31 * smoothstep(.86, 1.62, footprint + chop * .18);
 		float side = dot(lateral, bounce.xz);
 		float t = -deck.y / (abs(side) < .0001 ? .0001 : side);
 		if (!has_planar_view && t > 0. && t < 58. && bounce.y > .0) {
@@ -88,7 +101,7 @@ void fragment() {
 	}
 	if (shore < 31.) {
 		float focus = caustic_light(p * .65 + tilt * .73,tide_time*.81);
-		water += vec3(.19,.52,.51) * focus * shallows * (1. - sky) * .68;
+		water += vec3(.22,.58,.54) * smoothstep(.31,.72,focus) * shallows * (1. - sky) * .72;
 	}
 	// Foam collects at stonework, on broken crests and in the wake.
 	vec4 vessel = fleet[5];
@@ -102,7 +115,8 @@ void fragment() {
 	float trail = abs(side - (1.55 + along * .23) - .73 * (chop - .5));
 	foam += (1. - smoothstep(.16,1.18,trail)) * smoothstep(-5.,1.,along)
 		* (1. - smoothstep(5.,29.,along)) * smoothstep(.2,.69,ripple);
-	water = mix(water, vec3(.84,.985,.956), min(.9,foam));
+	water = mix(water, vec3(.17,.87,.94), .77 * smoothstep(.07,.24,foam));
+	water = mix(water, vec3(1.09,1.14,.985), smoothstep(.34,.47,foam));
 	if (night) {
 		vec3 moon = normalize(vec3(.29,.332,1.));
 		float shine = max(0., dot(bounce, moon));
@@ -111,9 +125,10 @@ void fragment() {
 		float lamps = exp(-.48 * abs(abs(p.x + tremor) - 19.));
 		lamps += .84 * exp(-.37 * abs(p.x - tremor * 1.7));
 		lamps *= smoothstep(.45,.78,ripple) * (1. - smoothstep(1.,28.,shore));
-		water *= vec3(.071, .115, .257);
-		water += vec3(.009,.019,.045) + vec3(.88,.318,.046) * lamps;
-		water += vec3(.48,.72,1.) * (.24 * pow(shine, 34.) + 1.46 * pow(shine, 385.));
+		water *= vec3(.079, .116, .282);
+		water += vec3(.009,.009,.032) + vec3(1.19,.25,.049) * (.42 * lamps + .58 * smoothstep(.3,.56,lamps));
+		water += vec3(.44,.86,1.) * (.16 * pow(shine, 34.) + .21 * smoothstep(.966,.979,shine)
+			+ .67 * smoothstep(.992,.996,shine) + .73 * pow(shine,385.));
 		ALBEDO = mix(water, vec3(.119,.115,.242), smoothstep(74.,265.,range));
 	} else {
 		ALBEDO = mix(water, vec3(.89,.793,.657), smoothstep(68.,285.,range));

@@ -49,16 +49,22 @@ func _shell(s: int) -> void:
 
 
 func _bays(x: int, s: int) -> void:
-	var tint := MINT if s > 0 else OAK
+	var tint := MINT if s > 0 else SAFFRON
 	# The staggered dividers stop fire down the length of the building.
 	for pos: Vector2 in [Vector2(23.4,14.85),Vector2(13.9,20.38),Vector2(4.1,14.72)]:
 		var p := Vector3(x*pos.x,0,s*pos.y)
 		var depth := 5.3 if pos.x>20 else 5.24 if pos.x>10 else 5.04
 		block(p + Vector3.UP*2.5, Vector3(.52,5,depth),WHITE,Finish.STONE)
-		box(p+Vector3.UP*1.17,Vector3(.56,.23,depth+.03),tint)
+		box(p+Vector3.UP*.66,Vector3(.55,1.32,depth+.02),INDIGO if s<0 else TEAL)
+		box(p+Vector3.UP*1.17,Vector3(.56,.3,depth+.03),INK)
+		box(p+Vector3.UP*1.19,Vector3(.57,.155,depth+.04),tint)
 		box(p+Vector3.UP*.11,Vector3(.555,.22,depth+.03),INK)
+		for side: int in SIDES:
+			var art := Transform3D(Basis(Vector3.UP,side*PI*.5),p+Vector3(.269*side,3.13,0))
+			_wing_print(art,s>0,depth*.5-.05)
 		var front := p + Vector3.BACK * depth * .5 * (-s if pos.x==13.9 else s)
-		box(front + Vector3.UP*2.5, Vector3(.64,5,.12),tint)
+		box(front + Vector3.UP*2.5, Vector3(.64,5,.12),INK)
+		box(front + Vector3.UP*2.5, Vector3(.52,5,.14),tint)
 		box(front + Vector3.UP*2.67, Vector3(.144,4.22,.155), LED if s<0 else ICE, Finish.LAMP)
 		var yaw := PI if (s>0) == (pos.x==13.9) else 0.
 		var plate := p+Vector3(0,3.94,0)
@@ -82,6 +88,22 @@ func _bays(x: int, s: int) -> void:
 		_stack(Vector3(26.36*x,0,-20.24),3.62)
 
 
+func _wing_print(plane: Transform3D, clinical: bool, edge: float) -> void:
+	# Extend the atrium's wayfinding icons to the cover nearest each doorway.
+	var accent := MINT if clinical else SAFFRON
+	decal(plane, [Vector2(-edge,-1.8),Vector2(-edge,.55),Vector2(edge,1.77),
+			Vector2(edge,-.4)], INK)
+	decal(plane, [Vector2(-edge,-1.55),Vector2(-edge,.55),Vector2(edge,1.77),
+			Vector2(edge,-.15)], TEAL if clinical else BLUE,.007)
+	for s: int in SIDES:
+		var canvas := plane.rotated_local(Vector3.BACK,0. if s>0 else PI)
+		decal(canvas, [Vector2(.68,.53),Vector2(edge,1.39),Vector2(edge,1.12),
+				Vector2(.9,.32)], accent,.013)
+		decal(canvas, [Vector2(.61,.28),Vector2(edge,.87),Vector2(edge,.72),
+				Vector2(.9,.16)], ICE if clinical else WHITE,.014)
+	symbol(plane.translated_local(Vector3(0,.04,.02)).scaled_local(Vector3.ONE*1.24),clinical)
+
+
 func _library() -> void:
 	# Alternating low study islands and tall bookcases, with a cut through the middle.
 	_stack(Vector3(0,0,-20.14),4.52)
@@ -93,17 +115,20 @@ func _library() -> void:
 		_study(Vector3(s*1.65,0,-14.16))
 		for i in 7:
 			box(Vector3(s*(14.43+i*.57),4.78,-17.43),Vector3(.17,.42,10.61), OAK,Finish.TIMBER)
-		box(Vector3(s*18.43,2.29,-12.27),Vector3(7.12,3.93,.17), WALNUT,Finish.TIMBER)
+		box(Vector3(s*18.43,2.29,-12.27),Vector3(7.12,3.93,.17), INK,Finish.TIMBER)
+		box(Vector3(s*18.43,2.29,-12.36),Vector3(6.83,3.66,.02), INDIGO)
+		box(Vector3(s*18.43,.67,-12.38),Vector3(6.82,.4,.03),SAFFRON)
 		sign_at(Vector3(s*18.43,2.91,-12.38),"قاعة المطالعة",.92,WHITE,PI,true,6.19)
 		sign_at(Vector3(s*18.43,1.76,-12.38),"READING ROOM",.53,LED,PI,false,6.19)
 
 
 func _stack(at: Vector3, length: float) -> void:
-	var palette := [INK, TEAL, WHITE, CORAL, OAK, SAFFRON, SLATE, Color("8f363c")]
-	block(at+Vector3.UP*1.32,Vector3(.79,2.64,length), WALNUT,Finish.TIMBER)
+	var palette := [INDIGO, TEAL, WHITE, CORAL, BLUE, SAFFRON, MINT, PUNCH]
+	block(at+Vector3.UP*1.32,Vector3(.79,2.64,length), INK,Finish.TIMBER)
+	box(at+Vector3.UP*2.637,Vector3(.97,.095,length+.15),INK)
 	for i in 6:
 		var y := i*.413+.13
-		box(at + Vector3.UP*y,Vector3(.91,.077,length+.052),OAK,Finish.TIMBER)
+		box(at + Vector3.UP*y,Vector3(.91,.077,length+.052),INK,Finish.TIMBER)
 		for j in int((length-.17)/.144):
 			var h := .244 + .023*((i*7+j*3)%5)
 			var book := at+Vector3(0,y+.038+h*.5,.16+j*.144-length*.5)
@@ -112,7 +137,8 @@ func _stack(at: Vector3, length: float) -> void:
 			if j%3 == 0:
 				box(book+Vector3.UP*h*.29, Vector3(.862,.024,.113),BRASS)
 	for s: int in SIDES:
-		box(at+Vector3(0,1.32,s*length*.5), Vector3(.93,2.64,.08), OAK,Finish.TIMBER)
+		box(at+Vector3(0,1.32,s*length*.5), Vector3(.93,2.64,.08), INK,Finish.TIMBER)
+		box(at+Vector3(0,1.32,s*(length*.5+.04)), Vector3(.82,2.52,.019), SAFFRON)
 		box(at+Vector3(0,2.07,s*(length*.5+.053)), Vector3(.7,.58,.044), INK)
 		sign_at(at+Vector3(0,2.07,s*(length*.5+.081)), "%02d" % int(absf(at.x)+1),.38,WHITE,PI if s<0 else 0.,false,.54)
 
@@ -150,10 +176,10 @@ func _simulation() -> void:
 		stool(counter + Vector3.BACK*1.195,TEAL)
 		for i in range(-4,5):
 			var door := counter + Vector3(i*1.025,.54,.747)
-			box(door, Vector3(.993,.865,.051),Color("d3efee"))
+			box(door, Vector3(.993,.865,.051),WHITE)
 			box(door + Vector3(0,.27,.047),Vector3(.32,.044,.067),SLATE)
-			box(door + Vector3(0,2.61,-1.43),Vector3(.994,1.19,.58), Color("709eac"))
-			box(door + Vector3(0,2.58,-1.13), Vector3(.811,.89,.042), Color("8cb6be"),Finish.WINDOW)
+			box(door + Vector3(0,2.61,-1.43),Vector3(.994,1.19,.58), INK)
+			box(door + Vector3(0,2.58,-1.13), Vector3(.811,.89,.042), GLASS,Finish.WINDOW)
 		for side: int in SIDES:
 			var tray := counter + Vector3(2.31*side,1.12,-.18)
 			cornice(tray,Vector3(.79,.05,.48),.06,SLATE,Finish.TILE)
@@ -186,8 +212,9 @@ func _curtain(at: Vector3) -> void:
 		box(p+Vector3.UP*.047,Vector3(.56,.094,.141),INK)
 	for i in 20:
 		var strip := at + Vector3(.063 if i%2 else -.063,1.25,(i-9.5)*.185)
-		box(strip,Vector3(.18,2.36,.201),Color("70c8c5") if i%2 else Color("a3e0d9"),Finish.CLOTH)
-		box(strip+Vector3.UP*.72,Vector3(.19,.18,.202),WHITE)
+		box(strip,Vector3(.18,2.36,.201),TEAL if i%2 else MINT,Finish.CLOTH)
+		box(strip+Vector3.UP*.79,Vector3(.19,.34,.202),INDIGO)
+		box(strip+Vector3.UP*.8,Vector3(.198,.132,.202),WHITE)
 
 
 func _vitals(wall: Vector3, facing: int) -> void:

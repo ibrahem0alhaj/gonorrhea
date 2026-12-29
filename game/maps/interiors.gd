@@ -139,7 +139,8 @@ func _panel(p: Vector3, width: float, bottom: float, top: float, side: int) -> v
 
 func _dado(p: Vector3, width: float) -> void:
 	art.box(p + Vector3(0, .41, -THICK * .5), Vector3(width - .018, .8, THICK + .04), accent, Finish.TILE)
-	art.box(p + Vector3(0, .862, -THICK * .5), Vector3(width - .011, .095, THICK + .096), Art.PAVERS)
+	art.box(p + Vector3(0, .842, -THICK * .5), Vector3(width - .011, .126, THICK + .096), Art.INK)
+	art.box(p + Vector3(0, .904, -THICK * .5), Vector3(width - .012, .054, THICK + .105), Art.SAFFRON)
 
 
 func _portal(at: Vector3, aperture: float, top: float) -> void:
@@ -147,11 +148,13 @@ func _portal(at: Vector3, aperture: float, top: float) -> void:
 	var origin := at + Vector3.UP * spring
 	var offset := Vector3.BACK * .092
 	var back := Vector3.FORWARD * (THICK + .058)
+	var trim := Art.LAGOON if accent == Art.SAFFRON else Art.SAFFRON
 	for s: int in [-1, 1]:
 		var jamb := at + Vector3(s * (aperture * .5 + .102), 0, -THICK * .5)
-		art.cornice(jamb, Vector3(.24, spring - .115, .49), .054, Art.PAVERS, Finish.STONE)
-		art.cornice(jamb, Vector3(.29, .37, .53), .064, Art.STONE)
-		art.cornice(jamb + Vector3.UP * (spring - .16), Vector3(.32, .179, .57), .055, Art.WOOD)
+		art.cornice(jamb, Vector3(.24, spring - .115, .49), .054, accent, Finish.STONE)
+		art.box(jamb + Vector3.UP * 1.36, Vector3(.059, 2.13, .509), Art.CREAM)
+		art.cornice(jamb, Vector3(.29, .37, .53), .064, Art.INDIGO)
+		art.cornice(jamb + Vector3.UP * (spring - .16), Vector3(.32, .179, .57), .055, trim)
 	var arch_start := art.vertices.size()
 	for i in 16:
 		var u := PI * i / 16
@@ -163,17 +166,19 @@ func _portal(at: Vector3, aperture: float, top: float) -> void:
 		art.quad(origin + a, origin + aa, origin + bb, origin + b, Art.CREAM, Finish.STUCCO)
 		var inner := origin - Vector3.BACK * THICK
 		art.quad(inner + b, inner + bb, inner + aa, inner + a, Art.CREAM, Finish.STUCCO)
-		art.quad(origin + a + offset, origin + b + offset, origin + b + back, origin + a + back, Art.PAVERS)
+		art.quad(origin + a + offset, origin + b + offset, origin + b + back, origin + a + back, Art.INDIGO)
 		var outer_a := a + Vector3(cos(u), sin(u), 0) * .21
 		var outer_b := b + Vector3(cos(v), sin(v), 0) * .21
-		var stone := Art.STONE if i % 2 else Art.PAVERS
+		var stone := accent if i % 2 else trim
 		var f := origin + offset
 		art.quad(f + a, f + outer_a, f + outer_b, f + b, stone)
-		art.quad(f + outer_a, origin + outer_a, origin + outer_b, f + outer_b, Art.STONE)
+		art.quad(f + outer_a, origin + outer_a, origin + outer_b, f + outer_b, Art.INK)
 		var r := origin + back
-		art.quad(r + b, r + outer_b, r + outer_a, r + a, accent)
+		art.quad(r + b, r + outer_b, r + outer_a, r + a, stone)
 	arch_spans.append(Vector2i(arch_start, art.vertices.size()))
-	art.box(at + Vector3(0, 3.29, .117), Vector3(.27, .35, .085), accent)
+	art.box(at + Vector3(0, 3.29, .117), Vector3(.27, .35, .085), Art.INDIGO)
+	art.box(at + Vector3(0, 3.29, .167), Vector3(.139, .139, .029), Art.CREAM,
+		Finish.PAINT, Basis(Vector3.BACK, PI * .25))
 	art.box(at + Vector3(0, .019, -.148), Vector3(aperture, .038, .76), Art.STONE, Finish.STONE)
 
 
@@ -198,7 +203,8 @@ func _shelves(at: Vector3, width: float, side: int) -> void:
 	var span := minf(3.1, width - 1.42)
 	var center := at + Vector3(0, 1.72, -.077)
 	_solid(center - base + Vector3(0, 0, -.11), Vector3(span + .16, 1.49, .37), side)
-	art.box(center, Vector3(span, 1.49, .118), Art.WOOD, Finish.TIMBER)
+	art.box(center, Vector3(span, 1.49, .118), Art.INDIGO, Finish.TIMBER)
+	art.box(center + Vector3(0, .702, -.106), Vector3(span + .16, .086, .224), Art.SAFFRON)
 	for i in 2:
 		var shelf := center + Vector3(0, i * .71 - .65, -.132)
 		art.box(shelf, Vector3(span + .16, .081, .325), Art.PLANK)
