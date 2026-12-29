@@ -1,7 +1,7 @@
 extends ColorRect
 ## A single antialiased reticle shared by the camera and the settings previews.
 enum Style { HERO, CROSS, DOT }
-enum Shape { BRACKETS, CROSS, DOT, ARCS }
+enum Shape { BRACKETS, CROSS, DOT, ARCS, SCATTER }
 const BRUSH := preload("res://ui/crosshair.gdshader")
 const EXTENT := 72.
 var _brush := ShaderMaterial.new()
@@ -25,6 +25,8 @@ func paint(at: Vector2, mode: int, factor: float, kit: StringName, gap: float,
 	elif mode == Style.HERO:
 		if kit == &"omar":
 			shape = Shape.ARCS
+		elif kit == &"weezly":
+			shape = Shape.SCATTER
 		elif kit == &"ibrahim":
 			shape = Shape.BRACKETS
 	_brush.set_shader_parameter(&"shape", shape)

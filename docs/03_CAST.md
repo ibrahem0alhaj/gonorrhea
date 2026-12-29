@@ -8,7 +8,7 @@ Ibrahim and Omer have individual kits, movement profiles and health pools. Omer 
 | [Akeel](#akeel) | Defense | Credit Limit | 19 s | Gold card swipe |
 | [Bajunaid](#bajunaid) | Close burst | Warranty Void | 17 s | Tape roll swing |
 | [Omer](#omer) | Sustain | Hot Sauce | 21 s | Whole Bucket |
-| [Weezly](#weezly) | Chase | Sole Mate | 16 s | High-top kick |
+| [Weezly](#weezly) | Close range | High Beam | 16 s | High-top kick |
 | [Muath](#muath) | Rescue | Trust Me, Bro | 17 s | Empty first-aid bag |
 | [Adham](#adham) | Area control | Ayran Spill | 18 s | Foam kebab sweep |
 | [Osama](#osama) | Misdirection | Outfit Change | 18 s | Folding fan snap |
@@ -97,23 +97,19 @@ English alternate — “Original parts. Different originals.”
 
 ## Weezly
 
-A Chinese romantic who keeps sending roses to women and accidentally matching with their shoes. His tiny v2 lunchbox is the private ‘smaller inventory’ callback. Oversized high-tops, heart lenses, a tiny lunchbox marked v2 and a rose tucked in a lace.
+The romantic in the heart glasses now carries Heartbreaker and a blue can on his back. His black tank, white trousers and winged high-tops have no heart prints. A small rose sits in the right laces. The [editable Blender scene](../source/cast/weezly.blend) includes his grip and kick poses. Use `python -B source/cast/build_weezly.py` to rebuild the skin, equipment and palette.
 
-**Sole Mate · 16 s** — For 3 s gain 45% run speed. The first connected melee during the effect pushes 5 m total instead of 3 m. No extra damage. No dash speed bonus.
+**Heartbreaker** fires nine pellets per shell with a 16 m cap. Hold aim for a tighter pattern. Six shells last until a 1.55 s reload. Weezly has 175 HP and a standard dash.
 
-**Play** — Circle a kiosk and punt someone off the point. A conspicuous trail of hearts advertises the route. **Counter** — Hold the corner and follow the hearts.
+**In Stride** charges over 14 m of running or sprinting. Ordinary shots preserve partial charge. At full charge, firing spends it even on a miss. At close range each pellet deals 10 damage instead of 7.
 
-**Voice** · Arabic banter · optional Mandarin
+**High Beam · 16 s** gives a 0.32 s glint, then blinds visible enemies within 13 m for up to 1.85 s. Looking away reduces exposure. Cover, allies and Weezly are safe. The high-top kick deals 24 damage and shoves 3 m.
 
-حبيت من أول نظرة… على الجزمة.
+**Love Letter** marks a visible spot within 24 m. After a 1.1 s warning, five waves land 0.4 s apart. Each deals 26 damage within a 4.5 m radius. Walls block hits. A KO cancels remaining waves. A missed placement preserves charge.
 
-*Love at first sight… with the shoe.*
+**Play** — Run between cover to charge a shell, flash before closing, and kick enemies off the point. **Counter** — Turn away from the glint, then move out of the heart marker. Effects only, with no dialogue.
 
-English alternate — “I swiped right on the sneakers.”
-
-Optional original voice cue — 看鞋！ · Kàn xié! · Look at the shoes!
-
-**Test** — Check speed with diagonal input and slow zones. Make sure a missed kick never locks movement.
+[Lineup and kit](../source/cast/weezly_kit.jpg) · [Love Letter in Fakeeh](../source/cast/weezly_letter.jpg)
 
 ## Muath
 

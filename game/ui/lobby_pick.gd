@@ -6,6 +6,8 @@ const Info := preload("res://ui/roster.gd")
 const Symbol := preload("res://ui/symbols.gd")
 const FACE := preload("res://ui/ibrahim.png")
 const OMER := preload("res://ui/omar.png")
+const WEEZLY := preload("res://ui/weezly.png")
+const PORTRAITS := {&"ibrahim": FACE, &"omar": OMER, &"weezly": WEEZLY}
 const Standin := preload("res://ui/menu/crew_roster.gd")
 const Style := preload("res://ui/hud_style.gd")
 var code: StringName
@@ -102,13 +104,17 @@ func _build_portrait() -> void:
 	crop.offset_top = 2
 	crop.offset_right = -2
 	crop.offset_bottom = -2
-	if code in [&"omar",&"ibrahim"]:
+	if code in PORTRAITS:
 		var photo := TextureRect.new()
 		var atlas := AtlasTexture.new()
-		atlas.atlas = UI.CREW
-		# Crop the high resolution art to the head and shoulders, leaving
-		# breathing room above the hair on both portraits.
-		atlas.region = Rect2(1805,69,715,984) if code == &"omar" else Rect2(390,28,670,922)
+		# Frame head and shoulders, with room for the ready check.
+		if code == &"weezly":
+			atlas.atlas = preload("res://ui/weezly_poster.png")
+			var pixels := atlas.atlas.get_size()
+			atlas.region = Rect2(pixels * Vector2(.288,.01), pixels * Vector2(.451,.45))
+		else:
+			atlas.atlas = UI.CREW
+			atlas.region = Rect2(1805,69,715,984) if code == &"omar" else Rect2(390,28,670,922)
 		photo.texture = atlas
 		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		photo.mouse_filter = MOUSE_FILTER_IGNORE

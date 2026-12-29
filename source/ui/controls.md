@@ -12,10 +12,10 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 | Hold right mouse | Focus aim or preview Omer’s throw |
 | Left mouse button | Fire |
 | R | Reload early. Every character reloads automatically when empty. |
-| F | Melee shove or Omer’s Whole Bucket |
+| F | Shove, Omer’s Whole Bucket or Weezly’s high-top kick |
 | E | Character skill |
 | C | Dash, Blink or Belly Rush |
-| V | Ibrahim’s Network Outage or Omer’s Open Buffet |
+| V | Ibrahim’s Network Outage, Omer’s Open Buffet or Weezly’s Love Letter |
 | T | Place a target in Solo Practice |
 | Space | Jump |
 | Q | Swap shoulder camera |
@@ -38,13 +38,23 @@ Press **Ready Up** to see the lineup and each player’s status. Choose **View K
 
 The score and clock sit at the top in multiplayer. In Free For All, **Rival** shows the highest score among your opponents.
 
-- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim and Omer have a small gray passive icon beside their name.
+- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim, Omer and Weezly have a passive icon beside their name.
 - **Bottom center** shows each ability and its key. Watch the line underneath fill as it recharges. The icon lights up when ready.
-- **Bottom right** shows ammunition in segments. Each segment is one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
+- **Bottom right** shows ammunition in segments. Each segment is one shell for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
 
 A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
-Each character has a HUD color. Ibrahim’s is blue and Omer’s is red. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
+Each character has a HUD color. Ibrahim’s is blue, Omer’s is red and Weezly’s is pink. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
+
+## Weezly
+
+Choose Weezly, ready up and select **View Kit** under his model. Select **Back View** to see the can. Weezly has 175 health.
+
+- **Left mouse** fires Heartbreaker. Each shell fires nine pellets up to 16 m. Hold **right mouse** to tighten the spread. **R** reloads six shells in 1.55 seconds.
+- **In Stride** charges as you run or sprint. After 14 m, the lightning bolt turns gold. Your next shot deals up to 90 damage instead of 63, then the charge resets even if you miss.
+- **C** dashes. **F** kicks for 24 damage and pushes an enemy back 3 m.
+- **E** triggers High Beam. A glint on Weezly’s head warns enemies before the flash. Foes within 13 m who face him can lose sight for up to 1.85 seconds. Look away to weaken it or take cover to block it. Reduced camera shake uses a dark screen of the same duration.
+- **V** places Love Letter on the ground within 24 m. Move outside the marked circle during the 1.1-second warning. Five waves of roses deal 26 damage each to exposed enemies. Taking Weezly out stops the shower.
 
 ## Omer
 
@@ -77,10 +87,10 @@ After the set, choose **Play Again** to start a new set with the group. Choose *
 
 In King of the Hill, hold the marked Wi-Fi circle without opponents inside to score. When players from both teams enter, zone scoring pauses and the objective reads **Contested**.
 
-Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons and Omer’s segmented ring, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
+Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons, Omer’s arcs or Weezly’s split ring, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
 
 **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
 
 Walk for quieter steps or sprint for louder ones. Listen for the change from stone to wood on the jetty. **Own footsteps** adjusts your steps, slide, jump and landing from silent to 1.50× without changing other players’ sounds. **Effects** controls both players’ movement, weapons, abilities and menu clicks. Dash and Blink stay on Effects. **Ambience** controls water and other environmental sounds.
 
-Mouse sensitivity, aim sensitivity, reduced camera shake and the Music, Ambience, Effects and Own footsteps sliders save locally as you adjust them. **Aim sensitivity** controls the fraction of normal sensitivity used while focusing. Ibrahim and Omer use sound effects for their abilities and reactions.
+Mouse sensitivity, aim sensitivity, reduced camera shake and the Music, Ambience, Effects and Own footsteps sliders save locally as you adjust them. **Aim sensitivity** controls the fraction of normal sensitivity used while focusing. Characters use sound effects for their abilities and reactions.

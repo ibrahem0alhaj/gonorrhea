@@ -18,6 +18,8 @@ Build 19 (v1.11.2) gives characters a two-row picker, moves View Kit to the Read
 
 Build 20 (v1.11.3) skips the arena behind opaque menus, reduces map construction and shadow work, and reuses Omer’s visual effects. Builds 17 through 20 can play together. Wire 13, collision, combat rules and the compatibility ID stay the same.
 
+Build 21 (v1.12.0) adds Weezly’s model, Heartbreaker, In Stride, High Beam, high-top kick and Love Letter. Wire 14 carries flash exposure, charge and scattergun effects. Hosts and guests must both update to build 21.
+
 ## Prepare approved files privately
 
 Use the owner’s Windows account, PowerShell 7.2 or newer and the Stage 6 Godot 4.8 Standard editor with its matching x64 release template. Run the following from the checkout root. Set `$editor` to the console executable on this machine.

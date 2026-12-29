@@ -107,16 +107,15 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		active = 0.
 	var dashing := active > SHOVE_TIME_EPSILON
 	var slow: bool = timers.get(&"ayran_slow", 0.0) > 0.0
-	var speed_scale := 1.45 if timers.get(&"sole_mate", 0.0) > 0.0 else 1.0
 	var gait := _pace(input_frame.held, direction)
-	var goal := direction * _pace_speed(gait) * speed_scale
+	var goal := direction * _pace_speed(gait)
 	var jump := _wants_jump(pressed, grounded, locked, blocked, delta)
 	var slide := _wants_slide(pressed, grounded, locked or dashing or dashed_this_step or jump or slow,
 			gait, current, delta)
 	if jump:
 		velocity.y = JUMP_SPEED
 		if low:
-			current = current.limit_length(profile.sprint * 1.12 * speed_scale)
+			current = current.limit_length(profile.sprint * 1.12)
 	elif not grounded:
 		velocity.y -= GRAVITY * (1.25 if velocity.y < 0.0 else 1.0) * delta
 
@@ -141,12 +140,12 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	elif locked:
 		gait = Gait.IDLE
 	elif slide:
-		horizontal = _glide(current, direction, speed_scale, delta)
+		horizontal = _glide(current, direction, delta)
 	elif blocked:
 		# Under a low overhang keep a slow exit, never force the capsule through it.
 		horizontal = direction * profile.walk
 	elif slow:
-		var cap := profile.run * speed_scale * .7
+		var cap := profile.run * .7
 		horizontal = (goal * .7).limit_length(cap).lerp(current.limit_length(cap), exp(-16.0 * delta))
 	else:
 		horizontal = _accelerate(current, goal, grounded and not jump, delta)
@@ -260,19 +259,19 @@ func _wants_slide(pressed: int, grounded: bool, cancel: bool, gait: PawnState.Ga
 	return true
 
 
-func _glide(current: Vector3, intent: Vector3, speed_scale: float, delta: float) -> Vector3:
+func _glide(current: Vector3, intent: Vector3, delta: float) -> Vector3:
 	var dir := current.normalized()
 	var speed := current.length()
 	if _state.gait != Gait.SLIDE:
-		speed = maxf(speed, profile.slide_speed * speed_scale)
+		speed = maxf(speed, profile.slide_speed)
 	var braking := dir.dot(intent) < -.55
 	if not intent.is_zero_approx() and not braking:
 		var steer := profile.turn_rate * delta
 		dir = dir.rotated(Vector3.UP, clampf(dir.signed_angle_to(intent, Vector3.UP), -steer, steer))
 	# Gravity acts along the grade. A flat slide tapers into running pace.
-	var friction := profile.run * 1.19 * speed_scale + (profile.braking * .9 if braking else 0.)
+	var friction := profile.run * 1.19 + (profile.braking * .9 if braking else 0.)
 	var downhill := dir.dot(get_floor_normal())
-	speed = clampf(speed + (downhill * 29. - friction) * delta, 0., profile.slide_speed * speed_scale * 1.14)
+	speed = clampf(speed + (downhill * 29. - friction) * delta, 0., profile.slide_speed * 1.14)
 	return dir * speed
 
 

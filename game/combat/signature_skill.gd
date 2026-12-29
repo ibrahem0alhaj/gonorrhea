@@ -5,6 +5,7 @@ const Pawn := preload("res://combat/pawn.gd")
 const FieldSkill := preload("res://combat/field_skill.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
 const Chef := preload("res://combat/omar_kit.gd")
+const Weezly := preload("res://combat/weezly_kit.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
 	&"bajunaid": {"handler": &"burst", "cooldown": 17.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
 	&"adham": {"handler": &"spill", "cooldown": 18.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
@@ -13,7 +14,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 	&"akeel": {"handler": &"shield", "cooldown": 19.0, "tuning": {"duration": 3.5, "hp": 30.0}},
 	&"omar": {"handler": &"sauce", "cooldown": Chef.SAUCE_COOLDOWN, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
 	&"muath": {"handler": &"rescue", "cooldown": 17.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
-	&"weezly": {"handler": &"speed", "cooldown": 16.0, "tuning": {"duration": 3.0}},
+	&"weezly": {"handler": &"flash", "cooldown": Weezly.FLASH_COOLDOWN, "tuning": {}},
 	&"ibrahim": {"handler": &"ping", "cooldown": Router.PING_COOLDOWN, "tuning": {}},
 	&"meshari": {
 		"handler": &"charge",
@@ -24,6 +25,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 
 var router := Router.new()
 var chef := Chef.new()
+var weezly := Weezly.new()
 var _charge_direction := Vector3.ZERO
 var _meal_ticks := 0
 var _meal_elapsed := 0.0
@@ -54,10 +56,8 @@ func cast(host, pawn: Pawn) -> bool:
 				return false
 			patient._state.hp += restored
 			_phase(host, pawn, &"cast", {"amount": restored}, patient._state.slot)
-		&"speed":
-			state.cooldowns[&"sole_mate"] = tuning.duration
-			state.cooldowns[&"sole_mate_kick"] = tuning.duration
-			_phase(host, pawn, &"cast", {"duration": tuning.duration})
+		&"flash":
+			Weezly.start_flash(host, pawn)
 		&"ping":
 			if not router.ping(host, pawn):
 				return false
@@ -85,16 +85,12 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 		cancel(host, pawn)
 		return false
 	var field_busy := field.step(host, pawn, delta)
-	for effect in [&"credit_limit", &"sole_mate"]:
-		if timers.has(effect):
-			timers[effect] = _remaining(timers[effect], delta)
-			if timers[effect] == 0.0:
-				timers.erase(effect)
-				if effect == &"credit_limit":
-					pawn._state.shield = 0.0
-				else:
-					timers.erase(&"sole_mate_kick")
-				_phase(host, pawn, &"end", {"reason": &"expired"})
+	if timers.has(&"credit_limit"):
+		timers[&"credit_limit"] = _remaining(timers[&"credit_limit"], delta)
+		if timers[&"credit_limit"] == 0.0:
+			timers.erase(&"credit_limit")
+			pawn._state.shield = 0.0
+			_phase(host, pawn, &"end", {"reason": &"expired"})
 	if _meal_ticks > 0:
 		var meal: Dictionary = KITS[&"omar"].tuning
 		_meal_elapsed += delta
@@ -111,6 +107,8 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 		return false
 	if pawn._state.kit == &"ibrahim":
 		return router.step(host, pawn, delta)
+	if pawn._state.kit == &"weezly":
+		return weezly.step(host, pawn, delta)
 
 	var windup := float(timers.get(&"charge_windup", 0.0))
 	var active := float(timers.get(&"charge_active", 0.0))
@@ -139,14 +137,15 @@ func cancel(host, pawn: Pawn) -> void:
 	field.clear(host, pawn, &"interrupted")
 	interrupt_meal(host, pawn)
 	pawn._state.shield = 0.0
-	for effect in [&"credit_limit", &"sole_mate"]:
-		if pawn._state.cooldowns.erase(effect):
-			_phase(host, pawn, &"end", {"reason": &"interrupted"})
-	pawn._state.cooldowns.erase(&"sole_mate_kick")
+	if pawn._state.cooldowns.erase(&"credit_limit"):
+		_phase(host, pawn, &"end", {"reason": &"interrupted"})
+	pawn._state.cooldowns.erase(&"blind")
 	if pawn._state.kit == &"ibrahim":
 		router.cancel(host, pawn)
 	elif pawn._state.kit == &"omar":
 		chef.cancel(host, pawn)
+	elif pawn._state.kit == &"weezly":
+		weezly.cancel(host, pawn)
 	var timers := pawn._state.cooldowns
 	if timers.get(&"charge_windup", 0.0) > 0.0 or timers.get(&"charge_active", 0.0) > 0.0:
 		timers.erase(&"charge_windup")

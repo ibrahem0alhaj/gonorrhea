@@ -272,7 +272,7 @@ func _abilities(local: PawnState) -> void:
 	if ready and not _ultimate_ready:
 		play(&"ready_ult", -7.)
 	_ultimate_ready = ready
-	for timer: StringName in [&"buffet", &"hot", &"sole_mate"]:
+	for timer: StringName in [&"buffet", &"hot"]:
 		var active: bool = cd.get(timer, 0.) > 0.
 		if not active and _statuses.get(timer, false):
 			play(&"ability_end", -10.)

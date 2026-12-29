@@ -1,17 +1,18 @@
 extends Control
-## Build the rest of the cast into the poster, behind the two full-colour heroes.
+## Compose the cast in layers behind the foreground duo.
 ## Each drawing has its own slot and silhouette, ready for a finished kit portrait.
 const UI := preload("res://ui/match_theme.gd")
+const WEEZLY := preload("res://ui/weezly_poster.png")
 const BACK := [
 	[&"akeel", 631,84,1.07,-.06,1],
 	[&"adham", 794,42,1.05,-.035,1],
-	[&"weezly", 962,40,1.12,.04,-1],
+	[&"bajunaid", 962,40,1.12,.04,-1],
 	[&"osama", 1117,82,1.14,.075,-1],
 ]
 const MIDDLE := [
 	[&"meshari", 554,192,1.26,-.14,1],
 	[&"muath", 744,149,1.20,-.046,1],
-	[&"bajunaid", 935,148,1.25,.04,-1],
+	[&"weezly", 930,128,1.35,.04,1],
 	[&"abdulaziz", 1156,192,1.32,.12,-1],
 ]
 const INK := Color("17162f")
@@ -65,6 +66,9 @@ func _shape(points: Array, color: Color, outline := 0.) -> void:
 
 
 func _standin(kit: StringName) -> void:
+	if kit == &"weezly":
+		draw_texture_rect(WEEZLY, Rect2(-164,-11,305,421),false)
+		return
 	# High collars and a shoulder line carry down behind the two foreground poses.
 	_shape([-23,66,23,66,25,91,66,102,84,118,102,184,92,220,75,230,
 		66,404,-53,411,-63,291,-89,274,-98,233,-91,145,-78,115,-46,101,-26,92],_shade,6.)
@@ -76,7 +80,7 @@ func _standin(kit: StringName) -> void:
 	_shape([-77,186,-63,155,-55,200,-62,270,-80,257],DARK)
 	_shape([-69,138,-61,127,-48,126,-54,130,-64,160],_shade)
 	_shape([-30,92,-10,109,14,120,15,133,-18,121,-45,98],DARK)
-	if kit in [&"meshari",&"weezly",&"bajunaid"]:
+	if kit in [&"meshari",&"bajunaid"]:
 		_shape([-50,73,-65,70,-70,85,-56,107,-21,115,13,136,45,106,56,78,31,72],_base,5.)
 		_shape([-59,80,-17,95,8,117,40,86,31,109,13,128,-22,108,-51,102],_shade)
 		_shape([-66,78,-51,77,-23,95,-48,87,-63,88],_light)
@@ -116,14 +120,13 @@ func _hair(kit: StringName) -> void:
 			_shape([-45,54,-57,27,-51,20,-46,20,-50,6,-36,10,-26,0,-21,3,-4,-4,9,2,20,-2,31,5,38,4,53,17,
 				46,29,36,29,24,34,12,29,-5,33,-15,28,-25,46,-34,40],DARK,6.)
 			_shape([-53,29,-36,21,-45,16,-27,16,-19,7,-13,13,2,4,16,11,-6,12,-23,21,-31,19,-44,33],_base)
-		&"weezly", &"muath":
+		&"muath":
 			_shape([-47,53,-50,26,-40,6,-11,-1,24,4,38,20,41,31,-20,31,-31,50],_shade,5.)
 			_shape([-46,28,-35,9,-11,2,7,5,-24,12,-34,27],_light)
 			_shape([-51,37,-24,21,22,22,45,30,46,45,10,38,-19,40,-48,55],DARK,5.)
 			_shape([-47,38,-25,24,20,25,39,31,15,29,-18,30,-47,49],_base)
-			if kit == &"muath":
-				_shape([-30,38,-26,11,-15,-1,-8,-1,-20,16,-21,46],INK)
-				_shape([-28,36,-24,15,-17,5,-22,17,-24,40],_light)
+			_shape([-30,38,-26,11,-15,-1,-8,-1,-20,16,-21,46],INK)
+			_shape([-28,36,-24,15,-17,5,-22,17,-24,40],_light)
 		&"osama":
 			_shape([-36,48,-53,31,-44,9,-17,-1,4,4,44,-7,35,4,50,0,46,18,26,31,13,32,
 				21,21,-15,36,-22,31,-27,49],DARK,5.)

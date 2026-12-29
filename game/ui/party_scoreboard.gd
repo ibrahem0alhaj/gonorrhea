@@ -149,8 +149,8 @@ func _live_board(teams: bool) -> void:
 		Style.text(self,id,p.x+X[0],y,15,Color.WHITE,local)
 		if local:
 			Style.text(self,"YOU",p.x+165,y,12,ink,true,CENTER)
-		if row.code in [&"ibrahim",&"omar"]:
-			var art := Pick.OMER if row.code==&"omar" else Pick.FACE
+		if row.code in Pick.PORTRAITS:
+			var art: Texture2D = Pick.PORTRAITS[row.code]
 			draw_texture_rect(art,Rect2(p.x+182,y-11,22,22),false)
 		else:
 			Symbol.paint(self,row.code,Vector2(p.x+193,y),18.,team_ink)
@@ -235,8 +235,8 @@ func _player(p: Vector2, row: Dictionary, index: int, teams: bool) -> void:
 	if is_local:
 		UI.slash(self, Rect2(p.x + 214, p.y - 10, 41, 21), _personal, 4.)
 		Style.text(self, "YOU", p.x + 235, p.y, 14, UI.INK, true, CENTER)
-	if row.code in [&"omar", &"ibrahim"]:
-		var art := Pick.OMER if row.code == &"omar" else Pick.FACE
+	if row.code in Pick.PORTRAITS:
+		var art: Texture2D = Pick.PORTRAITS[row.code]
 		draw_texture_rect(art, Rect2(p.x + 264, p.y - 16, 32, 32), false)
 	else:
 		Symbol.paint(self, row.code, p + Vector2(280, 0), 22., accent)

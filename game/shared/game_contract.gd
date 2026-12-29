@@ -23,7 +23,7 @@ const CAPSULE_CENTER_Y: float = 0.9
 static func max_health(kit: StringName) -> float:
 	match kit:
 		&"omar": return 300.
-		&"ibrahim": return 175.
+		&"ibrahim", &"weezly": return 175.
 		_: return 100.
 
 

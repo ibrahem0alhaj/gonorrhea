@@ -32,6 +32,7 @@ var _hit_tint := UI.GOLD
 var _view: Dictionary
 var _local: PawnState
 var _flash := 0.
+var _blind := 0.
 var _lost_hp := 0.
 var _last_round := -1
 var _last_damage := 0
@@ -93,7 +94,9 @@ func _use_kit(kit: StringName) -> void:
 	_kit = kit
 	_accent = Style.accent(kit)
 	_pale = _accent.lerp(Color.WHITE,.66)
-	_face.visible = kit in [&"ibrahim",&"omar"]
+	_face.visible = kit in [&"ibrahim",&"omar",&"weezly"]
+	_face.texture = preload("res://ui/weezly_poster.png") if kit == &"weezly" else UI.CREW
+	_portrait.set_shader_parameter(&"runner",kit == &"weezly")
 	_portrait.set_shader_parameter(&"heavy",kit == &"omar")
 	_portrait.set_shader_parameter(&"accent",_accent)
 	_lost_hp = 0.
@@ -111,6 +114,7 @@ func present(view: Dictionary, state: PawnState, reduced: bool) -> void:
 	if _kit != state.kit:
 		_use_kit(state.kit)
 	_reduced = reduced
+	_blind = state.cooldowns.get(&"blind",0.) if view.phase == Rules.Phase.LIVE and state.hp > 0. else 0.
 	var damage: int = view.damage[state.slot]
 	if _last_round < 0:
 		_hint_left = HINT_SECONDS
@@ -133,6 +137,9 @@ func _process(delta: float) -> void:
 		# Keep the sight and trajectory at display rate. The rest of the
 		# HUD can retain its drawing between snapshots unless a fade is active.
 		_sight_layer.queue_redraw()
+		if _blind > 0.:
+			_blind = maxf(0., _blind - delta)
+			queue_redraw()
 		if (_hint_left > 0. and _hint_left - delta < .45) or _lost_hp > 0.:
 			queue_redraw()
 		_hint_left = maxf(0., _hint_left - delta)
@@ -146,6 +153,11 @@ func _draw() -> void:
 	_sight_layer.visible = _local != null and _local.hp > 0. and _view.phase != Rules.Phase.COUNTDOWN
 	if not _local:
 		return
+	if _blind > 0.:
+		# One wash with a continuous release. Reduced effects obscures the
+		# same scene with a low-luminance veil.
+		var veil := Color("232238") if _reduced else Color("fff3d8")
+		draw_rect(Rect2(Vector2.ZERO, size), Color(veil, smoothstep(0., .87, _blind)))
 	_match_strip()
 	var baseline := size.y-34.
 	_health(Vector2(63,baseline))
@@ -164,7 +176,13 @@ func _health(p: Vector2) -> void:
 	if not _face.visible:
 		Symbol.paint(self,_kit,p+Vector2(-26,-3),31.,_accent)
 	Style.text(self,Info.name_for(_kit).to_upper(),p.x,p.y-9,16,UI.PAPER,true)
-	if _face.visible:
+	if _kit == &"weezly":
+		var charge: float = _local.cooldowns.get(&"stride",0.)
+		var pos := p+Vector2(115,-10)
+		Symbol.paint(self,&"stride",pos,16.,UI.GOLD if charge >= 1. else Color("d1d3dbad"))
+		if charge > 0. and charge < 1.:
+			draw_arc(pos,10.,-PI*.5,TAU*charge-PI*.5,32,_accent,1.65,true)
+	elif _face.visible:
 		var meal := _kit == &"omar"
 		var dim: bool = _local.cooldowns.get(&"meal_lock",0.)>0. if meal else _local.cooldowns.get(&"link",0.)<=0.
 		Symbol.paint(self,&"meal" if meal else &"signal",p+Vector2(117,-9),17.,Color("d1d3db",.44 if dim else .76))
@@ -195,7 +213,7 @@ func _fill(at: Vector2, width: float, height: float, fraction: float, color: Col
 
 func _status(p: Vector2) -> void:
 	var y := p.y
-	for timer in [&"hot",&"buffet",&"scorch",&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit", &"sole_mate", &"ayran_slow", &"charge_windup", &"charge_active"]:
+	for timer in [&"hot",&"buffet",&"scorch",&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit", &"no_floor", &"ayran_slow", &"charge_windup", &"charge_active"]:
 		var left: float = _local.cooldowns.get(timer, 0.)
 		if left <= 0.:
 			continue
@@ -225,7 +243,7 @@ func _status(p: Vector2) -> void:
 				if _local.shield <= 0.: continue
 				text = "Shield   %.1fs" % left
 				tint = _pale
-			&"sole_mate": text = "Speed boost   %.1fs" % left
+			&"no_floor": text = "Aim at nearby ground"
 			&"ayran_slow":
 				text = "Slowed   ·   Dash to escape"
 				tint = _pale
@@ -244,6 +262,9 @@ func _weapon(p: Vector2) -> void:
 	var infinite: bool = _local.cooldowns.get(&"buffet",0.) > 0.
 	var icon := &"packet" if _kit == &"ibrahim" else &"drumstick" if _kit == &"omar" else &"gun"
 	var title := "PACKET LOSS" if _kit == &"ibrahim" else "DRUMSTICKS" if _kit == &"omar" else "PRIMARY"
+	if _kit == &"weezly":
+		icon = &"heartbreaker"
+		title = "HEARTBREAKER"
 	if infinite:
 		title = "OPEN BUFFET"
 	elif remaining > 0.:
@@ -269,10 +290,11 @@ func _weapon(p: Vector2) -> void:
 func _abilities(at: Vector2) -> void:
 	var router := _kit == &"ibrahim"
 	var chef := _kit == &"omar"
-	var special := router or chef
+	var runner := _kit == &"weezly"
+	var special := router or chef or runner
 	var dash := &"phase" if router else &"rush" if chef else &"dash"
-	var skill := &"radar" if router else &"sauce" if chef else _kit
-	var melee := &"slap" if router else &"bucket" if chef else &"shove"
+	var skill := &"radar" if router else &"sauce" if chef else &"glint" if runner else _kit
+	var melee := &"slap" if router else &"bucket" if chef else &"weezly" if runner else &"shove"
 	var first := at - Vector2(69. if special else 46.,0)
 	var spacing := Vector2(46,0)
 	_meter(first,dash,"C",&"dash",GameContract.dash_time(_kit))
@@ -286,7 +308,7 @@ func _abilities(at: Vector2) -> void:
 		var blocked: bool = cd.get(&"outage",0.)>0.
 		var duration := 12. if _view.practice else Router.MIN_ULT_TIME
 		var progress := minf(power,1.-lock/duration)
-		_tile(first+spacing*3.,&"buffet" if chef else &"blackout","V",1. if active else progress,blocked)
+		_tile(first+spacing*3.,&"buffet" if chef else &"letter" if runner else &"blackout","V",1. if active else progress,blocked)
 
 
 func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, duration: float) -> void:
@@ -392,6 +414,10 @@ func _reticle() -> void:
 	var move := clampf(Vector2(_local.velocity.x,_local.velocity.z).length()*.1,0.,1.)
 	var recovery := clampf(float(_local.cooldowns.get(&"fire",0.))/.4,0.,1.)
 	var gap := lerpf(6.5+move*1.4,4.,aimed)
+	if _kit == &"weezly":
+		gap += lerpf(3., 1.6, aimed)
+		if target == PlayCamera.Target.CLEAR and _local.cooldowns.get(&"stride",0.) >= 1.:
+			ink = UI.GOLD
 	if not _reduced:
 		gap += recovery * (3. if chef else 1.5)
 	if chef and sight and aimed > .18:

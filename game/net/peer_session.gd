@@ -34,9 +34,9 @@ const FIELD_SOUNDS := {
 	&"abdulaziz": {&"windup": &"record", &"pulse": &"pulse"},
 }
 const PracticeTarget := preload("res://combat/practice_target.gd")
-const WIRE_VERSION := 13
+const WIRE_VERSION := 14
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "unread-street-17"
+const BUILD_ID := "unread-street-21"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
@@ -49,9 +49,10 @@ const MAX_PREDICTION_FRAMES := 30
 const SNAP_DISTANCE := 2.0
 const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
 const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
-	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"sole_mate", &"ayran_slow", &"melee",
+	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"blind", &"ayran_slow", &"melee",
 	&"outage", &"pinged", &"scorch", &"fire"]
 const ROUTER_TIMERS := [&"battery", &"emp_boot", &"full_bars", &"no_signal", &"link", &"ult_lock"]
+const WEEZLY_TIMERS := [&"battery", &"stride", &"glint", &"no_floor", &"ult_lock"]
 const CHEF_TIMERS := [&"battery", &"hot", &"buffet", &"meal_lock", &"melee_windup", &"ult_lock"]
 const Phase = Rules.Phase
 
@@ -64,7 +65,6 @@ var match_view: Dictionary = {}
 const SUPPORT_LABELS := {
 	&"akeel": "Credit Limit · Shield",
 	&"muath": "Rescue · Healed",
-	&"weezly": "Sole Mate · Speed boost",
 }
 
 @onready var hotspot: Area3D = arena.get_node("Hotspot")
@@ -862,8 +862,6 @@ func _step_prediction(frame: InputFrame, delta: float) -> void:
 	if local_pawn.dashed_this_step:
 		local_pawn._state.cooldowns.erase(&"ayran_slow")
 	# Only age the movement multiplier. B owns skill casts, healing and kick contacts.
-	if local_pawn._state.cooldowns.has(&"sole_mate"):
-		local_pawn._state.cooldowns[&"sole_mate"] = maxf(0.0, local_pawn._state.cooldowns[&"sole_mate"] - delta)
 
 
 func _collect_event(event: GameEvent) -> void:
@@ -1003,6 +1001,9 @@ func _motion_snapshot() -> Dictionary:
 		elif state.kit == &"omar":
 			for key in CHEF_TIMERS:
 				row.append(state.cooldowns.get(key, 0.))
+		elif state.kit == &"weezly":
+			for key in WEEZLY_TIMERS:
+				row.append(state.cooldowns.get(key, 0.))
 		states[id] = row
 	return states
 
@@ -1045,6 +1046,9 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		elif state.kit == &"omar":
 			for i in CHEF_TIMERS.size():
 				state.cooldowns[CHEF_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
+		elif state.kit == &"weezly":
+			for i in WEEZLY_TIMERS.size():
+				state.cooldowns[WEEZLY_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
 		var pose := int(data[8])
 		state.gait = (pose >> 1) as PawnState.Gait
 		if pawn == local_pawn:
@@ -1154,10 +1158,13 @@ func _encode_effects() -> Array:
 		var kind := EFFECT_KINDS.find(event.kind)
 		if kind < 0:
 			continue
-		# Only positional impacts and signature cues carry extra presentation data.
+		# A scatter shot sends one endpoint and spread flags, never a row per pellet.
 		var row := [kind, event.source, event.target]
 		if event.kind == &"hit":
 			row.append(event.position)
+		elif event.kind == &"fire" and event.value is Dictionary:
+			row.append(event.position)
+			row.append(event.value)
 		elif event.kind in [&"skill", &"dash"]:
 			row.append(event.value)
 		batch.append(row)
@@ -1175,6 +1182,9 @@ func receive_effects(id: int, round_id: int, effects: Array) -> void:
 		event.target = row[2]
 		if event.kind == &"hit":
 			event.position = row[3]
+		elif event.kind == &"fire" and row.size() == 5:
+			event.position = row[3]
+			event.value = row[4]
 		elif event.kind in [&"skill", &"dash"]:
 			event.value = row[3]
 		_present_event(event)
@@ -1208,7 +1218,7 @@ func _present_event(event: GameEvent) -> void:
 		if event.kind == &"ko":
 			_clear_field_cues(event.target)
 		avatar.play_event(event)
-	elif event.value.kit == &"ibrahim":
+	elif event.value.kit == &"ibrahim" or (event.value.kit == &"weezly" and match_view.get("phase") == Phase.LIVE):
 		avatar.play_event(event)
 	elif event.value.kit == &"omar":
 		if match_view.get("phase") != Phase.LIVE:
@@ -1321,11 +1331,10 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 			if shield:
 				shield.queue_free()
 		return
-	if phase != &"cast" and phase != &"kick":
+	if phase != &"cast":
 		return
-	if kit != &"akeel":
-		var sound := &"kick" if phase == &"kick" else &"rescue" if kit == &"muath" else &"speed"
-		Mix.one_shot(_round_entities, SFX[sound], avatar.global_position + Vector3.UP, -6.,
+	if kit == &"muath":
+		Mix.one_shot(_round_entities, SFX[&"rescue"], avatar.global_position + Vector3.UP, -6.,
 				pawn_for_slot(event.source) == local_pawn)
 	var target := pawn_for_slot(event.target)
 	if label:
@@ -1342,8 +1351,6 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 	if kit == &"muath" and target:
 		destination = target.get_node("VisualRoot/Avatar")
 		label.modulate = Color("#69f7d3")
-	elif phase == &"kick":
-		label.text = "Sole Mate · Kick"
 	var cues := destination.get_node("Cues")
 	var old := cues.get_node_or_null("SupportStatus")
 	if old and old != label:
@@ -1443,7 +1450,7 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 		state.cooldowns[&"skill"] = pawn.read_state().cooldowns.get(&"skill", 0.0)
 		if state.kit == &"omar":
 			state.cooldowns[&"melee"] = pawn._state.cooldowns.get(&"melee", 0.)
-		if state.kit in [&"ibrahim", &"omar"]:
+		if state.kit in [&"ibrahim", &"omar", &"weezly"]:
 			for timer in [&"battery", &"ult_lock", &"meal_lock"]:
 				state.cooldowns[timer] = pawn._state.cooldowns.get(timer, 0.)
 	elif id == SERVER:
@@ -1451,7 +1458,7 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	else:
 		_inputs[id].frame.yaw = state.yaw
 		_inputs[id].frame.move = Vector2.ZERO
-	if state.kit in [&"ibrahim", &"omar"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
+	if state.kit in [&"ibrahim", &"omar", &"weezly"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
 		state.cooldowns[&"battery"] = 100.
 	_combat.unregister_pawn(state.slot)
 	_apply_pawn_state(pawn, state)

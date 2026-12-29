@@ -38,6 +38,8 @@ func inspect(pawn: Pawn) -> void:
 	var kit := pawn._state.kit
 	var chef := kit == &"omar"
 	var reach := Aim.THROW_RANGE if chef else Router.BEAM_RANGE if kit == &"ibrahim" else Combat.FIRE_RANGE
+	if kit == &"weezly":
+		reach = Combat.Weezly.REACH
 	var path := Aim.solution(pawn, reach)
 	_range = clampf(pawn.camera.global_position.distance_to(path.focus), 1.5, 25.)
 	var intended := path.target as Pawn
