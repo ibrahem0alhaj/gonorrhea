@@ -23,6 +23,7 @@ func _run() -> void:
     _check_skin(ibrahim, preload("res://cast/ibrahim.glb"))
     _check_ibrahim(ibrahim)
     _check_omer()
+    await _check_weezly()
     assert(meshari.get_socket(&"HandR").get_child_count() == 2)
     assert(meshari.get_socket(&"Back").get_child_count() == 1)
     meshari.set_cues_muted(true)
@@ -50,6 +51,44 @@ func _run() -> void:
     assert(scan.get_child_count() == 0)
     print("C2 props, reconfigure, muted charge and snapshot lifetime PASS")
     quit()
+
+
+func _check_weezly() -> void:
+    var actor := AVATAR.instantiate()
+    actor.configure(&"weezly", 1)
+    root.add_child(actor)
+    actor.set_cues_muted(true)
+    _check_skin(actor, preload("res://cast/weezly.glb"))
+    var gun: Node3D = actor._looks
+    var body := actor._meshes[0] as MeshInstance3D
+    assert(body.material_override.get_shader_parameter(&"badge") == preload("res://cast/weezly_lid.png"))
+    assert(is_equal_approx(body.mesh.get_aabb().end.y * actor.get_node("Mannequin").scale.y, 1.874))
+    assert(gun._gun.mesh and actor.get_socket(&"HandR").is_ancestor_of(gun._gun))
+    var state := PawnState.new()
+    state.kit = &"weezly"
+    state.cooldowns[&"stride"] = 1.
+    actor.sync_presentation(state, true)
+    assert(gun._light.visible)
+    var event := GameEvent.new()
+    event.kind = &"melee"
+    actor.play_event(event)
+    assert(actor.get_node("AnimationPlayer").current_animation == &"kick")
+    event.kind = &"skill"
+    event.value = {"phase": &"letter", "point": Vector3.FORWARD*8., "normal": Vector3.UP}
+    actor.play_event(event)
+    assert(gun._letter.visible)
+    event.value.phase = &"shower"
+    actor.play_event(event)
+    await process_frame
+    assert(gun._letter._falling and gun._letter._flowers.visible_instance_count > 0)
+    actor.sync_presentation(state, false)
+    assert(not gun._letter.visible and not gun._light.visible)
+    actor.configure(&"ibrahim", -1)
+    await process_frame
+    assert(not actor._aim.scatter and actor.get_node("Mannequin").scale.is_equal_approx(Vector3.ONE))
+    assert(not is_instance_valid(gun))
+    actor.queue_free()
+    print("Weezly height, gear, charge, kick, rose rain and cleanup PASS")
 
 
 func _check_skin(avatar: Node3D, template: PackedScene) -> void:

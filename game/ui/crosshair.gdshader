@@ -19,6 +19,7 @@ const int BRACKETS = 0;
 const int CROSS = 1;
 const int DOT = 2;
 const int ARCS = 3;
+const int SCATTER = 4;
 
 float stroke(vec2 p, float start, float end) {
 	return length(vec2(p.x - clamp(p.x, start, end), p.y));
@@ -58,7 +59,12 @@ void fragment() {
 	float opening = healing ? max(gap, 6.4) : gap;
 	float d = healing ? cross_strokes(q, 0.0, 3.2) - 1.1 : length(q) - (shape == DOT ? 2.05 : 1.35);
 	float rim = healing ? 4.3 : 2.05;
-	if (shape == ARCS) {
+	if (shape == SCATTER) {
+		rim = opening + 1.8;
+		vec2 folded = abs(q);
+		float arc = abs(length(q) - opening - .92);
+		d = min(d, max(arc, min(folded.x,folded.y) * -1. + 2.6) - .85);
+	} else if (shape == ARCS) {
 		rim = opening + 2.98;
 		d = min(d, brackets(q.yx, vec2(0.47, 0.88267), opening + 2.1) - 0.88);
 	} else if (shape == BRACKETS) {

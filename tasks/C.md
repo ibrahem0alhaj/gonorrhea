@@ -24,4 +24,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **C21** · Remove both characters’ dialogue and retain gameplay sound effects. Remake Ibrahim and Omer in Blender and match both arenas to Street Ink. Check portraits, team colors, equipment, movement, abilities and day/night lighting in Godot.
 
+- [x] **C22** · Build Weezly in Blender and integrate Heartbreaker, In Stride, High Beam, high-top kick and Love Letter. Verify his menu art, combat, multiplayer effects and Windows build.
+
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.

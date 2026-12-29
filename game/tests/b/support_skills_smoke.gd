@@ -44,34 +44,92 @@ func _scan_check() -> void:
 
 
 func _charge_check() -> void:
-	await _set_lane(&"weezly", Vector3(0, 0, -8), Vector3(-5, 0, 0), Vector3(5, 0, 0))
+	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0, 0, 3), Vector3(0, 0, -3))
 	await _ticks(1, SKILL)
-	# Measure the boost at cruising speed after acceleration.
-	await _ticks(11, 0, 0.0, Vector2.UP)
-	var start := caster.global_position
-	var stable := true
-	for frame in range(6):
-		var previous := caster.global_position
-		await _ticks(1, 0, 0.0, Vector2.UP)
-		stable = stable and absf(previous.distance_to(caster.global_position) - 1.015 / 6.0) < 0.002
-	_check(stable, "Boosted open-floor displacement is consistent across physics ticks")
-	_check(absf(start.distance_to(caster.global_position) - 1.015) < 0.02, "Sole Mate adds 45 percent run speed")
-	await _ticks(30, 0, 0.0, Vector2.UP)
-	_check(absf(caster.global_position.z + 11.37) < 0.03, "Boosted movement respects wall clearance")
-
+	_check(caster._state.cooldowns.get(&"glint", 0.) > 0. and first._state.cooldowns.blind == 0.,
+			"The glint warns before the flash")
+	await _ticks(20)
+	_check(first._state.cooldowns.blind > 1.7 and second._state.cooldowns.blind < .3,
+			"Looking at the flash blinds much longer than turning away")
+	_check(caster._state.cooldowns.blind == 0. and first._state.hp == 100., "Flash has no self blind or damage")
+	await _ticks(114)
+	_check(first._state.cooldowns.blind == 0., "Vision recovers")
+	await _ticks(1, SKILL)
+	_check(not caster._state.cooldowns.has(&"glint"), "Flash cannot bypass its cooldown")
+	var wall := StaticBody3D.new()
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4., 3., .3)
+	collider.shape = box
+	wall.add_child(collider)
+	wall.position = Vector3(0, 1.5, 1.5)
+	arena.add_child(wall)
+	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0, 0, 3), Vector3(3, 0, 0), 0)
+	await _ticks(22, SKILL)
+	_check(first._state.cooldowns.blind == 0. and second._state.cooldowns.blind == 0., "Cover and allies are protected")
+	wall.queue_free()
 	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0, 0, -1.5), Vector3(5, 0, 0))
-	await _ticks(1, SKILL)
-	start = first.global_position
+	var start := first.global_position
 	await _ticks(24, InputFrame.Action.MELEE)
-	_check(absf(start.distance_to(first.global_position) - 5.0) < 0.03 and first._state.hp == 76.0,
-			"First connected kick pushes 5 m without bonus damage")
-	await _ticks(44)
-	var state := first.read_state()
-	state.position = start
-	first.apply_state(state)
-	await _ticks(24, InputFrame.Action.MELEE)
-	_check(absf(start.distance_to(first.global_position) - 3.0) < 0.03 and first._state.hp == 52.0,
-			"Second connected kick uses the standard shove")
+	_check(absf(start.distance_to(first.global_position) - 3.) < .03 and first._state.hp == 76.,
+			"High-top kick hits once with the standard shove")
+	await _heartbreaker()
+	await _love_letter()
+
+
+func _heartbreaker() -> void:
+	await _set_lane(&"weezly", Vector3(0, 0, 8), Vector3(-4, 0, -8), Vector3(5, 0, 0))
+	await _ticks(52, 0, 0., Vector2.UP)
+	var partial: float = caster._state.cooldowns.get(&"stride", 0.)
+	await _ticks(1, InputFrame.Action.FIRE)
+	_check(partial > 0. and partial < 1. and caster._state.cooldowns.stride == partial,
+			"Ordinary shots preserve distance toward a charged shell")
+	await _ticks(85, 0, 0., Vector2.UP)
+	_check(caster._state.cooldowns.get(&"stride", 0.) == 1., "Running charges one shell")
+	await _ticks(1, InputFrame.Action.FIRE)
+	_check(caster._state.cooldowns.stride == 0. and caster._state.ammo == 4,
+			"Missing still spends the charged shot and one shell")
+	var victim := Vector3(Pawn.SHOULDER_OFFSET, 0, -2)
+	await _set_lane(&"weezly", Vector3.ZERO, victim, Vector3(4, 0, -2))
+	await _ticks(1, InputFrame.Action.FIRE)
+	_check(first._state.hp == 37. and _of_kind(public_events, &"hit").size() == 1,
+			"Nine close pellets resolve as a single 63 damage hit")
+	await _set_lane(&"weezly", Vector3.ZERO, victim, Vector3(4, 0, -2))
+	caster._state.cooldowns[&"stride"] = 1.
+	caster._state.ammo = 1
+	await _ticks(1, InputFrame.Action.FIRE)
+	_check(first._state.hp == 10. and caster._state.cooldowns.reload > 0., "Charged shell deals 90 and auto-reloads")
+	await _ticks(95)
+	_check(caster._state.ammo == Rules.Weezly.SHELLS, "Reload restores six shells")
+
+
+func _love_letter() -> void:
+	await _set_lane(&"weezly", Vector3.ZERO, Vector3(-3, 0, -5), Vector3(3, 0, -5), 0)
+	caster._state.cooldowns[&"battery"] = 100.
+	var kit := rules._combatants[0].skill.weezly
+	caster.camera_pivot.rotation.x = 1.2
+	kit.start_letter(rules, caster)
+	_check(caster._state.cooldowns.battery == 100. and caster._state.cooldowns.get(&"no_floor", 0.) > 0.,
+			"An invalid marker leaves the ultimate available")
+	caster.camera_pivot.rotation.x = -.28
+	_check(kit.start_letter(rules, caster), "A visible floor accepts the heart marker")
+	await _ticks(65)
+	_check(first._state.hp == 100. and caster._state.cooldowns.battery == 0., "Heart warning precedes damage")
+	await _ticks(2)
+	_check(first._state.hp == 74. and second._state.hp == 100., "Rose rain hits enemies only")
+	rules._damage(first, caster, 250., caster.global_position)
+	await _ticks(100)
+	_check(first._state.hp == 74., "KO cancels the remaining waves")
+
+	await _set_lane(&"weezly", Vector3.ZERO, Vector3(-3, 0, -5), Vector3(3, 0, -5), 0)
+	caster._state.cooldowns[&"battery"] = 100.
+	caster.camera_pivot.rotation.x = -.28
+	first._state.hp = 175.
+	kit = rules._combatants[0].skill.weezly
+	_check(kit.start_letter(rules, caster), "Fresh spawn can place a new marker")
+	await _ticks(180)
+	_check(first._state.hp == 45. and second._state.hp == 100., "Love Letter resolves exactly five waves")
+	_check(caster._state.cooldowns.battery < 1., "Rose damage does not self-charge the ultimate")
 
 
 func _set_support_lane(kit: StringName) -> void:

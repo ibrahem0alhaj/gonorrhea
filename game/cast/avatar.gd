@@ -6,6 +6,9 @@ const Bucket := preload("res://cast/omar_gear.gd")
 const OMER := preload("res://cast/omar.glb")
 const Gear := preload("res://cast/ibrahim_gear.gd")
 const HERO := preload("res://cast/ibrahim.glb")
+const Weezly := preload("res://cast/weezly_gear.gd")
+const RUNNER := preload("res://cast/weezly.glb")
+const SKINS := {&"ibrahim": HERO, &"omar": OMER, &"weezly": RUNNER}
 const Ink := preload("res://cast/ink_material.gd")
 const CLIPS := preload("res://cast/mannequin_animations.gd")
 const AIM := preload("res://cast/mannequin_aim.gd")
@@ -98,6 +101,9 @@ func _apply_look() -> void:
     _audio.reset()
     _next_impact = 0
     _aim.keyboard = false
+    _aim.scatter = false
+    # Match the top of Ibrahim’s quiff without changing pawn collision or eye height.
+    $Mannequin.scale = Vector3.ONE * (1.874 / 1.769 if _kit == &"weezly" else 1.)
     if _aim.heavy:
         for bone in ["ShoulderL", "ShoulderR", "ThighL", "ThighR"]:
             var joint := skeleton.find_bone(bone)
@@ -112,9 +118,9 @@ func _apply_look() -> void:
         _looks.queue_free()
         _looks = null
     var body := _meshes[0] as MeshInstance3D
-    if _kit in [&"ibrahim", &"omar"]:
+    if _kit in SKINS:
         # The identical joint order and bind pose let us reuse the live rig and all clips.
-        var template := OMER.instantiate() if _kit == &"omar" else HERO.instantiate()
+        var template: Node = SKINS[_kit].instantiate()
         body.mesh = template.find_children("*", "MeshInstance3D", true, false)[0].mesh
         template.free()
         body.material_override = Ink.new(_kit)
@@ -125,6 +131,7 @@ func _apply_look() -> void:
     match _kit:
         &"ibrahim": _looks = Gear.new()
         &"omar": _looks = Bucket.new()
+        &"weezly": _looks = Weezly.new()
         &"meshari": _looks = preload("res://cast/duel_looks.gd").new()
         _: return
     add_child(_looks)
@@ -171,22 +178,25 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
 
 func _process(delta: float) -> void:
     _aim.advance_pose(delta, _action)
-    if _looks is Gear or _looks is Bucket:
+    if _looks is Gear or _looks is Bucket or _looks is Weezly:
         _looks.animate(delta)
 
 
 func play_event(event: GameEvent) -> void:
-    if _looks is Gear or _looks is Bucket:
+    if _looks is Gear or _looks is Bucket or _looks is Weezly:
         _looks.react(event)
     match event.kind:
         &"fire", &"melee":
-            _play_action(event.kind)
-            if not _muted and _kit not in [&"ibrahim", &"omar"]:
+            _play_action(&"kick" if _kit == &"weezly" and event.kind == &"melee" else event.kind)
+            if not _muted and _kit not in SKINS:
                 var shot := event.kind == &"fire"
                 if shot:
                     _shot = (_shot + randi_range(1, FOAM.size() - 1)) % FOAM.size()
                 MIX.one_shot(_effects, FOAM[_shot] if shot else SHOVE, global_position + Vector3.UP,
                     -3. if shot else -6., _audio.local_player, 36. if shot else 18.)
+        &"skill":
+            if _kit == &"weezly" and event.value.phase == &"glint":
+                _play_action(&"glint")
         &"hit":
             _play_action(&"hit")
             # Preserve every flash, but do not stack a second click on each beam tick.
@@ -263,5 +273,5 @@ func sync_presentation(state: PawnState, live: bool) -> void:
 
 
 func sync_router(state: PawnState, live: bool) -> void:
-    if _looks is Gear or _looks is Bucket:
+    if _looks is Gear or _looks is Bucket or _looks is Weezly:
         _looks.sync(state,live)

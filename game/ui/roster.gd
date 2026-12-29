@@ -13,7 +13,7 @@ const CAST := {
 	&"akeel": ["Defense", "Credit Limit", "Gain a 30 HP shield for 3.5 seconds.", Color("#ffce50")],
 	&"bajunaid": ["Close burst", "Warranty Void", "Hit and push enemies in a narrow cone ahead.", Color("#b7e369")],
 	&"omar": ["Sustain", "Hot Sauce", "Coat throws for 6s to burn enemies and leave a trail of sauce.", Color("#ffa569")],
-	&"weezly": ["Chase", "Sole Mate", "Run faster for 3 seconds. Your first shove pushes farther.", Color("#ff91c4")],
+	&"weezly": ["Close range", "High Beam", "Flash from your head. Enemies facing you are blinded the longest.", Color("#ff6398")],
 	&"muath": ["Rescue", "Trust Me, Bro", "Restore up to 35 HP to a nearby ally or 22 HP to yourself.", Color("#63e2aa")],
 	&"adham": ["Area control", "Ayran Spill", "Spill a slowing puddle ahead of you. It lasts 4 seconds.", Color("#ff967e")],
 	&"osama": ["Misdirection", "Outfit Change", "Blink forward up to 5 metres and leave a decoy behind.", Color("#c79aff")],

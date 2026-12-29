@@ -114,7 +114,11 @@ func _build_display() -> void:
 	state.cooldowns[&"battery"] = 100.
 	_actor.sync_presentation(state, false)
 	_rear = "PACK" if kit == &"omar" else "ROUTER"
-	if kit not in [&"omar",&"ibrahim"]:
+	if kit == &"weezly":
+		_rear = "BACK VIEW"
+		_full = true
+		_pull = 1.
+	elif kit not in [&"omar",&"ibrahim"]:
 		_rear = "REAR"
 		_full = true
 		_pull = 1.
@@ -135,6 +139,9 @@ func _build_display() -> void:
 
 
 func _build_info() -> void:
+	if kit == &"weezly":
+		_build_weezly()
+		return
 	if kit not in [&"ibrahim",&"omar"]:
 		_build_standard_kit()
 		return
@@ -160,6 +167,22 @@ func _build_info() -> void:
 	UI.label(passive, Rect2(49,0,121,46), "FAMILY MEAL" if omer else "FULL BARS", 18, UI.AQUA, true)
 	var perk := "Refills heal over 4 s. Damage stops it. 22 s cooldown." if omer else "Three beam hits on a pinged enemy cut 1.5 s off Blink."
 	UI.label(passive, Rect2(159,0,430,46), perk, 17)
+
+
+func _build_weezly() -> void:
+	var pink: Color = Info.CAST[kit][3]
+	UI.label(_stage, Rect2(654,35,102,30), "CHINA",21,UI.INK,true,HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(_stage, Rect2(647,63,530,92), "WEEZLY",84,UI.PAPER,true)
+	UI.label(_stage, Rect2(654,154,570,34), "Close range   ·   RMB to tighten spread   ·   R to reload",20,UI.DIM)
+	_line(221,&"heartbreaker","LMB","HEARTBREAKER","Fire nine pellets up to 16 m. Reloads automatically when empty.","6 shells")
+	_line(302,&"dash","C","DASH","Dash in the direction you’re moving.","7 s")
+	_line(383,&"glint","E","HIGH BEAM","Blind nearby foes with your bald head. Cover blocks the flash.","13 m  /  16 s")
+	_line(464,&"weezly","F","HIGH-TOP KICK","Kick for 24 damage and knock an enemy back 3 m.","1.1 s")
+	_line(545,&"letter","V","LOVE LETTER","Mark the ground within 24 m. Five waves deal 26 damage each.","105 s")
+	var passive := UI.panel(_stage,Rect2(633,636,600,46),Color("371d38"),Color("763455"),3)
+	Symbol.add(passive,&"stride",Vector2(25,23),26,pink)
+	UI.label(passive,Rect2(49,0,118,46),"IN STRIDE",18,pink,true)
+	UI.label(passive,Rect2(154,0,438,46),"Run 14 m to charge your next shot for up to 90 damage.",17)
 
 
 func _build_standard_kit() -> void:
@@ -214,6 +237,9 @@ func _process(delta: float) -> void:
 	var heavy := kit == &"omar"
 	var target := Vector3(0, lerpf(1.18 if heavy else 1.315,.93,_pull), 0)
 	var radius := lerpf(4.68,5.92,_pull) if heavy else lerpf(3.04,5.15,_pull)
+	if kit == &"weezly":
+		radius = lerpf(3.42,5.78,_pull)
+		target.y = lerpf(1.32,.956,_pull)
 	_camera.position = target + Vector3(0.,.13, -radius)
 	_camera.look_at(target)
 

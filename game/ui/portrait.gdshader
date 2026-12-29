@@ -4,12 +4,16 @@ render_mode unshaded;
 // The same transparent studio portraits as the lobby, cropped to the face.
 // Let the shoulders and rim dissolve into the scene instead of drawing a tile.
 uniform bool heavy;
+uniform bool runner;
 uniform vec4 accent : source_color;
 void fragment() {
 	vec2 p = UV - .5;
 	vec2 head = heavy ? vec2(.546,.218) : vec2(.516,.195);
 	vec2 uv = head + p * vec2(.370,.3083);
 	uv.x = (uv.x + float(heavy)) * .5;
+	if (runner) {
+		uv = vec2(.523,.139) + p * vec2(.535,.388);
+	}
 	vec4 art = texture(TEXTURE,uv);
 	float r = length(p);
 	float halo = (1. - smoothstep(.30,.50,r)) * .85;

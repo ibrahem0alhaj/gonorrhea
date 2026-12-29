@@ -57,7 +57,6 @@ func _run() -> void:
 	await _until(func(): return party[3].match_view.number == 2, "Hotspot starts next round")
 	_check(party[3].match_view.scores == [0, 0] and party[3].match_view.objective == Vector2.ZERO,
 		"New round clears objective score and occupancy")
-	# Allow the second-round hero greeting to finish before audio teardown.
 	await create_timer(2.6).timeout
 	await _finish()
 
@@ -112,21 +111,32 @@ func _skills(host: PeerSession) -> void:
 	_place(host, 2, Vector3(0, 0, -12))
 	_place(host, 1, Vector3(4, 0, -8), 55)
 	var start := host.pawn_for_slot(2).global_position
-	var kicks: Array[int] = []
-	host._combat.action_event.connect(func(event: GameEvent):
-		if event.kind == &"skill" and event.value.phase == &"kick":
-			kicks.append(event.target))
+	party[2].set_local_input(Vector2.ZERO, PI, 0)
+	await create_timer(.12).timeout
 	_cast(party[3])
-	await _until(func(): return party[3].local_pawn.read_state().cooldowns.get(&"sole_mate", 0.0) > 0.0,
-		"Weezly movement multiplier reaches owner")
-	_check("Speed boost" in _cue_text(party[2], 3), "Weezly has a visible speed tell")
+	await _until(func(): return party[2].local_pawn._state.cooldowns.get(&"blind", 0.) > 1.,
+			"Remote victim receives the host's flash duration")
+	_check(party[3].local_pawn._state.cooldowns.get(&"blind", 0.) == 0. and
+			party[1].local_pawn._state.cooldowns.get(&"blind", 0.) == 0., "Weezly and his team keep vision")
 	party[3].set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.MELEE)
-	await _until(func(): return _hp(party[3], 2) == 76.0, "Host registers boosted kick")
+	await _until(func(): return _hp(party[3], 2) == 76.0, "Host registers one high-top kick")
 	await create_timer(0.3).timeout
-	_check(kicks == [2], "Kick contact fires once at the target")
-	_check(absf(host.pawn_for_slot(2).global_position.distance_to(start) - 5.0) < 0.1, "Kick travels five metres once")
+	_check(absf(host.pawn_for_slot(2).global_position.distance_to(start) - 3.0) < 0.1, "Kick travels three metres once")
 	_check(party[2].local_pawn.global_position.distance_to(host.pawn_for_slot(2).global_position) < 0.15,
 		"Predicted victim converges after kick")
+	var cd := host.pawn_for_slot(3)._state.cooldowns
+	cd[&"battery"] = 100.
+	cd[&"stride"] = 1.
+	await _until(func(): return party[3].local_pawn._state.cooldowns.get(&"stride",0.) == 1.,
+			"Charged shot replicates to its owner")
+	party[3].set_local_input(Vector2.ZERO, 0, -.38, InputFrame.Action.ULTIMATE)
+	await _until(func(): return party[0].pawn_for_slot(3).get_node("VisualRoot/Avatar")._looks._letter.visible,
+			"Host sees Weezly's placement")
+	await _until(func(): return party[1].pawn_for_slot(3).get_node("VisualRoot/Avatar")._looks._letter._falling,
+			"Other clients see the rose shower")
+	party[3].set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.FIRE)
+	await _until(func(): return party[3].local_pawn._state.ammo == 5 and party[3].local_pawn._state.cooldowns.stride == 0.,
+			"Host consumes a charged Heartbreaker shot")
 
 
 func _settings(peer: PeerSession) -> void:
