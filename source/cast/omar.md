@@ -23,7 +23,7 @@ Omer shares [Ibrahim’s Street Ink material settings](ibrahim.md#street-ink-mat
 
 ## Play check
 
-In the lobby, pick Omer and choose **View Kit**. Drag the character, flip to the pack and zoom out. In Solo Practice press **T** to place a target. Test the sauce trail with **E**, hold right mouse to inspect the arc, then hold left mouse. Close with **C** and look for the gold **F** prompt at a distance of up to 4.5 m. Try **V** with **E** on the next target.
+In the lobby, pick Omer and choose **View Kit**. Drag the character, flip to the pack and zoom out. In Solo Practice press **T** to place a target. Test the sauce trail with **E**, hold right mouse to inspect the arc, then hold left mouse. Close with **C** and look for the red **F** prompt at a distance of up to 4.5 m. Try **V** with **E** on the next target.
 
 ## Audio
 

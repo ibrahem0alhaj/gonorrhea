@@ -56,7 +56,11 @@ void fragment() {
 	float turn = 1. - min(min(crease.x,crease.y),min(crease.z,crease.w));
 	float join = smoothstep(.34, .91, turn) * (1.-outer);
 	float fade = 1.-smoothstep(17.,62.,center);
-	float opacity = max(boundary, max(.43*outer, .64*join));
+	// Near actors already have model contours with MSAA coverage. A second
+	// full-strength depth outline flickers over cloth folds as the camera moves.
+	float close_detail = 1. - smoothstep(3.6,7.0,center);
+	float rim = max(boundary, .38*outer);
+	float opacity = max(rim*(1.-.72*close_detail), join*(.64-.51*close_detail));
 	float light = dot(base,vec3(.2126,.7152,.0722));
 	float protect = smoothstep(.84,2.,light);
 	// Let existing close-up detail, atmospheric distance and bright light sources carry their own color.

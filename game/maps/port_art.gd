@@ -37,6 +37,7 @@ func signboard(parent: Node3D, pos: Vector3, title: String, accent: Color,
 					frame * Basis(Vector3.BACK, PI * .25))
 	var label := Label3D.new()
 	label.font = SIGN_FONT
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	label.font_size = 160
 	label.language = "ar"
 	label.text_direction = TextServer.DIRECTION_RTL

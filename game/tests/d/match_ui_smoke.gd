@@ -155,20 +155,29 @@ func _run() -> void:
 		await physics_frame
 	_check(shell.instruments._local.ammo < 18, "Fire updates ammunition")
 	_check(shell.instruments._hint_left == 0., "Stats and menu hint expired across HUD refreshes")
+	var accents := {}
+	for kit in GameContract.KIT_IDS:
+		var ink: Color = shell.instruments.Style.accent(kit)
+		accents[ink] = true
+	_check(accents.size() == 10 and shell.instruments.Style.accent(&"omar") == Color("ff424d")
+			and shell.instruments.Style.accent(&"ibrahim") == Color("40baff")
+			and shell.instruments._accent == shell.instruments.Style.accent(state.kit), "Personal HUD colours")
 	_key(KEY_TAB, true)
+	_check(shell.party_scoreboard.visible and shell.party_scoreboard.rows[0].name == "Faris"
+			and shell.party_scoreboard._personal == shell.instruments._accent, "Press Tab for personal stats")
 	_key(KEY_TAB, false)
-	_check(shell.party_scoreboard.visible and shell.party_scoreboard.rows[0].name == "Faris", "Tap Tab pins stats")
+	_check(not shell.party_scoreboard.visible and not main._show_stats, "A quick tap never pins stats")
 	_key(KEY_TAB, true)
-	_key(KEY_TAB, false)
-	_check(not shell.party_scoreboard.visible, "Tap Tab hides stats")
-	_key(KEY_TAB, true)
-	_check(shell.party_scoreboard.visible, "Hold Tab for stats")
 	await create_timer(.28).timeout
+	_check(shell.party_scoreboard.visible, "Hold Tab for stats")
 	_key(KEY_TAB, false)
-	_check(not shell.party_scoreboard.visible, "Holding Tab is momentary")
+	_check(not shell.party_scoreboard.visible, "Releasing Tab closes stats immediately")
+	_key(KEY_TAB, true)
 	_key(KEY_ESCAPE, true)
+	_key(KEY_TAB, false)
 	_key(KEY_ESCAPE, false)
-	_check(shell.menu.visible and shell._back.visible, "Practice menu with return action")
+	_check(shell.menu.visible and shell._back.visible and not shell.party_scoreboard.visible
+			and not main._show_stats, "Esc clears held stats and opens the practice menu")
 	settings.show()
 	settings.sight_options.select(2)
 	settings.sight_options.item_selected.emit(2)

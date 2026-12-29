@@ -51,7 +51,7 @@ Auto-split as evenly as possible with at most five per side. Show both rosters b
 | F | Melee for 24 damage and a 3 m shove on open floor. Reach 2.2 m, 100° total arc, 0.12 s windup, one target, 1.1 s cooldown. |
 | E | Use the signature skill shown in [the cast](03_CAST.md). |
 | V, T | Network Outage for Ibrahim. In Solo Practice, T places a target ahead of the camera. |
-| Tab, Esc | Hold or tap for the scoreboard. Release mouse for settings or leave confirmation. |
+| Tab, Esc | Hold Tab to see scores and release it to close. Esc opens the match menu. |
 
 100 HP. Shared upright capsule 1.8 m tall, 0.38 m radius. No headshot multiplier. Five clean blaster hits take 0.72 s from the first hit. No random accuracy penalty or paid boosts. Check the camera aim point and trace from the muzzle so camera peeking cannot shoot through a wall. A visible melee swing requires line of sight. Give melee and firing a shared 0.25 s recovery after the swing. Prevent simultaneous offensive actions in one tick.
 
