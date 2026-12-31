@@ -62,7 +62,7 @@ func set_local_camera(enabled: bool) -> void:
 func step(input_frame: InputFrame, delta: float) -> void:
 	rotation.y = wrapf(input_frame.yaw, -PI, PI)
 	aim_pitch = clampf(input_frame.pitch, -PITCH_LIMIT, PITCH_LIMIT)
-	aiming = (input_frame.held & InputFrame.Action.AIM) != 0
+	aiming = _state.kit != &"akeel" and (input_frame.held & InputFrame.Action.AIM) != 0
 	var pressed := input_frame.pressed
 	var direction := Vector3(input_frame.move.x, 0.0, input_frame.move.y).limit_length()
 	direction = direction.rotated(Vector3.UP, rotation.y)
@@ -74,6 +74,9 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		direction = Vector3.ZERO
 
 	var timers := _state.cooldowns
+	var dealer := _state.kit == &"akeel"
+	if dealer and (timers.get(&"credit_limit", 0.) > 0. or timers.get(&"royal", 0.) > 0. or timers.get(&"outage", 0.) > 0.):
+		pressed &= ~InputFrame.Action.DASH
 	var cooldown := maxf(0.0, timers.get(&"dash", 0.0) - delta)
 	var active := float(timers.get(&"dash_active", 0.0))
 	var shove := float(timers.get(&"shove_active", 0.0))
@@ -89,7 +92,12 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	if not locked and not blocked and pressed & InputFrame.Action.DASH and cooldown <= 0.0 \
 			and timers.get(&"melee_windup", 0.) <= 0.:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
-		if _state.kit == &"ibrahim":
+		if dealer:
+			# A/D chooses the side. With no strafe input, go toward the active shoulder.
+			_dash_direction = basis.x * (signf(input_frame.move.x) if absf(input_frame.move.x) > .1 else shoulder_sign)
+			active = DASH_DURATION
+			cooldown = GameContract.dash_time(_state.kit)
+		elif _state.kit == &"ibrahim":
 			# Sweep the full standing capsule along the route, even out of a slide.
 			# Retain vertical momentum so a mid-air blink cannot cancel gravity.
 			if timers.get(&"outage", 0.) <= 0. and timers.get(&"emp_boot", 0.) <= 0.:
@@ -149,7 +157,7 @@ func step(input_frame: InputFrame, delta: float) -> void:
 		horizontal = (goal * .7).limit_length(cap).lerp(current.limit_length(cap), exp(-16.0 * delta))
 	else:
 		horizontal = _accelerate(current, goal, grounded and not jump, delta)
-	_set_gait(Gait.SLIDE if slide or blocked else gait)
+	_set_gait(Gait.SLIDE if slide or blocked or (dealer and dashing) else gait)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	move_and_slide()

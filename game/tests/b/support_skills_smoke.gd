@@ -4,12 +4,12 @@ extends "res://tests/b/signature_smoke.gd"
 func _scan_check() -> void:
 	await _set_support_lane(&"akeel")
 	await _ticks(1, SKILL)
-	rules._damage(first, caster, 20.0, caster.global_position)
-	_check(caster._state.hp == 100.0 and caster._state.shield == 10.0, "Shield absorbs damage first")
-	await _ticks(209)
-	_check(caster._state.shield == 10.0, "Shield persists until expiry")
+	_check(rules._blocked(caster, Vector3.BACK, Vector3.UP), "The raised card catches frontal shots")
+	_check(not rules._blocked(caster, Vector3.FORWARD, Vector3.UP), "The card leaves Akeel's back exposed")
+	await _ticks(119)
+	_check(caster._state.cooldowns.get(&"credit_limit", 0.) > 0., "Guard lasts until the last tick")
 	await _ticks(1)
-	_check(caster._state.shield == 0.0 and caster._state.hp == 100.0, "Shield expires at 3.5 s")
+	_check(not rules._blocked(caster, Vector3.BACK, Vector3.UP), "Guard releases at exactly two seconds")
 
 	await _set_support_lane(&"omar")
 	var skill := rules._combatants[0].skill

@@ -194,7 +194,7 @@ func _advance(host, pawn: Pawn, drum: Throw, dt: float) -> bool:
 		return false
 	var target := hit.get("collider") as Pawn
 	var aid := false
-	if host._is_enemy(pawn, target):
+	if host._is_enemy(pawn, target) and not host._blocked(target, next - prev, at):
 		host._damage(pawn, target, 16. if drum.buffet else DAMAGE, at)
 		if drum.hot and target._state.hp > 0.:
 			_burn(pawn, target)

@@ -1,6 +1,7 @@
 extends ShaderMaterial
 ## The character and their socket-mounted parts use the same Blender swatches.
 const IBRAHIM := preload("res://cast/ibrahim_ink.png")
+const AKEEL := preload("res://cast/akeel_ink.png")
 const WEEZLY := preload("res://cast/weezly_ink.png")
 const OMER := preload("res://cast/omar_ink.png")
 
@@ -8,6 +9,8 @@ const OMER := preload("res://cast/omar_ink.png")
 func _init(kit: StringName, hot := false) -> void:
 	shader = preload("res://cast/ink.gdshader")
 	var palette := OMER if kit == &"omar" else WEEZLY if kit == &"weezly" else IBRAHIM
+	if kit == &"akeel":
+		palette = AKEEL
 	set_shader_parameter(&"swatches", palette)
 	if kit == &"omar":
 		set_shader_parameter(&"badge", preload("res://cast/omar_badge.png"))

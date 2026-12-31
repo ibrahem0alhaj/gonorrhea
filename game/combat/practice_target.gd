@@ -44,7 +44,8 @@ func place(parent: Node3D, combat: Combat, player: Pawn) -> bool:
 	_base.yaw = player.rotation.y + PI
 	_base.slot = SLOT
 	_base.team = 1 if player._state.team == 0 else 0
-	_base.kit = &"akeel"
+	# Keep the practice mannequin at 100 HP independently of roster balance.
+	_base.kit = &"training"
 	var model := AVATAR.instantiate()
 	model.name = "Avatar"
 	pawn.get_node("VisualRoot").add_child(model)

@@ -6,12 +6,13 @@ const FieldSkill := preload("res://combat/field_skill.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
 const Chef := preload("res://combat/omar_kit.gd")
 const Weezly := preload("res://combat/weezly_kit.gd")
+const Akeel := preload("res://combat/akeel_kit.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
 	&"bajunaid": {"handler": &"burst", "cooldown": 17.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
 	&"adham": {"handler": &"spill", "cooldown": 18.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
 	&"osama": {"handler": &"blink", "cooldown": 18.0, "tuning": {"duration": 2.0, "range": 5.0}},
 	&"abdulaziz": {"handler": &"voice", "cooldown": 19.0, "tuning": {"duration": 1.4, "range": 12.0, "radius": 3.8, "damage": 38.0, "push": 2.0}},
-	&"akeel": {"handler": &"shield", "cooldown": 19.0, "tuning": {"duration": 3.5, "hp": 30.0}},
+	&"akeel": {"handler": &"guard", "cooldown": Akeel.GUARD_COOLDOWN, "tuning": {}},
 	&"omar": {"handler": &"sauce", "cooldown": Chef.SAUCE_COOLDOWN, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
 	&"muath": {"handler": &"rescue", "cooldown": 17.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
 	&"weezly": {"handler": &"pop", "cooldown": Weezly.POP_COOLDOWN, "tuning": {}},
@@ -26,6 +27,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 var router := Router.new()
 var chef := Chef.new()
 var weezly := Weezly.new()
+var cards := Akeel.new()
 var _charge_direction := Vector3.ZERO
 var _meal_ticks := 0
 var _meal_elapsed := 0.0
@@ -42,10 +44,8 @@ func cast(host, pawn: Pawn) -> bool:
 		&"burst", &"spill", &"blink", &"voice":
 			if not field.cast(host, pawn, kit.handler, tuning):
 				return false
-		&"shield":
-			state.shield = tuning.hp
-			state.cooldowns[&"credit_limit"] = tuning.duration
-			_phase(host, pawn, &"cast", {"duration": tuning.duration})
+		&"guard":
+			cards.guard(host, pawn)
 		&"sauce":
 			state.cooldowns[&"hot"] = Chef.HOT_TIME
 			_phase(host, pawn, &"hot")
@@ -86,12 +86,8 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 		cancel(host, pawn)
 		return false
 	var field_busy := field.step(host, pawn, delta)
-	if timers.has(&"credit_limit"):
-		timers[&"credit_limit"] = _remaining(timers[&"credit_limit"], delta)
-		if timers[&"credit_limit"] == 0.0:
-			timers.erase(&"credit_limit")
-			pawn._state.shield = 0.0
-			_phase(host, pawn, &"end", {"reason": &"expired"})
+	if pawn._state.kit == &"akeel":
+		return cards.step(host, pawn, delta)
 	if _meal_ticks > 0:
 		var meal: Dictionary = KITS[&"omar"].tuning
 		_meal_elapsed += delta
@@ -138,9 +134,9 @@ func cancel(host, pawn: Pawn) -> void:
 	field.clear(host, pawn, &"interrupted")
 	interrupt_meal(host, pawn)
 	pawn._state.shield = 0.0
-	if pawn._state.cooldowns.erase(&"credit_limit"):
-		_phase(host, pawn, &"end", {"reason": &"interrupted"})
-	if pawn._state.kit == &"ibrahim":
+	if pawn._state.kit == &"akeel":
+		cards.cancel(host, pawn)
+	elif pawn._state.kit == &"ibrahim":
 		router.cancel(host, pawn)
 	elif pawn._state.kit == &"omar":
 		chef.cancel(host, pawn)

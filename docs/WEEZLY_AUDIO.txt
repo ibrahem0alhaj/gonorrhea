@@ -59,3 +59,12 @@ https://freesound.org/people/j1987/sounds/829243/
 Full Tin burst · spillout.wav
 Big Water Splash by qubodup
 https://freesound.org/people/qubodup/sounds/442773/
+
+Weezly’s high-tops · v1.14.0
+
+sneaker1.wav through sneaker8.wav
+Foley Footsteps Asphalt Foley Makers by FoleyMakers
+https://freesound.org/people/FoleyMakers/sounds/800336/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+Eight contacts isolated from one recording, filtered from 70 to 11,300 Hz,
+lightly compressed, faded and level matched at 48 kHz.

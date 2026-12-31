@@ -9,6 +9,7 @@ const Info := preload("res://ui/roster.gd")
 const Rules := preload("res://modes/round_rules.gd")
 const Combat := preload("res://combat/combat_rules.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
+const Cards := preload("res://combat/akeel_kit.gd")
 const Chef := preload("res://combat/omar_kit.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
 const DARK := Color("080b20c7")
@@ -22,6 +23,7 @@ var crosshair := 0
 var crosshair_size := 1.
 var sight: PlayCamera
 var _aim := SightMark.new()
+var _medal := preload("res://ui/kill_medal.gd").new()
 var _sight_layer := Control.new()
 var _face := TextureRect.new()
 var _portrait := ShaderMaterial.new()
@@ -52,6 +54,7 @@ func _ready() -> void:
 	_face.size = Vector2(55,55)
 	_face.hide()
 	add_child(_face)
+	add_child(_medal)
 	_sight_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_sight_layer)
 	_sight_layer.draw.connect(_reticle)
@@ -61,6 +64,7 @@ func _ready() -> void:
 	_layout()
 	visibility_changed.connect(func():
 		if not visible:
+			clear_kills()
 			_last_round = -1)
 
 
@@ -70,6 +74,7 @@ func _layout() -> void:
 	scale = Vector2.ONE * factor
 	size = bounds/factor
 	_face.position = Vector2(9,size.y-66)
+	_medal.position = Vector2(size.x*.5,size.y-118.)
 	_sight_layer.size = size
 	queue_redraw()
 
@@ -93,12 +98,24 @@ func _use_kit(kit: StringName) -> void:
 	_kit = kit
 	_accent = Style.accent(kit)
 	_pale = _accent.lerp(Color.WHITE,.66)
-	_face.visible = kit in [&"ibrahim",&"omar",&"weezly"]
-	_face.texture = preload("res://ui/weezly_poster.png") if kit == &"weezly" else UI.CREW
+	_face.visible = kit in [&"ibrahim",&"omar",&"weezly",&"akeel"]
+	match kit:
+		&"akeel": _face.texture = preload("res://ui/akeel.png")
+		&"weezly": _face.texture = preload("res://ui/weezly_poster.png")
+		_: _face.texture = UI.CREW
+	_portrait.set_shader_parameter(&"dealer",kit == &"akeel")
 	_portrait.set_shader_parameter(&"runner",kit == &"weezly")
 	_portrait.set_shader_parameter(&"heavy",kit == &"omar")
 	_portrait.set_shader_parameter(&"accent",_accent)
 	_lost_hp = 0.
+
+
+func show_kill(streak: int) -> void:
+	_medal.award(streak, _accent, _reduced)
+
+
+func clear_kills() -> void:
+	_medal.clear()
 
 
 func impact(eliminated: bool, healed: bool) -> void:
@@ -172,6 +189,9 @@ func _health(p: Vector2) -> void:
 		for i in Combat.Weezly.LIMIT:
 			var ink := UI.GOLD if i < stacks else Color("d1d3db59")
 			UI.slash(self,Rect2(p.x+106+i*6,p.y-14,5,9),ink,1.5)
+	elif _kit == &"akeel":
+		var coin := _pale if _local.shield > 0. else Color("d1d3dbad")
+		Symbol.paint(self,&"cash_back",p+Vector2(117,-9),17.,coin)
 	elif _face.visible:
 		var meal := _kit == &"omar"
 		var dim: bool = _local.cooldowns.get(&"meal_lock",0.)>0. if meal else _local.cooldowns.get(&"link",0.)<=0.
@@ -192,7 +212,7 @@ func _health(p: Vector2) -> void:
 		var cut := start + Vector2(width*.2*i,0)
 		draw_line(cut+Vector2(2,0),cut+Vector2(-1,9),Color("091027bf"),1.,true)
 	if _local.shield > 0.:
-		_fill(start-Vector2(0,4),width,2.,_local.shield/30.,_pale)
+		_fill(start-Vector2(0,4),width,2.,_local.shield/Cards.CASHBACK,_pale)
 	_status(Vector2(14,p.y-45.))
 
 
@@ -203,7 +223,7 @@ func _fill(at: Vector2, width: float, height: float, fraction: float, color: Col
 
 func _status(p: Vector2) -> void:
 	var y := p.y
-	for timer in [&"hot",&"buffet",&"scorch",&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit", &"ayran_slow", &"charge_windup", &"charge_active"]:
+	for timer in [&"hot",&"buffet",&"scorch",&"outage",&"pinged",&"emp_boot",&"no_signal",&"full_bars",&"target_blocked",&"credit_limit",&"royal", &"ayran_slow", &"charge_windup", &"charge_active"]:
 		var left: float = _local.cooldowns.get(timer, 0.)
 		if left <= 0.:
 			continue
@@ -229,10 +249,8 @@ func _status(p: Vector2) -> void:
 			&"no_signal": text = "No enemy within 20 m"
 			&"target_blocked": text = "Find an open lane"
 			&"full_bars": text = "Full Bars   ·   Blink −1.5s"
-			&"credit_limit":
-				if _local.shield <= 0.: continue
-				text = "Shield   %.1fs" % left
-				tint = _pale
+			&"credit_limit": text = "BLOCKING   ·   Throw in %.1fs" % left
+			&"royal": text = "ROYAL FLUSH   ·   Release V   %.1fs" % left
 			&"ayran_slow":
 				text = "Slowed   ·   Dash to escape"
 				tint = _pale
@@ -254,6 +272,9 @@ func _weapon(p: Vector2) -> void:
 	if _kit == &"weezly":
 		icon = &"pouch"
 		title = "USED POUCH"
+	elif _kit == &"akeel":
+		icon = &"card_burst"
+		title = "CARD BURST"
 	if infinite:
 		title = "OPEN BUFFET"
 	elif remaining > 0.:
@@ -266,6 +287,8 @@ func _weapon(p: Vector2) -> void:
 	# Omer gets one bar per portion. The beam groups five cells per bar,
 	# with a partial segment for its last few shots.
 	var count := 10 if _kit == &"ibrahim" else capacity
+	if _kit == &"akeel":
+		count = int(capacity / float(Cards.COST))
 	var amount := float(count) if infinite else float(_local.ammo)*count/capacity
 	var step := 102./float(count)
 	for i in count:
@@ -277,32 +300,54 @@ func _weapon(p: Vector2) -> void:
 
 
 func _abilities(at: Vector2) -> void:
-	var router := _kit == &"ibrahim"
-	var chef := _kit == &"omar"
-	var runner := _kit == &"weezly"
-	var special := router or chef or runner
-	var dash := &"phase" if router else &"rush" if chef else &"restock" if runner else &"dash"
-	var skill := &"radar" if router else &"sauce" if chef else &"pop_off" if runner else _kit
-	var melee := &"slap" if router else &"bucket" if chef else &"double_slap" if runner else &"shove"
-	var first := at - Vector2(69. if special else 46.,0)
+	var dash := &"dash"
+	var skill := _kit
+	var melee := &"shove"
+	var melee_cd := Combat.MELEE_COOLDOWN
+	var ultimate: StringName
+	match _kit:
+		&"ibrahim":
+			dash = &"phase"
+			skill = &"radar"
+			melee = &"slap"
+			ultimate = &"blackout"
+		&"omar":
+			dash = &"rush"
+			skill = &"sauce"
+			melee = &"bucket"
+			melee_cd = Chef.BUCKET_COOLDOWN
+			ultimate = &"buffet"
+		&"weezly":
+			dash = &"restock"
+			skill = &"pop_off"
+			melee = &"double_slap"
+			melee_cd = Combat.Weezly.SLAP_COOLDOWN
+			ultimate = &"full_tin"
+		&"akeel":
+			dash = &"side_slide"
+			skill = &"credit_limit"
+			melee = &"declined"
+			melee_cd = Cards.SWIPE_COOLDOWN
+			ultimate = &"royal_flush"
+	var first := at - Vector2(69. if ultimate else 46.,0)
 	var spacing := Vector2(46,0)
 	_meter(first,dash,"C",&"dash",GameContract.dash_time(_kit))
 	_meter(first+spacing,skill,"E",&"skill",Info.cooldown(_kit))
-	_meter(first+spacing*2.,melee,"F",&"melee",Chef.BUCKET_COOLDOWN if chef else Combat.Weezly.SLAP_COOLDOWN if runner else Combat.MELEE_COOLDOWN)
-	if special:
+	_meter(first+spacing*2.,melee,"F",&"melee",melee_cd)
+	if ultimate:
 		var cd := _local.cooldowns
 		var power: float = cd.get(&"battery",0.)/100.
 		var lock: float = cd.get(&"ult_lock",0.)
-		var active: bool = cd.get(&"buffet",0.)>0. or cd.get(&"emp_boot",0.)>0.
+		var active: bool = cd.get(&"buffet",0.)>0. or cd.get(&"emp_boot",0.)>0. or cd.get(&"royal",0.)>0.
 		var blocked: bool = cd.get(&"outage",0.)>0.
 		var duration := 12. if _view.practice else Router.MIN_ULT_TIME
 		var progress := minf(power,1.-lock/duration)
-		_tile(first+spacing*3.,&"buffet" if chef else &"full_tin" if runner else &"blackout","V",1. if active else progress,blocked)
+		_tile(first+spacing*3.,ultimate,"V",1. if active else progress,blocked)
 
 
 func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, duration: float) -> void:
 	var seconds: float = _local.cooldowns.get(timer,0.)
-	var blocked: bool = _local.cooldowns.get(&"outage",0.)>0. and (timer==&"skill" or icon==&"phase")
+	var blocked: bool = _local.cooldowns.get(&"outage",0.)>0. and (timer==&"skill" or icon in [&"phase",&"side_slide"])
 	var unavailable := icon==&"bucket" and seconds<=0. and not Chef.bucket_ready(_local)
 	if icon == &"pop_off" and _local.cooldowns.get(&"stuck",0.) <= 0.:
 		unavailable = true

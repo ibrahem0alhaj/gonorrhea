@@ -27,5 +27,6 @@ Stage 7 is consolidated under [A7](A.md).
 - [x] **C22** · Build Weezly in Blender and integrate Heartbreaker, In Stride, High Beam, high-top kick and Love Letter. Verify his menu art, combat, multiplayer effects and Windows build.
 
 - [x] **C23** · Replace Weezly’s gun and kit with sticky pouch combos, hand animation and 13 recorded sound effects. Verify his cast, audio, multiplayer and Windows build.
+- [x] **C24** · Build Akeel’s card kit, restore Weezly’s footsteps and add per-life streak medals and recorded cues. Verify combat, UI, audio, four peers and the Windows build.
 
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.

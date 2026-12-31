@@ -55,6 +55,7 @@ func _ready() -> void:
 	lobby.leave_requested.connect(session.leave)
 	shell.instruments.sight = session.play_camera
 	session.local_impact.connect(shell.instruments.impact)
+	session.kill_streak_changed.connect(shell.instruments.show_kill)
 	status.hide()
 	reticle.text = ""
 	shell.return_requested.connect(session.request_lobby)
@@ -279,9 +280,16 @@ func _physics_process(_delta: float) -> void:
 	var firing := false
 	var pace := 0
 	var aiming := false
+	var dealer := session.local_pawn._state.kit == &"akeel"
+	var holding_ultimate := false
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 		aiming = Input.is_action_pressed(&"aim")
+		if dealer:
+			holding_ultimate = Input.is_action_pressed(&"ultimate")
+			if Input.is_action_just_pressed(&"aim"):
+				aiming = true
+				pressed |= InputFrame.Action.FIRE
 		pace = InputFrame.read_pace()
 		firing = Input.is_action_pressed(&"fire")
 		if Input.is_action_just_pressed(&"training_target"):
@@ -289,9 +297,11 @@ func _physics_process(_delta: float) -> void:
 		for action: StringName in ACTION_BINDINGS:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
-	_audio.controls(session.local_pawn._state, pressed, aiming)
-	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace, firing)
+	_audio.controls(session.local_pawn._state, pressed, aiming and not dealer)
+	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace, firing, holding_ultimate)
 
 func _process(delta: float) -> void:
 	var aiming := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")
+	if session.local_pawn and session.local_pawn._state.kit == &"akeel":
+		aiming = false
 	session.present_local_camera(_yaw, _pitch, aiming, delta, shell.settings.reduced_shake)

@@ -120,7 +120,7 @@ func _contact(host, pawn: Pawn, item: Throw, at: Vector3, normal: Vector3, other
 		_arm(host, pawn, item.id, at + normal * .16, normal, true)
 		return
 	_cue(host, pawn, &"splat", {"id": item.id, "point": at, "normal": normal})
-	if host._is_enemy(pawn, other):
+	if host._is_enemy(pawn, other) and not host._blocked(other, item.velocity + Aim.GRAVITY * item.age, at):
 		host._damage(pawn, other, DAMAGE, at)
 		_stick(host, pawn, other, 1)
 

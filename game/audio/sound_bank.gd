@@ -25,6 +25,20 @@ const AMBIENCE := {
 }
 
 const SFX := {
+	# Recorded card, coin and metal foley. See docs/AKEEL_AUDIO.txt.
+	&"card_deal1": preload("res://assets/audio/sfx/akeel/deal1.wav"),
+	&"card_deal2": preload("res://assets/audio/sfx/akeel/deal2.wav"),
+	&"card_deal3": preload("res://assets/audio/sfx/akeel/deal3.wav"),
+	&"card_fan": preload("res://assets/audio/sfx/akeel/fan.wav"),
+	&"card_shuffle": preload("res://assets/audio/sfx/akeel/shuffle.wav"),
+	&"card_guard": preload("res://assets/audio/sfx/akeel/guard.wav"),
+	&"card_deflect": preload("res://assets/audio/sfx/akeel/deflect.wav"),
+	&"card_cashback": preload("res://assets/audio/sfx/akeel/cashback.wav"),
+	&"card_decline": preload("res://assets/audio/sfx/akeel/decline.wav"),
+	&"card_strike": preload("res://assets/audio/sfx/akeel/strike.wav"),
+	&"card_counter": preload("res://assets/audio/sfx/akeel/counter.wav"),
+	&"card_royal": preload("res://assets/audio/sfx/akeel/royal.wav"),
+
 	# Weezly's field recordings and foley. See docs/AUDIO.md for sources.
 	&"flick1": preload("res://assets/audio/sfx/weezly/flick1.wav"),
 	&"flick2": preload("res://assets/audio/sfx/weezly/flick2.wav"),
@@ -129,6 +143,17 @@ const SFX := {
 	&"zone_open": preload("res://assets/audio/sfx/zone_open.wav"),
 	&"zone_own": preload("res://assets/audio/sfx/zone_own.wav"),
 }
+
+const SNEAKERS := [
+	preload("res://assets/audio/sfx/sneakers/sneaker1.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker2.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker3.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker4.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker5.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker6.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker7.wav"),
+	preload("res://assets/audio/sfx/sneakers/sneaker8.wav"),
+]
 
 const STONE := [
 	preload("res://assets/audio/sfx/motion/stone1.wav"),
