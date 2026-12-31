@@ -19,7 +19,9 @@ const SHOE := {Gait.WALK: STONE, Gait.RUN: RUN, Gait.SPRINT: SPRINT}
 const MAGAZINE := Bank.SFX[&"magazine"]
 const RELOAD := Bank.SFX[&"plug"]
 const REFILL := Bank.SFX[&"refill"]
-const RELOAD_BANK := {&"omar": REFILL, &"ibrahim": RELOAD, &"weezly": Bank.SFX[&"refill_tin"]}
+const RELOAD_BANK := {
+	&"omar": REFILL, &"ibrahim": RELOAD, &"weezly": Bank.SFX[&"refill_tin"], &"akeel": Bank.SFX[&"card_shuffle"]
+}
 const SHOE_PITCH := {&"omar": .955, &"ibrahim": 1.02}
 # Distance between plants derived from each half-cycle in the locomotion clips.
 const STRIDE := {Gait.WALK: .46 * 2.86, Gait.RUN: .30 * 5.5, Gait.SPRINT: .23 * 8.9}
@@ -45,6 +47,7 @@ var _last_index := -1
 var _bags := {}
 var _last := {}
 var _weight := 1.
+var _sneakers := false
 var _fade: Tween
 var _side := 1.
 var _random := RandomNumberGenerator.new()
@@ -89,6 +92,7 @@ func sync(state: PawnState, active: bool) -> void:
 		return
 	if not _live:
 		_weight = SHOE_PITCH.get(state.kit, 1.)
+		_sneakers = state.kit == &"weezly"
 		_tile = false
 		for arena: Node3D in get_tree().get_nodes_in_group(&"terrazzo_arena"):
 			if arena.get_world_3d() == get_world_3d():
@@ -188,10 +192,17 @@ func _physics_process(delta: float) -> void:
 		bank = TILE
 	elif _on_wood():
 		bank = WOOD
+	elif _sneakers:
+		bank = Bank.SNEAKERS
 	_last_index = _draw(bank)
 	_side *= -1.
 	var pitch := 1.025 if _gait == Gait.SPRINT else 1.
-	_play(bank[_last_index], LEVEL[_gait], RANGE[_gait], pitch, .13 * _side)
+	# Keep Weezly's high-tops clear under the tin and pouch mix. The same
+	# Own steps slider, mute, surface selection and enemy falloff still apply.
+	var level: float = LEVEL[_gait]
+	if _sneakers:
+		level += 4. if local_player else 2.
+	_play(bank[_last_index], level, RANGE[_gait], pitch, .13 * _side)
 
 
 # Each bank has its own shuffle bag. Keep the last draw out of the first

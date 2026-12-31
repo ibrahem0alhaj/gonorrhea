@@ -143,7 +143,8 @@ func _run() -> void:
 	panel._picks[&"akeel"].pressed.emit()
 	panel._ready_pick.pressed.emit()
 	_click(panel._bench.kit_buttons[0])
-	_check(panel._preview.kit == &"akeel" and panel._preview._full, "Other kits open their own full body and skills")
+	_check(panel._preview.kit == &"akeel" and panel._preview._full and panel._preview._actor._looks._fan.size() == 3,
+			"Full Akeel preview carries his three credit cards")
 	panel._preview.closed.emit()
 	_click(panel._start)
 	await physics_frame
@@ -153,13 +154,17 @@ func _run() -> void:
 	session.set_lobby_arena(Lobby.PORT)
 	_check(session.match_view.lobby.arena_id == Lobby.COLLEGE, "No map changes while playing")
 	_check(shell.instruments._local.kit == &"akeel", "Selected character on HUD")
+	_check(shell.instruments._face.visible and shell.instruments._portrait.get_shader_parameter(&"dealer"), "Akeel portrait on HUD")
 	_check(shell.instruments._hint_left > 0., "Entry controls visible on join")
 	shell.instruments._process(4.6)
 	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.SKILL | InputFrame.Action.FIRE)
 	for i in 10:
 		await physics_frame
 	var state: PawnState = shell.instruments._local
-	_check(state.shield > 0 and state.cooldowns.get(&"skill", 0.) > 0., "Live shield and skill timer")
+	_check(state.cooldowns.get(&"credit_limit", 0.) > 0. and state.cooldowns.get(&"skill", 0.) > 0., "Live guard and skill timer")
+	_check(state.shield == 0. and state.ammo == 18, "Guard blocks fire without granting Cashback")
+	for i in 115:
+		await physics_frame
 	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.FIRE)
 	for i in 15:
 		await physics_frame
@@ -171,6 +176,7 @@ func _run() -> void:
 	var arc = shell.instruments._aim._brush
 	# The headless renderer does not draw the canvas. Feed the HUD's live state.
 	shell.instruments._reticle()
+	_check(arc.get_shader_parameter("shape") == shell.instruments._aim.Shape.CARDS, "Hero crosshair uses Akeel’s fan")
 	_check(arc.get_shader_parameter("progress") >= 0. and arc.get_shader_parameter("progress") < 1.,
 			"Reload drives the reticle arc")
 	session.set_local_input(Vector2.ZERO, 0., 0.)

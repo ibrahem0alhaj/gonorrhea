@@ -1,8 +1,8 @@
 # Unread · Audio audit
 
-The [game bank](../game/assets/audio) contains 168 stereo 48 kHz, 16-bit PCM WAVs. These include 152 effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 60,608,796 bytes before Godot packaging. Weezly uses 13 third-party recordings. The remaining 155 clips come from the existing OpenAI Sound bank.
+The [game bank](../game/assets/audio) contains 188 stereo 48 kHz, 16-bit PCM WAVs. These include 172 effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 61,969,588 bytes before Godot packaging. There are 35 edited clips from third-party recordings and 153 clips from the existing OpenAI Sound bank.
 
-Ibrahim, Omer and Weezly use sound effects alone for their actions and reactions. C21 removed all 13 spoken lines, their playback triggers and the Voice slider. Older saves can still contain a Voice preference. The game ignores it and keeps the other levels.
+Ibrahim, Akeel, Omer and Weezly use sound effects alone for their actions and reactions. C21 removed all 13 spoken lines, their playback triggers and the Voice slider. Older saves can still contain a Voice preference. The game ignores it and keeps the other levels.
 
 The audit covered the tracked audio files, imports, scene references, runtime players and game, UI and map events at base `c0b19f3`. The previous 91 WAVs and their import files were removed. The base contained no Web Audio oscillator, procedural noise buffer, synthesis function or generated-audio fallback. Wave and trigonometric functions that animate meshes, simulate movement or shade water do not produce audio.
 
@@ -60,9 +60,10 @@ Each name below is a WAV filename without its extension. The [explicit preload l
 
 | Trigger | WAV |
 | --- | --- |
-| Walk on stone or paving | `stone1`, `stone2`, `stone3`, `stone4`, `stone5`, `stone6`, `stone7`, `stone8` |
-| Run on stone or paving | `run1`, `run2`, `run3`, `run4`, `run5`, `run6`, `run7`, `run8` |
-| Sprint on stone or paving | `sprint1`, `sprint2`, `sprint3`, `sprint4`, `sprint5`, `sprint6`, `sprint7`, `sprint8` |
+| Weezly on stone or paving | [Eight sneaker contacts](WEEZLY_AUDIO.txt) with the same gait timing and surface rules. Weezly’s steps gain 4 dB locally and 2 dB remotely. |
+| Walk on stone or paving with other characters | `stone1`, `stone2`, `stone3`, `stone4`, `stone5`, `stone6`, `stone7`, `stone8` |
+| Run on stone or paving with other characters | `run1`, `run2`, `run3`, `run4`, `run5`, `run6`, `run7`, `run8` |
+| Sprint on stone or paving with other characters | `sprint1`, `sprint2`, `sprint3`, `sprint4`, `sprint5`, `sprint6`, `sprint7`, `sprint8` |
 | Walk, run or sprint on the wooden jetty, its timber ramp or tagged wooden props | `wood1`, `wood2`, `wood3`, `wood4`, `wood5`, `wood6`, `wood7`, `wood8` |
 | Walk, run or sprint on Fakeeh terrazzo | `tile1`, `tile2`, `tile3`, `tile4`, `tile5`, `tile6`, `tile7`, `tile8` |
 | Jump takeoff | `jump1`, `jump2`, `jump3` |
@@ -78,8 +79,8 @@ Each name below is a WAV filename without its extension. The [explicit preload l
 | Empty trigger outside reload and Buffet | `dry` |
 | Standard weapon reload | `magazine` |
 | World impact on a damaged avatar | `impact` |
-| Local confirmed damage, including practice hits | `tag` |
-| Local confirmed elimination, including practice knockouts | `finish` |
+| Local confirmed damage, including practice hits | [`tag`](CONFIRM_AUDIO.txt) |
+| Local confirmed elimination, including practice knockouts | [`finish`](CONFIRM_AUDIO.txt) at 1×, 1.04×, 1.08×, 1.12× and 1.18× for kills one through five. Further kills use 1×. Death or a new round clears the count. |
 | Local confirmed healing or a recovery tick from Omer’s meal | `heal` |
 
 ## Ibrahim
@@ -138,6 +139,21 @@ The [13 new effects](../game/assets/audio/sfx/weezly) are edited excerpts from t
 
 The hand starts a different flick on each throw. Only a physical contact plays a splat. F requires a successful hit to play its snap. Popping an empty stack is silent. When the can reaches its range limit in midair, it bursts without playing a landing sound. The hand, tin and impact cues use their recorded speed. The dash uses the same small pitch variation as other movement.
 
+## Akeel
+
+The [twelve clips](../game/assets/audio/sfx/akeel) use [trimmed and level-matched Freesound recordings](AKEEL_AUDIO.txt).
+
+| Trigger | WAV |
+| --- | --- |
+| Straight burst | `card_deal1`, `card_deal2`, `card_deal3` |
+| Fan or Side Slide | `card_fan` |
+| Reload | `card_shuffle` |
+| Cashback | `card_cashback` |
+| Credit Limit raised, hit, then thrown | `card_guard`, `card_deflect`, `card_counter` |
+| Card Declined | `card_decline` |
+| Card impact | `card_strike` |
+| Royal Flush | `card_royal` |
+
 ## Other kits
 
 | Trigger | WAV |
@@ -145,7 +161,6 @@ The hand starts a different flick on each throw. Only a physical contact plays a
 | Meshari charge windup | `charge_tell` |
 | Meshari rush begins | `charge_rush` |
 | Meshari charge hits a player or is blocked | `charge_stop` |
-| Akeel activates Credit Limit | `shield` |
 | Muath casts Rescue on himself or an ally | `rescue` |
 | Bajunaid arms Taped Burst | `tape` |
 | Taped Burst detonates | `burst` |

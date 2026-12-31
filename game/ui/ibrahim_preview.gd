@@ -114,7 +114,7 @@ func _build_display() -> void:
 	state.cooldowns[&"battery"] = 100.
 	_actor.sync_presentation(state, false)
 	_rear = "PACK" if kit == &"omar" else "ROUTER"
-	if kit == &"weezly":
+	if kit in [&"weezly", &"akeel"]:
 		_rear = "BACK VIEW"
 		_full = true
 		_pull = 1.
@@ -139,6 +139,9 @@ func _build_display() -> void:
 
 
 func _build_info() -> void:
+	if kit == &"akeel":
+		_build_akeel()
+		return
 	if kit == &"weezly":
 		_build_weezly()
 		return
@@ -183,6 +186,22 @@ func _build_weezly() -> void:
 	Symbol.add(passive,&"cling",Vector2(25,23),26,pink)
 	UI.label(passive,Rect2(49,0,96,46),"CLING",18,pink,true)
 	UI.label(passive,Rect2(132,0,466,46),"Stack up to three per enemy. Each hit renews the 5 s timer.",17)
+
+
+func _build_akeel() -> void:
+	var gold: Color = Info.CAST[kit][3]
+	UI.label(_stage, Rect2(654,35,102,30), "SAUDI",21,UI.INK,true,HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(_stage, Rect2(647,63,530,92), "AKEEL",84,UI.PAPER,true)
+	UI.label(_stage, Rect2(654,154,570,34), "Duelist   ·   RMB to fan three cards at once   ·   R to shuffle",20,UI.DIM)
+	_line(221,&"card_burst","LMB","CARD BURST","Flick three cards in a straight line. Each hit deals 17 damage.","6 bursts")
+	_line(302,&"side_slide","C","SIDE SLIDE","Slide 4 m left or right with A or D and throw a free fan.","7 s")
+	_line(383,&"credit_limit","E","CREDIT LIMIT","Block frontal shots for 2 s. The card then flies for 45 damage.","14 s")
+	_line(464,&"declined","F","CARD DECLINED","Swipe a metal card for 24 damage and knock a rival back 4 m.","3 s")
+	_line(545,&"royal_flush","V","ROYAL FLUSH","Leap and hold V to aim. Release to focus nine cards on your mark.","105 s")
+	var passive := UI.panel(_stage,Rect2(633,636,600,46),Color("352638"),Color("896033"),3)
+	Symbol.add(passive,&"cash_back",Vector2(25,23),26,gold)
+	UI.label(passive,Rect2(49,0,104,46),"CASHBACK",18,gold,true)
+	UI.label(passive,Rect2(148,0,450,46),"Hit one enemy with all three to gain 15 shield for 3 s.",17)
 
 
 func _build_standard_kit() -> void:
@@ -237,7 +256,7 @@ func _process(delta: float) -> void:
 	var heavy := kit == &"omar"
 	var target := Vector3(0, lerpf(1.18 if heavy else 1.315,.93,_pull), 0)
 	var radius := lerpf(4.68,5.92,_pull) if heavy else lerpf(3.04,5.15,_pull)
-	if kit == &"weezly":
+	if kit in [&"weezly", &"akeel"]:
 		radius = lerpf(3.42,5.78,_pull)
 		target.y = lerpf(1.32,.956,_pull)
 	_camera.position = target + Vector3(0.,.13, -radius)

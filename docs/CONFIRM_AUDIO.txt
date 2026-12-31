@@ -1,0 +1,27 @@
+Unread · Hit and elimination sounds
+
+Each sound uses one existing Freesound effect. Both edits trim the
+recording, filter the low and high extremes, fade the endpoints, and
+adjust the level. The game plays the elimination sound at different
+pitches for successive kills in one life.
+
+tag.wav · Hit Impact by MadPanCake
+https://freesound.org/people/MadPanCake/sounds/660770/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+Source excerpt 0.0075–0.1415 s. Bandpass 66–12,600 Hz.
+
+finish.wav · Kill Sound/Impact by MadPanCake
+https://freesound.org/people/MadPanCake/sounds/660768/
+CC0 1.0 for MadPanCake’s contribution
+https://creativecommons.org/publicdomain/zero/1.0/
+Source excerpt 0–0.670 s. Bandpass 51–13,400 Hz.
+
+The elimination effect incorporates subbass_hit_001 by szpury.
+https://freesound.org/people/szpury/sounds/233752/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+MadPanCake incorporated this sample in Kill Sound/Impact. Unread
+adapted that effect as described above.
+
+Downloaded from Freesound on 31 December 2026. Source timings use
+the high-quality MP3 previews. Files are 48 kHz stereo, 16-bit PCM.

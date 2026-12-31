@@ -106,6 +106,21 @@ func _run() -> void:
 	session.request_lobby()
 	await _ticks(4)
 	_check(not feet._live and not feet._reload.playing, "Lobby cuts trailing sounds")
+	session.set_lobby_kit(&"weezly")
+	session.set_lobby_ready(true)
+	session.request_start()
+	feet = session.local_pawn.get_node("VisualRoot/Avatar/MotionAudio")
+	await _place(Vector3(0,0,10))
+	for pace in [A.WALK, 0, A.SPRINT]:
+		session.set_local_input(Vector2.UP, 0., 0., 0, false, pace)
+		await _ticks(54)
+		_check(heard.size() >= 2 and heard[0] != heard[1] and heard.all(
+				func(clip): return clip in Sound.Bank.SNEAKERS), "Weezly has distinct sneaker steps at pace %d" % pace)
+	_check(feet._steps[0].bus == &"Own steps" and feet._steps[0].max_distance == 0.
+			and feet._steps[0].volume_db > -4., "Local sneakers use the footstep slider with a clear sprint level")
+	session.local_pawn.get_node("VisualRoot/Avatar").set_cues_muted(true)
+	await _ticks(12)
+	_check(heard.is_empty() and not feet._live, "Weezly still respects mute")
 	session.leave()
 	main.queue_free()
 	# Wait for the mixer to release the active crossfade after the scene exits.

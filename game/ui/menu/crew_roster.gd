@@ -2,16 +2,17 @@ extends Control
 ## Compose the cast in layers behind the foreground duo.
 ## Each drawing has its own slot and silhouette, ready for a finished kit portrait.
 const UI := preload("res://ui/match_theme.gd")
+const AKEEL := preload("res://ui/akeel_poster.png")
 const WEEZLY := preload("res://ui/weezly_poster.png")
 const BACK := [
-	[&"akeel", 631,84,1.07,-.06,1],
-	[&"adham", 794,42,1.05,-.035,1],
+	[&"adham", 631,84,1.07,-.06,1],
+	[&"muath", 794,42,1.05,-.035,1],
 	[&"bajunaid", 962,40,1.12,.04,-1],
 	[&"osama", 1117,82,1.14,.075,-1],
 ]
 const MIDDLE := [
 	[&"meshari", 554,192,1.26,-.14,1],
-	[&"muath", 744,149,1.20,-.046,1],
+	[&"akeel", 735,125,1.32,-.046,1],
 	[&"weezly", 930,128,1.35,.04,1],
 	[&"abdulaziz", 1156,192,1.32,.12,-1],
 ]
@@ -66,6 +67,9 @@ func _shape(points: Array, color: Color, outline := 0.) -> void:
 
 
 func _standin(kit: StringName) -> void:
+	if kit == &"akeel":
+		draw_texture_rect(AKEEL, Rect2(-161,-10,328,418),false)
+		return
 	if kit == &"weezly":
 		draw_texture_rect(WEEZLY, Rect2(-164,-11,305,421),false)
 		return
@@ -98,7 +102,7 @@ func _standin(kit: StringName) -> void:
 		for i in 5-j:
 			draw_circle(Vector2(-12+i*5+j*2+(j%2)*2,47+j*5),1.38-.19*i,Color(INK,.34))
 	_hair(kit)
-	if kit in [&"akeel",&"muath"]:
+	if kit == &"muath":
 		_shape([-33,40,-40,52,-37,70,-20,75,-11,70,-11,49,-18,42],DARK,4.)
 		_shape([-32,47,-25,44,-17,49,-16,65,-25,70,-33,65],_light)
 		_shape([-31,48,-25,48,-24,65,-32,61],_shade)
@@ -106,16 +110,13 @@ func _standin(kit: StringName) -> void:
 
 func _hair(kit: StringName) -> void:
 	match kit:
-		&"akeel", &"abdulaziz":
-			# Forward and backwards caps.
+		&"abdulaziz":
+			# Backwards cap.
 			_shape([-46,44,-45,25,-27,7,-7,2,22,6,38,20,43,41,-6,31,-30,47],_shade,5.)
 			_shape([-43,28,-29,10,-7,5,11,7,-17,12,-33,31],_light)
-			if kit == &"akeel":
-				_shape([-11,28,45,30,69,43,65,48,39,43,9,39,-14,35],DARK,4.)
-			else:
-				_shape([-66,45,-44,29,-28,36,-28,44,-61,50],DARK,5.)
-				_shape([-43,35,-13,25,23,28,42,36,42,44,18,37,-18,35,-37,47],DARK)
-				_shape([12,32,18,29,29,32,32,39,12,36],_light)
+			_shape([-66,45,-44,29,-28,36,-28,44,-61,50],DARK,5.)
+			_shape([-43,35,-13,25,23,28,42,36,42,44,18,37,-18,35,-37,47],DARK)
+			_shape([12,32,18,29,29,32,32,39,12,36],_light)
 		&"adham":
 			_shape([-45,54,-57,27,-51,20,-46,20,-50,6,-36,10,-26,0,-21,3,-4,-4,9,2,20,-2,31,5,38,4,53,17,
 				46,29,36,29,24,34,12,29,-5,33,-15,28,-25,46,-34,40],DARK,6.)

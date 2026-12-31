@@ -20,6 +20,7 @@ const int CROSS = 1;
 const int DOT = 2;
 const int ARCS = 3;
 const int SPLIT_RING = 4;
+const int CARDS = 5;
 
 float stroke(vec2 p, float start, float end) {
 	return length(vec2(p.x - clamp(p.x, start, end), p.y));
@@ -59,7 +60,13 @@ void fragment() {
 	float opening = healing ? max(gap, 6.4) : gap;
 	float d = healing ? cross_strokes(q, 0.0, 3.2) - 1.1 : length(q) - (shape == DOT ? 2.05 : 1.35);
 	float rim = healing ? 4.3 : 2.05;
-	if (shape == SPLIT_RING) {
+	if (shape == CARDS) {
+		// Three rounded tips above a clear center echo the fan in his hand.
+		rim = opening + 4.15;
+		vec2 side = vec2(abs(q.x), -q.y);
+		vec2 wing = vec2(dot(side, vec2(.7071,.7071)), dot(side, vec2(-.7071,.7071)));
+		d = min(d, min(stroke(side.yx, opening, opening+3.2), stroke(wing, opening, opening+2.6))-.95);
+	} else if (shape == SPLIT_RING) {
 		rim = opening + 1.8;
 		vec2 folded = abs(q);
 		float arc = abs(length(q) - opening - .92);

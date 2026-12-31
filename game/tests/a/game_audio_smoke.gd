@@ -230,7 +230,7 @@ func _run() -> void:
 	_check_bank(Bank.MUSIC.values(), true)
 	_check_bank(Bank.AMBIENCE.values(), true)
 	_check_bank(Bank.SFX.values())
-	for bank in [Bank.STONE, Bank.RUN, Bank.SPRINT, Bank.WOOD, Bank.TILE, Bank.SLIDE, Bank.JUMP, Bank.LAND, Bank.DECK_LAND]:
+	for bank in [Bank.SNEAKERS, Bank.STONE, Bank.RUN, Bank.SPRINT, Bank.WOOD, Bank.TILE, Bank.SLIDE, Bank.JUMP, Bank.LAND, Bank.DECK_LAND]:
 		_check_bank(bank)
 	_check_files("res://assets/audio")
 	_settings()

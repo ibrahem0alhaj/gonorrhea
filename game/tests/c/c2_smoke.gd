@@ -24,6 +24,7 @@ func _run() -> void:
     _check_ibrahim(ibrahim)
     _check_omer()
     await _check_weezly()
+    await _check_akeel()
     assert(meshari.get_socket(&"HandR").get_child_count() == 2)
     assert(meshari.get_socket(&"Back").get_child_count() == 1)
     meshari.set_cues_muted(true)
@@ -97,13 +98,47 @@ func _check_weezly() -> void:
     assert(not gear._fx._spray.visible and not gear._fx._cap.visible)
     actor.configure(&"ibrahim", -1)
     await process_frame
-    assert(not actor._aim.pouches and actor.get_node("Mannequin").scale.is_equal_approx(Vector3.ONE))
+    assert(not actor._aim.dual_grip and actor.get_node("Mannequin").scale.is_equal_approx(Vector3.ONE))
     assert(not is_instance_valid(gear))
     actor.queue_free()
     print("Weezly skin, pouch handoff, mute, slap, can burst and cleanup PASS")
 
 
-func _check_skin(avatar: Node3D, template: PackedScene) -> void:
+func _check_akeel() -> void:
+    var actor := AVATAR.instantiate()
+    actor.configure(&"akeel", 0)
+    root.add_child(actor)
+    actor.set_cues_muted(true)
+    _check_skin(actor, preload("res://cast/akeel.glb"), false)
+    var gear: Node3D = actor._looks
+    assert(gear._fan.size() == 3 and actor.get_socket(&"HandR").is_ancestor_of(gear._hand))
+    assert(actor.get_socket(&"HandL").is_ancestor_of(gear._metal))
+    var state := PawnState.new()
+    state.kit = &"akeel"
+    state.cooldowns[&"credit_limit"] = 1.7
+    actor.sync_presentation(state, true)
+    gear.animate(.01)
+    assert(gear._guard.visible and not gear._hand.visible)
+    var event := GameEvent.new()
+    event.kind = &"skill"
+    event.value = {"kit": &"akeel", "phase": &"deal", "id": 2, "mode": &"counter", "index": 0,
+            "count": 1, "at": Vector3.UP, "end": Vector3.FORWARD * 12., "duration": .4}
+    actor.play_event(event)
+    gear.animate(.025)
+    assert(not gear._guard.visible and gear._fx._active.has(2))
+    event.value = {"kit": &"akeel", "phase": &"impact", "id": 2, "at": Vector3.FORWARD}
+    actor.play_event(event)
+    assert(gear._fx._active.is_empty() and gear._fx._pool.size() == 1)
+    assert(gear._fx.find_children("*", "AudioStreamPlayer3D", true, false).is_empty())
+    actor.sync_presentation(state, false)
+    actor.configure(&"meshari", -1)
+    await process_frame
+    assert(not is_instance_valid(gear) and not actor._aim.dual_grip)
+    actor.queue_free()
+    print("Akeel plain thobe, dual cards, snapshot guard, counter, mute and cleanup PASS")
+
+
+func _check_skin(avatar: Node3D, template: PackedScene, expect_trim := true) -> void:
     var source := template.instantiate()
     var model := source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
     var body := avatar._meshes[0] as MeshInstance3D
@@ -119,7 +154,7 @@ func _check_skin(avatar: Node3D, template: PackedScene) -> void:
         if absf(swatch.a - .45) < .01:
             team_fabric = true
             break
-    assert(team_fabric)
+    assert(team_fabric == expect_trim)
     assert(model.skin.get_bind_count() == 20 and body.skin.get_bind_count() == 20)
     for index in 20:
         assert(body.skin.get_bind_name(index) == model.skin.get_bind_name(index))

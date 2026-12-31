@@ -112,7 +112,7 @@ func present(players: Dictionary, local_slot: int, photo: Texture2D) -> void:
 		var foot := Vector2(640.+pos,FEET-offset)
 		var team: int = person.team if players.size()>1 else -1
 		var color := UI.team_color(team) if team >= 0 else UI.AQUA
-		var hero := kit in [&"ibrahim",&"omar",&"weezly"]
+		var hero := kit in [&"ibrahim",&"omar",&"weezly",&"akeel"]
 		if not actors.has(slot):
 			var model := AVATAR.instantiate()
 			model.configure(kit,-1)

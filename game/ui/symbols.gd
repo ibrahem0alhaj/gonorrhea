@@ -2,6 +2,12 @@ extends Control
 ## Crisp single-ink markings shared by the lobby, match HUD and scoreboard.
 
 const GLYPHS := {
+	&"card_burst": preload("res://ui/icons/card_burst.svg"),
+	&"cash_back": preload("res://ui/icons/cash_back.svg"),
+	&"side_slide": preload("res://ui/icons/side_slide.svg"),
+	&"credit_limit": preload("res://ui/icons/credit_limit.svg"),
+	&"declined": preload("res://ui/icons/declined.svg"),
+	&"royal_flush": preload("res://ui/icons/royal_flush.svg"),
 	&"pouch": preload("res://ui/icons/pouch.svg"),
 	&"restock": preload("res://ui/icons/restock.svg"),
 	&"pop_off": preload("res://ui/icons/pop_off.svg"),

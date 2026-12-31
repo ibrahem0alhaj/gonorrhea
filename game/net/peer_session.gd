@@ -22,6 +22,7 @@ const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
 const FieldCue := preload("res://core/field_cue.gd")
 signal local_impact(eliminated: bool, healed: bool)
+signal kill_streak_changed(count: int)
 
 const Bar := preload("res://ui/vital_bar.gd")
 const OmerFX := preload("res://fx/omar_fx.gd")
@@ -34,13 +35,13 @@ const FIELD_SOUNDS := {
 	&"abdulaziz": {&"windup": &"record", &"pulse": &"pulse"},
 }
 const PracticeTarget := preload("res://combat/practice_target.gd")
-const WIRE_VERSION := 15
+const WIRE_VERSION := 16
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "unread-street-22"
+const BUILD_ID := "unread-street-23"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
-const HELD_FLAGS := InputFrame.Action.AIM | PACE_FLAGS | InputFrame.Action.FIRE
+const HELD_FLAGS := InputFrame.Action.AIM | PACE_FLAGS | InputFrame.Action.FIRE | InputFrame.Action.ULTIMATE
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
 const VIEW_FLAGS := HELD_FLAGS | InputFrame.Action.SHOULDER
 const PITCH_LIMIT := deg_to_rad(75.0)
@@ -52,6 +53,7 @@ const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_ac
 	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"ayran_slow", &"melee",
 	&"outage", &"pinged", &"scorch", &"fire"]
 const ROUTER_TIMERS := [&"battery", &"emp_boot", &"full_bars", &"no_signal", &"link", &"ult_lock"]
+const AKEEL_TIMERS := [&"battery", &"cashback", &"royal", &"ult_lock"]
 const WEEZLY_TIMERS := [&"battery", &"stuck", &"ult_lock"]
 const CHEF_TIMERS := [&"battery", &"hot", &"buffet", &"meal_lock", &"melee_windup", &"ult_lock"]
 const Phase = Rules.Phase
@@ -63,7 +65,6 @@ var local_pawn: PawnController
 var last_action_ack := 0
 var match_view: Dictionary = {}
 const SUPPORT_LABELS := {
-	&"akeel": "Credit Limit · Shield",
 	&"muath": "Rescue · Healed",
 }
 
@@ -119,11 +120,12 @@ var _round_entities: Node3D
 var _blink_epochs: Dictionary[int, int] = {}
 var _dummy: PracticeTarget
 var _feedback := preload("res://fx/hit_feedback.gd").new()
+var _life_kills := 0
 
 
 func _ready() -> void:
 	add_child(_feedback)
-	local_impact.connect(_feedback.confirm)
+	local_impact.connect(_confirm_impact)
 	play_camera = PlayCamera.new()
 	play_camera.near = 0.05
 	add_child(play_camera)
@@ -186,7 +188,7 @@ func reconnect() -> void:
 
 
 func leave() -> void:
-	_feedback.stop()
+	_reset_feedback()
 	_clear_round_entities()
 	_late_joins.clear()
 	_blink_epochs.clear()
@@ -464,7 +466,7 @@ func request_lobby() -> void:
 ## Roster changes take effect in a fresh lobby at the round boundary.
 ## D's current set rules keep fixed slot/team history for the lifetime of a set.
 func _return_to_lobby() -> void:
-	_feedback.stop()
+	_reset_feedback()
 	_clear_round_entities()
 	_clear_round_cues()
 	_clear_scan()
@@ -575,13 +577,15 @@ func _remove_pawn(id: int) -> void:
 
 ## Sample local controls; send movement and numbered actions through separate channels.
 func set_local_input(move: Vector2, yaw: float, pitch: float, pressed: int = 0,
-		aiming: bool = false, pace: int = 0, firing: bool = false) -> void:
+		aiming: bool = false, pace: int = 0, firing: bool = false, holding_ultimate := false) -> void:
 	_local_input.move = move.limit_length()
 	_local_input.yaw = wrapf(yaw, -PI, PI)
 	_local_input.pitch = clampf(pitch, -PITCH_LIMIT, PITCH_LIMIT)
 	_local_input.held = (InputFrame.Action.AIM if aiming else 0) | (pace & PACE_FLAGS)
 	if firing:
 		_local_input.held |= InputFrame.Action.FIRE
+	if holding_ultimate:
+		_local_input.held |= InputFrame.Action.ULTIMATE
 	if match_view.get("phase") != Phase.LOBBY:
 		_pending_local_actions |= pressed & ACTIONS
 	if local_pawn and pressed & InputFrame.Action.SHOULDER:
@@ -609,6 +613,8 @@ func _physics_process(delta: float) -> void:
 			_predict_and_send(delta)
 	if local_pawn and match_view.get("phase") == Phase.LIVE:
 		play_camera.inspect(local_pawn)
+		if local_pawn._state.cooldowns.get(&"royal",0.) > 0.:
+			local_pawn.get_node("VisualRoot/Avatar").preview_royal(play_camera.royal_spot, play_camera.royal_normal)
 
 
 func _process(delta: float) -> void:
@@ -776,7 +782,7 @@ func _step_remote(id: int, live: bool, delta: float) -> void:
 	remote.action_tokens = minf(4.0, remote.action_tokens + 10.0 * delta)
 	if _tick - remote.last_tick > INPUT_TIMEOUT_TICKS:
 		remote.frame.move = Vector2.ZERO
-		remote.view &= ~InputFrame.Action.FIRE
+		remote.view &= ~(InputFrame.Action.FIRE | InputFrame.Action.AIM | InputFrame.Action.ULTIMATE)
 	var actions := remote.pending
 	remote.pending = 0
 	var frame := remote.frame
@@ -804,7 +810,8 @@ func _step_pawn(pawn: PawnController, input: InputFrame, actions: int, sequence:
 	pawn.step(input, delta)
 	input.move = move
 	if live:
-		_combat.hold_fire(state.slot, bool(input.held & InputFrame.Action.FIRE))
+		_combat.hold_fire(state.slot, bool(input.held & InputFrame.Action.FIRE),
+				bool(input.held & InputFrame.Action.AIM), bool(input.held & InputFrame.Action.ULTIMATE))
 		_combat.submit_actions(state.slot, sequence, actions)
 	if state.cooldowns.get(&"dash", 0.0) <= 0.0 and pawn.read_state().cooldowns.get(&"dash", 0.0) > 0.0:
 		var event := GameEvent.new()
@@ -862,6 +869,22 @@ func _step_prediction(frame: InputFrame, delta: float) -> void:
 	if local_pawn.dashed_this_step:
 		local_pawn._state.cooldowns.erase(&"ayran_slow")
 	# Only age the movement multiplier. B owns skill casts, healing and kick contacts.
+
+
+# Reliable, host-confirmed events include practice KOs. Never count predicted
+# hits, round score changes, or a burn that finished after the owner died.
+func _confirm_impact(eliminated: bool, healed: bool) -> void:
+	if eliminated and local_pawn and local_pawn._state.hp > 0.:
+		_life_kills += 1
+		kill_streak_changed.emit(_life_kills)
+	_feedback.confirm(eliminated, healed, _life_kills)
+
+
+func _reset_feedback() -> void:
+	_feedback.reset()
+	if _life_kills:
+		_life_kills = 0
+		kill_streak_changed.emit(0)
 
 
 func _collect_event(event: GameEvent) -> void:
@@ -1001,6 +1024,9 @@ func _motion_snapshot() -> Dictionary:
 		elif state.kit == &"omar":
 			for key in CHEF_TIMERS:
 				row.append(state.cooldowns.get(key, 0.))
+		elif state.kit == &"akeel":
+			for key in AKEEL_TIMERS:
+				row.append(state.cooldowns.get(key, 0.))
 		elif state.kit == &"weezly":
 			for key in WEEZLY_TIMERS:
 				row.append(state.cooldowns.get(key, 0.))
@@ -1046,6 +1072,9 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		elif state.kit == &"omar":
 			for i in CHEF_TIMERS.size():
 				state.cooldowns[CHEF_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
+		elif state.kit == &"akeel":
+			for i in AKEEL_TIMERS.size():
+				state.cooldowns[AKEEL_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
 		elif state.kit == &"weezly":
 			for i in WEEZLY_TIMERS.size():
 				state.cooldowns[WEEZLY_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
@@ -1083,6 +1112,7 @@ func _apply_view(states: Dictionary, view: Dictionary, tick: int, motion_ack := 
 		_clear_scan()
 		_clear_round_entities()
 	if reset:
+		_reset_feedback()
 		_clear_prediction()
 		_clear_round_cues()
 		_clear_round_entities()
@@ -1205,12 +1235,15 @@ func _present_event(event: GameEvent) -> void:
 	if not pawn:
 		return
 	var avatar := pawn.get_node("VisualRoot/Avatar")
-	if local_pawn and event.source == local_pawn._state.slot and event.kind in [&"hit",&"ko"]:
+	if local_pawn and pawn != local_pawn and event.source == local_pawn._state.slot and event.kind in [&"hit",&"ko"]:
 		local_impact.emit(event.kind == &"ko",false)
 	if event.kind != &"skill":
 		if event.kind == &"ko":
 			_clear_field_cues(event.target)
 		avatar.play_event(event)
+	elif event.value.kit == &"akeel":
+		if match_view.get("phase") == Phase.LIVE:
+			avatar.play_event(event)
 	elif event.value.kit == &"weezly":
 		if match_view.get("phase") == Phase.LIVE:
 			var tagged: PawnController
@@ -1327,10 +1360,6 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 	if phase == &"end":
 		if label:
 			label.queue_free()
-		if kit == &"akeel":
-			var shield := avatar.get_node_or_null("Cues/shield")
-			if shield:
-				shield.queue_free()
 		return
 	if phase != &"cast":
 		return
@@ -1362,10 +1391,6 @@ func _present_support(event: GameEvent, avatar: Node3D) -> void:
 	var timer := label.create_tween()
 	timer.tween_interval(duration)
 	timer.tween_callback(label.queue_free)
-	if kit == &"akeel" and phase == &"cast":
-		var shield := GameEvent.new()
-		shield.kind = &"shield"
-		avatar.play_event(shield)
 
 
 func pawn_for_slot(slot: int) -> PawnController:
@@ -1387,6 +1412,8 @@ func _update_alive(pawn: PawnController) -> void:
 		bar.hide()
 	pawn.collision_layer = GameContract.PAWN_LAYER if alive else 0
 	if not alive:
+		if pawn == local_pawn and _life_kills:
+			_reset_feedback()
 		_clear_field_cues(pawn.read_state().slot)
 	pawn.get_node("VisualRoot/Avatar").sync_presentation(pawn._state,
 			alive and match_view.get("phase") == Phase.LIVE)
@@ -1423,7 +1450,7 @@ func _start_set() -> void:
 
 func _reset_round() -> void:
 	_round += 1
-	_feedback.stop()
+	_reset_feedback()
 	_clear_round_entities()
 	_clear_round_cues()
 	_clear_scan()
@@ -1449,9 +1476,9 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	if respawning:
 		state.yaw = pawn.rotation.y
 		state.cooldowns[&"skill"] = pawn.read_state().cooldowns.get(&"skill", 0.0)
-		if state.kit in [&"omar", &"weezly"]:
+		if state.kit in [&"omar", &"weezly", &"akeel"]:
 			state.cooldowns[&"melee"] = pawn._state.cooldowns.get(&"melee", 0.)
-		if state.kit in [&"ibrahim", &"omar", &"weezly"]:
+		if state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel"]:
 			for timer in [&"battery", &"ult_lock", &"meal_lock"]:
 				state.cooldowns[timer] = pawn._state.cooldowns.get(timer, 0.)
 	elif id == SERVER:
@@ -1459,13 +1486,13 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	else:
 		_inputs[id].frame.yaw = state.yaw
 		_inputs[id].frame.move = Vector2.ZERO
-	if state.kit in [&"ibrahim", &"omar", &"weezly"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
+	if state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
 		state.cooldowns[&"battery"] = 100.
 	_combat.unregister_pawn(state.slot)
 	_apply_pawn_state(pawn, state)
 	_combat.register_pawn(pawn)
-	# Registration clears ordinary melee timers. Preserve the two special cooldowns.
-	if respawning and state.kit in [&"omar", &"weezly"]:
+	# Registration clears ordinary melee timers. Preserve special cooldowns.
+	if respawning and state.kit in [&"omar", &"weezly", &"akeel"]:
 		pawn._state.cooldowns[&"melee"] = state.cooldowns[&"melee"]
 	_update_alive(pawn)
 	pawn.reset_physics_interpolation()

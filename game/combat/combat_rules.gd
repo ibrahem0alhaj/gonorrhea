@@ -14,6 +14,7 @@ const SignatureSkill := preload("res://combat/signature_skill.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
 const Chef := preload("res://combat/omar_kit.gd")
 const Weezly := preload("res://combat/weezly_kit.gd")
+const Akeel := preload("res://combat/akeel_kit.gd")
 const Aim := preload("res://combat/aim.gd")
 const MAGAZINE := 18
 const MAX_HP := 100.0
@@ -42,6 +43,7 @@ class Combatant:
 	var last_action_sequence := -1
 	var pending_actions := 0
 	var firing := false
+	var fan := false
 	var volley := 0
 
 
@@ -61,6 +63,7 @@ static func capacity(kit: StringName) -> int:
 	match kit:
 		&"ibrahim": return Router.CELLS
 		&"omar": return Chef.PORTIONS
+		&"akeel": return Akeel.CAPACITY
 		&"weezly": return Weezly.CAPACITY
 		_: return MAGAZINE
 
@@ -69,13 +72,18 @@ static func reload_time(kit: StringName) -> float:
 	match kit:
 		&"ibrahim": return Router.RELOAD
 		&"omar": return Chef.RELOAD
+		&"akeel": return Akeel.RELOAD
 		&"weezly": return Weezly.RELOAD
 		_: return RELOAD_TIME
 
 
-func hold_fire(slot: int, held: bool) -> void:
+func hold_fire(slot: int, held: bool, fan := false, ultimate := false) -> void:
 	if multiplayer.is_server() and _combatants.has(slot):
-		_combatants[slot].firing = held
+		var player := _combatants[slot]
+		player.firing = held
+		if player.pawn._state.kit == &"akeel":
+			player.fan = fan
+			player.skill.cards.holding_ultimate = ultimate
 
 
 func register_pawn(pawn: Pawn) -> bool:
@@ -150,6 +158,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	var keyboard := state.kit == &"ibrahim"
 	var bucket := state.kit == &"omar"
 	var pouches := state.kit == &"weezly"
+	var cards := state.kit == &"akeel"
 	var chef := combatant.skill.chef
 	var timers := state.cooldowns
 	if timers.has(&"ult_lock"):
@@ -186,6 +195,8 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			_resolve_melee(pawn)
 	if skill_busy or timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
 		return
+	if cards and pressed & InputFrame.Action.ULTIMATE and combatant.skill.cards.leap(self, pawn):
+		return
 	if pouches and pressed & InputFrame.Action.ULTIMATE and combatant.skill.weezly.start_can(self, pawn):
 		return
 	if bucket and pressed & InputFrame.Action.ULTIMATE and chef.start_buffet(self, pawn):
@@ -200,21 +211,23 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			return
 		if keyboard:
 			combatant.skill.router.contact(self, pawn, null)
-		timers[&"melee"] = Weezly.SLAP_COOLDOWN if pouches else MELEE_COOLDOWN
+		timers[&"melee"] = Weezly.SLAP_COOLDOWN if pouches else Akeel.SWIPE_COOLDOWN if cards else MELEE_COOLDOWN
 		timers[&"melee_windup"] = MELEE_WINDUP
 		_record(&"melee", pawn, pawn.global_position)
 	elif pressed & InputFrame.Action.RELOAD and state.ammo < capacity(state.kit) and timers[&"reload"] == 0.0:
 		_reload(combatant)
-	elif (pressed & InputFrame.Action.FIRE or ((keyboard or bucket or pouches) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
+	elif (pressed & InputFrame.Action.FIRE or combatant.fan or ((keyboard or bucket or pouches or cards) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
 		var disrupted: bool = timers.get(&"outage", 0.) > 0.
 		var emit: bool = timers[&"fire"] <= 0.
 		if emit:
 			if not buffet:
-				state.ammo -= 1
+				state.ammo -= Akeel.COST if cards else 1
 			combatant.volley += 1
 			var interval := Router.CELL_TIME if keyboard else FIRE_INTERVAL
 			if bucket:
 				interval = Chef.BUFFET_RATE if buffet else Chef.INTERVAL
+			elif cards:
+				interval = Akeel.INTERVAL
 			elif pouches:
 				interval = Weezly.INTERVAL
 			timers[&"fire"] = interval / (Router.RATE if disrupted else 1.)
@@ -224,7 +237,9 @@ func _advance(combatant: Combatant, delta: float) -> void:
 				spread = Router.SPREAD * (.6 if pawn.aiming else 1.)
 			var angle := combatant.volley * 2.39996
 			var offset := Vector2.from_angle(angle) * spread
-			if bucket:
+			if cards:
+				combatant.skill.cards.deal(self, pawn, combatant.fan, offset)
+			elif bucket:
 				chef.toss(self, pawn, offset, buffet)
 			elif pouches:
 				combatant.skill.weezly.wind_up(self, pawn, offset)
@@ -232,7 +247,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 				_fire(pawn, keyboard, emit, combatant, offset)
 			if emit and disrupted:
 				timers[&"bloom"] = .48
-			# An empty tin starts the same refill as R, even during its last throw.
+			# An empty hand or magazine starts the same refill as R.
 			if state.ammo == 0:
 				_reload(combatant)
 	elif keyboard:
@@ -259,6 +274,8 @@ func _fire(pawn: Pawn, keyboard: bool, emit: bool, combatant: Combatant, spread:
 	var hit: Dictionary = path.hit
 	var end: Vector3 = path.end
 	var target := hit.get("collider") as Pawn
+	if emit and _is_enemy(pawn, target) and _blocked(target, end - path.from, hit.position):
+		target = null
 	if keyboard:
 		pawn._state.transmitting = true
 		pawn._state.beam_end = hit.get("position", end)
@@ -293,6 +310,10 @@ func _resolve_melee(pawn: Pawn) -> void:
 		if pawn._state.kit == &"weezly":
 			_combatants[pawn._state.slot].skill.weezly.slap(self, pawn, closest)
 			return
+		if pawn._state.kit == &"akeel":
+			closest.apply_shove(closest.global_position - pawn.global_position, Akeel.PUSH)
+			_damage(pawn, closest, Akeel.SWIPE_DAMAGE, closest.global_position + TARGET_HEIGHT)
+			return
 		closest.apply_shove(closest.global_position - pawn.global_position)
 		_damage(pawn, closest, MELEE_DAMAGE, closest.global_position + TARGET_HEIGHT)
 
@@ -323,6 +344,12 @@ func _update_spill_slow(pawn: Pawn, delta: float) -> void:
 		timers[&"ayran_slow"] = delta
 
 
+# Only direct projectiles and beams call this. Melee, ground hazards and delayed
+# damage keep their existing behavior behind the gold card.
+func _blocked(target: Pawn, travel: Vector3, contact: Vector3) -> bool:
+	return target._state.kit == &"akeel" and _combatants[target._state.slot].skill.cards.block(self, target, travel, contact)
+
+
 func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3, charge := true) -> void:
 	_combatants[target._state.slot].skill.interrupt_meal(self, target)
 	# Report only the health and shield actually lost, excluding overkill.
@@ -330,7 +357,7 @@ func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3, charg
 	var absorbed := minf(target._state.shield, amount)
 	target._state.shield -= absorbed
 	target._state.hp = maxf(0.0, target._state.hp - (amount - absorbed))
-	if charge and source._state.kit in [&"ibrahim", &"omar", &"weezly"] and source._state.cooldowns.get(&"buffet", 0.) <= 0.:
+	if charge and source._state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel"] and source._state.cooldowns.get(&"buffet", 0.) <= 0.:
 		var cd := source._state.cooldowns
 		cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + dealt * .055)
 	_record(&"hit", source, position, target._state.slot, dealt)

@@ -8,7 +8,9 @@ const Gear := preload("res://cast/ibrahim_gear.gd")
 const HERO := preload("res://cast/ibrahim.glb")
 const Weezly := preload("res://cast/weezly_gear.gd")
 const RUNNER := preload("res://cast/weezly.glb")
-const SKINS := {&"ibrahim": HERO, &"omar": OMER, &"weezly": RUNNER}
+const Dealer := preload("res://cast/akeel_gear.gd")
+const AKEEL := preload("res://cast/akeel.glb")
+const SKINS := {&"ibrahim": HERO, &"omar": OMER, &"weezly": RUNNER, &"akeel": AKEEL}
 const Ink := preload("res://cast/ink_material.gd")
 const CLIPS := preload("res://cast/mannequin_animations.gd")
 const AIM := preload("res://cast/mannequin_aim.gd")
@@ -101,7 +103,7 @@ func _apply_look() -> void:
     _audio.reset()
     _next_impact = 0
     _aim.keyboard = false
-    _aim.pouches = false
+    _aim.dual_grip = false
     # Match the top of Ibrahim’s quiff without changing pawn collision or eye height.
     $Mannequin.scale = Vector3.ONE * (1.874 / 1.769 if _kit == &"weezly" else 1.)
     if _aim.heavy:
@@ -132,6 +134,7 @@ func _apply_look() -> void:
         &"ibrahim": _looks = Gear.new()
         &"omar": _looks = Bucket.new()
         &"weezly": _looks = Weezly.new()
+        &"akeel": _looks = Dealer.new()
         &"meshari": _looks = preload("res://cast/duel_looks.gd").new()
         _: return
     add_child(_looks)
@@ -178,18 +181,18 @@ func set_motion(speed: float, grounded: bool, aim_pitch: float,
 
 func _process(delta: float) -> void:
     _aim.advance_pose(delta, _action)
-    if _looks is Gear or _looks is Bucket or _looks is Weezly:
+    if _looks is Gear or _looks is Bucket or _looks is Weezly or _looks is Dealer:
         _looks.animate(delta)
 
 
 func play_event(event: GameEvent, tagged: Node3D = null) -> void:
     if _looks is Weezly:
         _looks.react(event, tagged)
-    elif _looks is Gear or _looks is Bucket:
+    elif _looks is Gear or _looks is Bucket or _looks is Dealer:
         _looks.react(event)
     match event.kind:
         &"fire", &"melee":
-            if not _looks is Weezly:
+            if not (_looks is Weezly or _looks is Dealer):
                 _play_action(event.kind)
             if not _muted and _kit not in SKINS:
                 var shot := event.kind == &"fire"
@@ -206,7 +209,7 @@ func play_event(event: GameEvent, tagged: Node3D = null) -> void:
                 _next_impact = now + 215
             _play_cue(&"impact", impact_audio if audible else null, event.position)
         &"dash":
-            if not _looks is Gear:
+            if not (_looks is Gear or _looks is Dealer):
                 var stream := RUSH if _kit == &"omar" else dash_audio
                 if _looks is Weezly:
                     stream = Bank.SFX[&"restock"]
@@ -224,7 +227,7 @@ func set_cues_muted(muted: bool) -> void:
         _audio.reset()
     if _looks is Gear:
         _looks.effects.muted = muted
-    elif muted and _looks is Weezly:
+    elif muted and (_looks is Weezly or _looks is Dealer):
         _looks.stop_sounds()
     for cue in _effects.get_children():
         if muted and cue is AudioStreamPlayer3D:
@@ -272,11 +275,19 @@ func _play_cue(kind: StringName, stream: AudioStream, origin: Vector3) -> void:
     cue.play(kind, stream, _muted, _audio.local_player)
 
 
+func preview_royal(spot: Vector3, normal: Vector3) -> void:
+    if _looks is Dealer:
+        if spot.is_finite():
+            _looks._fx.preview(spot, normal)
+        else:
+            _looks._fx.end_preview()
+
+
 func sync_presentation(state: PawnState, live: bool) -> void:
     _audio.sync(state, live)
     sync_router(state, live)
 
 
 func sync_router(state: PawnState, live: bool) -> void:
-    if _looks is Gear or _looks is Bucket or _looks is Weezly:
+    if _looks is Gear or _looks is Bucket or _looks is Weezly or _looks is Dealer:
         _looks.sync(state,live)

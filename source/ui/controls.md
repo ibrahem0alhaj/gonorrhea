@@ -9,13 +9,13 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 | Hold Shift | Sprint |
 | Tap Ctrl while running or sprinting | Slide |
 | Mouse | Aim and look |
-| Hold right mouse | Focus aim or preview Omer’s or Weezly’s throw |
+| Right mouse | Fan three cards with Akeel. Hold to preview Omer’s or Weezly’s throw or focus aim with other characters. |
 | Left mouse button | Fire |
 | R | Reload early. Every character reloads automatically when empty. |
-| F | Shove, Omer’s Whole Bucket or Weezly’s Double Slap |
+| F | Shove, Card Declined, Whole Bucket or Double Slap |
 | E | Character skill |
-| C | Dash, Blink, Belly Rush or Top Up |
-| V | Ibrahim’s Network Outage, Omer’s Open Buffet or Weezly’s Full Tin |
+| C | Dash, Blink, Side Slide, Belly Rush or Top Up |
+| V | Network Outage, Royal Flush, Open Buffet or Full Tin |
 | T | Place a target in Solo Practice |
 | Space | Jump |
 | Q | Swap shoulder camera |
@@ -24,7 +24,7 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 
 **Try a slide-jump.** Hold W and Shift, tap Ctrl once you’re moving, then press Space during the slide. You can steer gently or pull back to brake. Slopes change how far you slide. Try the downhill roads beside the citadel.
 
-Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. Dash takes 7 seconds to recharge. Ibrahim and Omer have unique movement skills on **C**.
+Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. Dash takes 7 seconds to recharge. Ibrahim, Akeel, Omer and Weezly have their own moves on **C**.
 
 ## Lobby
 
@@ -38,13 +38,26 @@ Press **Ready Up** to see the lineup and each player’s status. Choose **View K
 
 The score and clock sit at the top in multiplayer. In Free For All, **Rival** shows the highest score among your opponents.
 
-- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim, Omer and Weezly have a passive icon beside their name.
+- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim, Akeel, Omer and Weezly have a passive icon beside their name.
 - **Bottom center** shows each ability and its key. Watch the line underneath fill as it recharges. The icon lights up when ready.
-- **Bottom right** shows ammunition in segments. Each segment is one pouch for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
+- **Bottom right** shows ammunition in segments. Each segment is three cards for Akeel, one pouch for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
 
 A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
-Each character has a HUD color. Ibrahim’s is blue, Omer’s is red and Weezly’s is pink. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
+Each character has a HUD color. Ibrahim’s is blue, Akeel’s is gold, Omer’s is red and Weezly’s is pink. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
+
+A badge and a rising sound mark **Kill**, **Double Kill**, **Triple Kill**, **Quad Kill** and **Ace** on your fifth kill in one life. There’s no timer between kills. Further kills give the regular confirmation until you die or a new round begins.
+
+## Akeel
+
+Choose Akeel and ready up, then select **View Kit** under his model. He has 175 health and six volleys per deck.
+
+- **Left mouse · Card Burst** throws three cards in sequence. **Right mouse** fans them out together. Each deals 17 damage up to 40 m. **R** reloads all 18 cards in 1.25 s.
+- **Cashback** grants 15 shield for 3 s when all three cards from one volley hit the same enemy. A new payout refreshes the shield.
+- **C · Side Slide** moves 4 m sideways and throws a free fan. Hold **A** or **D** to pick the side. With neither held, Akeel slides toward the camera shoulder.
+- **E · Credit Limit** blocks incoming frontal shots for 2 s, then throws the gold card for 45 damage. Keep facing the shooter.
+- **F · Card Declined** deals 24 damage and pushes an enemy back 4 m. Follow up with a straight burst.
+- **V · Royal Flush** launches Akeel into the air. Hold to aim, then release to send nine cards toward the mark. They launch automatically after 1.4 s. Cover can stop individual cards.
 
 ## Weezly
 
@@ -88,7 +101,7 @@ After the set, choose **Play Again** to start a new set with the group. Choose *
 
 In King of the Hill, hold the marked Wi-Fi circle without opponents inside to score. When players from both teams enter, zone scoring pauses and the objective reads **Contested**.
 
-Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons, Omer’s arcs or Weezly’s split ring, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
+Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons, Akeel’s cards, Omer’s arcs or Weezly’s split ring, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
 
 **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
 

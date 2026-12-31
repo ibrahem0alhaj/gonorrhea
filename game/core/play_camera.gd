@@ -11,6 +11,8 @@ enum Target { CLEAR, ENEMY, FRIEND, HEAL, BLOCKED, FAR }
 var correction := Vector3.ZERO
 var focus := 0.
 var bucket_close := false
+var royal_spot := Vector3.INF
+var royal_normal := Vector3.UP
 var target := Target.CLEAR
 var arc := PackedVector3Array()
 var _eye := 1.5
@@ -31,6 +33,7 @@ func _ready() -> void:
 
 func inspect(pawn: Pawn) -> void:
 	arc.clear()
+	royal_spot = Vector3.INF
 	bucket_close = false
 	target = Target.CLEAR
 	if pawn._state.hp <= 0.:
@@ -38,9 +41,14 @@ func inspect(pawn: Pawn) -> void:
 	var kit := pawn._state.kit
 	var chef := kit == &"omar"
 	var reach := Aim.THROW_RANGE if chef else Router.BEAM_RANGE if kit == &"ibrahim" else Combat.FIRE_RANGE
+	if kit == &"akeel":
+		reach = Combat.Akeel.ROYAL_RANGE if pawn._state.cooldowns.get(&"royal", 0.) > 0. else Combat.Akeel.REACH
 	if kit == &"weezly":
 		reach = Combat.Weezly.REACH
 	var path := Aim.solution(pawn, reach)
+	if kit == &"akeel" and pawn._state.cooldowns.get(&"royal",0.) > 0. and not path.blocked:
+		royal_spot = path.end
+		royal_normal = Combat.Akeel.mark_normal(path)
 	_range = clampf(pawn.camera.global_position.distance_to(path.focus), 1.5, 25.)
 	var intended := path.target as Pawn
 	var hit := path.hit as Dictionary

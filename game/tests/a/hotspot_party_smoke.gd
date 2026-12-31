@@ -50,14 +50,22 @@ func _run() -> void:
 	# Measure smoothing in the open zone. At spawn the wall can retract the arm.
 	_settings(party[1])
 	await _skills(host)
+	await _footsteps(host)
 	host._rules.seconds_left = 0.001
 	await _until(func(): return party[3].match_view.repick, "Hotspot round closes")
 	_check(party[3].match_view.history[0].scores[0] >= 1, "Hotspot scoreboard receives host result")
+	host.set_lobby_kit(&"bajunaid")
+	party[3].set_lobby_kit(&"akeel")
+	await _until(func(): return host._lobby.model.players[3].kit == &"akeel", "Guest repicks Akeel")
 	host._rules.seconds_left = 0.001
 	await _until(func(): return party[3].match_view.number == 2, "Hotspot starts next round")
 	_check(party[3].match_view.scores == [0, 0] and party[3].match_view.objective == Vector2.ZERO,
 		"New round clears objective score and occupancy")
-	await create_timer(2.6).timeout
+	host._rules.seconds_left = .17
+	if await _until(func(): return party[3].match_view.phase == Phase.LIVE and party[3].local_pawn._state.kit == &"akeel",
+			"Remote Akeel enters round two"):
+		await _guest_dealer(host)
+		await _streak(host)
 	await _finish()
 
 
@@ -97,14 +105,11 @@ func _skills(host: PeerSession) -> void:
 	var cue := _cue_text(party[3], 0)
 	_check("Healed" in cue and "HP" not in cue, "Muath's recovery cue omits health numbers")
 	_cast(party[0])
-	await _until(func(): return party[2].pawn_for_slot(0).read_state().shield == 30.0, "Akeel shield replicates")
-	_check("Shield" in _cue_text(party[2], 0), "Akeel has a readable shield tell")
-	var effect := party[2].pawn_for_slot(0).get_node_or_null("VisualRoot/Avatar/Cues/shield")
-	if effect:
-		var voices := effect.find_children("*", "AudioStreamPlayer3D", true, false)
-		_check(voices.size() == 1 and voices[0].bus == &"Effects", "Existing cue audio follows Effects bus")
-	else:
-		_check(false, "Akeel reuses the existing shield effect")
+	var dealer := party[2].pawn_for_slot(0)
+	var cards: Node3D = dealer.get_node("VisualRoot/Avatar")._looks
+	await _until(func(): return dealer._state.cooldowns.get(&"credit_limit",0.) > 0. and cards._guard.visible,
+			"Teammate sees the gold guard")
+	_check(dealer._state.shield == 0., "Credit Limit leaves personal Cashback independent")
 	_cast(party[1])
 	await _until(func(): return party[2].pawn_for_slot(1)._state.cooldowns.get(&"hot",0.) > 0., "Omer's Hot Sauce replicates")
 	_check(party[2].pawn_for_slot(1).get_node("VisualRoot/Avatar")._looks._hot, "Teammates see glazed drumsticks")
@@ -137,6 +142,89 @@ func _skills(host: PeerSession) -> void:
 			"Host sees the can warning")
 	await _until(func(): return remote._looks._fx._spray != null and remote._looks._fx._spray.visible,
 			"Other clients see the burst")
+
+
+func _footsteps(host: PeerSession) -> void:
+	var owner := party[3].local_pawn.get_node("VisualRoot/Avatar/MotionAudio")
+	var observer := party[1].pawn_for_slot(3).get_node("VisualRoot/Avatar/MotionAudio")
+	_place(host, 3, Vector3(0,0,10))
+	await create_timer(.19).timeout
+	var a: int = owner._next
+	var b: int = observer._next
+	party[3].set_local_input(Vector2.UP, 0., 0., 0, false, InputFrame.Action.SPRINT)
+	await _until(func(): return owner._next != a and observer._next != b, "Guest and observer both trigger Weezly's steps")
+	party[3].set_local_input(Vector2.ZERO, 0., 0.)
+	var sneakers := preload("res://audio/sound_bank.gd").SNEAKERS
+	_check(owner._steps[a].stream in sneakers and owner._steps[a].bus == &"Own steps"
+			and observer._steps[b].stream in sneakers and observer._steps[b].bus == &"Effects"
+			and observer._steps[b].max_distance > 0., "Local volume control and spatial enemy footsteps")
+
+
+func _guest_dealer(host: PeerSession) -> void:
+	var guest := party[3]
+	var dealer := host.pawn_for_slot(3)
+	var cards: Node3D = party[1].pawn_for_slot(3).get_node("VisualRoot/Avatar")._looks
+	_place(host, 3, Vector3(0,0,10), 175.)
+	await create_timer(.2).timeout
+	guest.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.FIRE, true)
+	await _until(func(): return cards._move == &"fan" and guest.local_pawn._state.ammo == 15, "Guest fires one instant fan")
+	guest.set_local_input(Vector2.ZERO, 0., 0.)
+	await create_timer(.58).timeout
+	guest.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.FIRE)
+	await _until(func(): return cards._move == &"single" and cards._spent == 3 and dealer._state.ammo == 12,
+			"All three straight throws reach the other client")
+	dealer._state.cooldowns[&"battery"] = 100.
+	guest.set_local_input(Vector2.ZERO, 0., -.39, InputFrame.Action.ULTIMATE, false, 0, false, true)
+	await _until(func(): return cards._crown.visible, "Observer sees Royal Flush aiming")
+	await create_timer(.41).timeout
+	_check(dealer._state.cooldowns.get(&"royal",0.) > .4, "Guest holds past tap window without auto-release")
+	guest.set_local_input(Vector2.ZERO, 0., -.45)
+	await _until(func(): return cards._fx._fuse > 0. and dealer._state.cooldowns.get(&"royal",0.) == 0.,
+			"Guest release sends the converging cards and mark")
+	await create_timer(.86).timeout
+	_check(cards._fx._active.is_empty() and not cards._fx._mark.visible, "Royal Flush flights and marker cleared")
+
+
+func _streak(host: PeerSession) -> void:
+	# Use real damage, events and owner feedback, only shortening the respawn clock.
+	var guest := party[3]
+	var hud: Control = _main(guest).get_node("HUD/Shell").instruments
+	var shoulder := preload("res://combat/pawn.gd").SHOULDER_OFFSET
+	var feedback := guest._feedback
+	var pitch := 0.
+	_place(host, 3, Vector3(0,0,10), 175.)
+	guest.set_local_input(Vector2.ZERO,0.,0.,InputFrame.Action.RELOAD)
+	if not await _until(func(): return guest.local_pawn._state.ammo == 18, "Guest shuffles six fresh hands"):
+		return
+	for count in range(1,7):
+		_place(host, 0, Vector3(shoulder,0,4), 10.)
+		await create_timer(.1).timeout
+		guest.set_local_input(Vector2.ZERO,0.,0.,InputFrame.Action.FIRE)
+		if not await _until(func(): return guest._life_kills == count, "Guest gets kill %d exactly once" % count):
+			return
+		_check(hud._medal.visible and hud._medal.streak == count, "Medal follows confirmed KO %d" % count)
+		_check(feedback.stream == feedback.FINISH and feedback.bus == &"Effects" and
+				(feedback.pitch_scale > pitch if count <= 5 else feedback.pitch_scale == 1.), "Pitch rises to Ace only")
+		_check(not host._life_kills and not party[1]._life_kills, "Observers do not inherit the local streak")
+		pitch = feedback.pitch_scale
+		host._rules.respawn_left[0] = .05
+		await create_timer(.56).timeout
+	_place(host, 3, Vector3(shoulder,0,4), 1.)
+	host.set_local_input(Vector2.ZERO,0.,0.)
+	await physics_frame
+	_place(host, 0, Vector3(0,0,10))
+	# A respawn can restore the host's camera a tick after placement.
+	await create_timer(.42).timeout
+	var aim := preload("res://combat/aim.gd")
+	await _until(func(): return aim.solution(host.local_pawn, 40.).target == host.pawn_for_slot(3),
+			"Return shot has a clear line to the guest")
+	host.set_local_input(Vector2.ZERO,0.,0.,InputFrame.Action.FIRE)
+	await _until(func(): return host._life_kills == 1 and guest._life_kills == 0 and not hud._medal.visible,
+			"Death clears the guest's streak and awards the host")
+	host._rules.seconds_left = .001
+	await _until(func(): return guest.match_view.repick, "Second round closes")
+	host._rules.seconds_left = .001
+	await _until(func(): return guest.match_view.number == 3 and host._life_kills == 0, "Round resets the surviving streak")
 
 
 func _settings(peer: PeerSession) -> void:

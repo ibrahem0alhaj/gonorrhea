@@ -29,7 +29,7 @@ var _wet := 0
 func build(_kit: StringName, avatar: Node3D) -> void:
 	_avatar = avatar
 	_aim = avatar._aim
-	_aim.pouches = true
+	_aim.dual_grip = true
 	if _parts.is_empty():
 		var template := PARTS.instantiate()
 		for part: MeshInstance3D in template.find_children("*", "MeshInstance3D", true, false):
@@ -249,8 +249,8 @@ func animate(dt: float) -> void:
 	l += Vector3(.114,.038,.055)*dash
 	r += Vector3(.115,-.054,.072)*dash
 	_aim.throw_turn = turn
-	_aim.pouch_hand = Transform3D(Basis.from_euler(palm),r)
-	_aim.tin_hand = Transform3D(Basis.from_euler(bowl),l)
+	_aim.right_hand = Transform3D(Basis.from_euler(palm),r)
+	_aim.left_hand = Transform3D(Basis.from_euler(bowl),l)
 	_hinge.rotation.z = lid
 	_tin.visible = can_scale > .01
 	_tin.scale = Vector3.ONE * maxf(.01,can_scale)

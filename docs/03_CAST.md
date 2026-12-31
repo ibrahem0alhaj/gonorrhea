@@ -1,11 +1,11 @@
 # Ten friends · ten ways to ruin a normal dinner
 
-Ibrahim and Omer have individual kits, movement profiles and health pools. Omer uses a wider collision capsule. The remaining eight share a weapon and have distinct signature skills. Every character reloads automatically after the last shot. Press R to reload early. Roles below are design notes. Character selection shows names and ability details.
+Ibrahim, Akeel, Omer and Weezly have individual kits. Omer uses a wider collision capsule. Six friends share a weapon and have distinct signature skills. All weapons reload automatically when empty. Press R to reload early. The lobby shows each name, with View Kit under each player in the lineup.
 
 | Character | Role | E · signature | Cooldown | F · melee |
 |---|---|---|---:|---|
 | [Ibrahim](#ibrahim) | Recon | Ping | 18 s | Keyboard slap |
-| [Akeel](#akeel) | Defense | Credit Limit | 19 s | Gold card swipe |
+| [Akeel](#akeel) | Duelist | Credit Limit | 14 s | Card Declined |
 | [Bajunaid](#bajunaid) | Close burst | Warranty Void | 17 s | Tape roll swing |
 | [Omer](#omer) | Sustain | Hot Sauce | 21 s | Whole Bucket |
 | [Weezly](#weezly) | Combo | Pop Off | 6 s | Double Slap |
@@ -37,21 +37,16 @@ Ibrahim and Omer have individual kits, movement profiles and health pools. Omer 
 
 ## Akeel
 
-A Saudi big spender who tries to put the entire match on his dad’s points card. Gold shades, tailored jacket and a bank card the size of a tray.
+[Design sheet](../source/cast/akeel_kit.png) · [Editable rig](../source/cast/akeel.blend) · [Recorded effects](AKEEL_AUDIO.txt)
 
-**Credit Limit · 19 s** — Apply 30 temporary HP for 3.5 s, consumed first. Cannot stack or be healed. Never converts to permanent HP.
+Akeel wears a plain white thobe over a rounded belly, a draped red and white shemagh, black agal, low black sunglasses and black sharqi sandals. He has a short beard and 175 health.
 
-**Play** — Use before crossing an open lane. A bright gold receipt counts down the shield. **Counter** — Bait the gold glow and wait it out.
-
-**Voice** · Saudi Arabic
-
-وش يعني الرصيد ما يكفي؟
-
-*What do you mean, insufficient funds?*
-
-English alternate — “Do you accept installments?”
-
-**Test** — Track damage absorbed and whether two extra hits decide most duels.
+- **Card Burst** sends three cards in sequence. Right click fans three at once. Each travels up to 40 m and deals 17 damage. R shuffles 18 cards in 1.25 s.
+- **Cashback** gives 15 shield for 3 s when all three cards of one volley hit the same enemy. It refreshes without stacking.
+- **C · Side Slide** moves 4 m sideways and throws a free fan. A or D picks the side. The default is the active shoulder. Recharge takes 7 s.
+- **E · Credit Limit** blocks frontal shots for 2 s, then automatically throws the gold card for 45 damage. Recharge takes 14 s. Flank him or use melee.
+- **F · Card Declined** swipes a metal card for 24 damage and pushes the target back 4 m. Recharge takes 3 s.
+- **V · Royal Flush** leaps and aims for up to 1.4 s. Release to send nine arcing cards toward the mark within 28 m. Each deals 14 damage. Cover can intercept individual cards.
 
 ## Bajunaid
 
