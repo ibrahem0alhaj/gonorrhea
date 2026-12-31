@@ -2,10 +2,12 @@ extends Control
 ## Crisp single-ink markings shared by the lobby, match HUD and scoreboard.
 
 const GLYPHS := {
-	&"heartbreaker": preload("res://ui/icons/heartbreaker.svg"),
-	&"glint": preload("res://ui/icons/glint.svg"),
-	&"letter": preload("res://ui/icons/letter.svg"),
-	&"stride": preload("res://ui/icons/stride.svg"),
+	&"pouch": preload("res://ui/icons/pouch.svg"),
+	&"restock": preload("res://ui/icons/restock.svg"),
+	&"pop_off": preload("res://ui/icons/pop_off.svg"),
+	&"double_slap": preload("res://ui/icons/double_slap.svg"),
+	&"full_tin": preload("res://ui/icons/full_tin.svg"),
+	&"cling": preload("res://ui/icons/cling.svg"),
 	&"drumstick": preload("res://ui/icons/drumstick.svg"),
 	&"rush": preload("res://ui/icons/rush.svg"),
 	&"sauce": preload("res://ui/icons/sauce.svg"),

@@ -1,0 +1,61 @@
+Unread · Weezly sound effects · v1.13.0
+
+All 13 clips come from individual Freesound uploads marked CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source audio retrieved on 29 December 2026 from the creator pages below.
+Each game file uses one existing recording. We trimmed the selected
+section, removed rumble, softened high frequencies, faded the edges
+and adjusted gain. The refill also uses peak compression.
+The game files use 48 kHz stereo 16-bit PCM.
+
+Wrist flick 1 · flick1.wav
+Swipe Whoosh by qubodup
+https://freesound.org/people/qubodup/sounds/60007/
+
+Wrist flick 2 · flick2.wav
+Whoosh by qubodup
+https://freesound.org/people/qubodup/sounds/60013/
+
+Wrist flick 3 · flick3.wav
+SWOSH 27 by qubodup
+https://freesound.org/people/qubodup/sounds/60014/
+
+Wet impact 1 · stick1.wav
+Wet Splat 2.mp3 by nebulasnails
+https://freesound.org/people/nebulasnails/sounds/495117/
+
+Wet impact 2 · stick2.wav
+Wet Splat 1.mp3 by nebulasnails
+https://freesound.org/people/nebulasnails/sounds/495118/
+
+Tin refill · refill_tin.wav
+Plastic Lid Open and Close by Kodack
+https://freesound.org/people/Kodack/sounds/256313/
+
+Top Up dash · restock.wav
+Swish.aif by soundpost
+https://freesound.org/people/soundpost/sounds/173272/
+
+Pop Off squeeze · squeeze.wav
+Splat/Squish 1 by mrickey13
+https://freesound.org/people/mrickey13/sounds/515618/
+
+Pop Off burst · pop_off.wav
+Balloon Pop by little_dog4000
+https://freesound.org/people/little_dog4000/sounds/478764/
+
+Double Slap hit · slap.wav
+wet thwack by adviseme333
+https://freesound.org/people/adviseme333/sounds/679391/
+
+Full Tin launch · heave.wav
+whoosh_short_low.wav by DJT4NN3R
+https://freesound.org/people/DJT4NN3R/sounds/449992/
+
+Full Tin landing · tin_land.wav
+tin_can_full by j1987
+https://freesound.org/people/j1987/sounds/829243/
+
+Full Tin burst · spillout.wav
+Big Water Splash by qubodup
+https://freesound.org/people/qubodup/sounds/442773/

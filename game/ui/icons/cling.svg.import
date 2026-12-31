@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yy15lfnstsog"
-path="res://.godot/imported/stride.svg-88a2634fec96d141c57ede92312c0ee2.ctex"
+uid="uid://nltobwu2kfvi"
+path="res://.godot/imported/cling.svg-d3b401fe2328d9fa84bdd81975f0cb14.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/stride.svg"
-dest_files=["res://.godot/imported/stride.svg-88a2634fec96d141c57ede92312c0ee2.ctex"]
+source_file="res://ui/icons/cling.svg"
+dest_files=["res://.godot/imported/cling.svg-d3b401fe2328d9fa84bdd81975f0cb14.ctex"]
 
 [params]
 

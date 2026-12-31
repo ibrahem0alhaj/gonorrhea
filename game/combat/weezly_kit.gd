@@ -1,177 +1,239 @@
 extends RefCounted
-## The host owns all rays, movement credit, exposure and flower impacts.
+## One host-side instance per Weezly. Each throw and each target's stack belongs
+## to this caster. Clients only animate the reported launches and contacts.
 const Pawn := preload("res://combat/pawn.gd")
 const Aim := preload("res://combat/aim.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
-const SHELLS := 6
+const CAPACITY := 6
 const RELOAD := 1.55
-const INTERVAL := .67
-const REACH := 16.
-const PELLET := 7.
-const CHARGED_PELLET := 10.
-const RUN_METRES := 14.
-const FLASH_WINDUP := .32
-const FLASH_RADIUS := 13.
-const FLASH_DURATION := 1.85
-const FLASH_COOLDOWN := 16.
-const MARK_RANGE := 24.
+const INTERVAL := .38
+const RELEASE := .10
+const REACH := 24.
+const DAMAGE := 26.
+const LIMIT := 3
+const STICK_TIME := 5.
+const POP_DAMAGE := 16.
+const POP_COOLDOWN := 6.
+const SLAP_DAMAGE := 20.
+const SLAP_COOLDOWN := 4.
+const RESTOCK := 2
+const HEAVE := .30
+const CAN_SPEED := 20.
+const FUSE := .75
 const RADIUS := 4.5
-const WARNING := 1.1
-const WAVE_COUNT := 5
-const WAVE_INTERVAL := .4
-const WAVE_DAMAGE := 26.
-
-var _mark := Vector3.ZERO
-var _waves := 0
-var _next_wave := 0.
+const BURST_DAMAGE := 52.
 
 
-static func _cue(host, pawn: Pawn, phase: StringName, point: Vector3, data := {}) -> void:
+class Throw:
+	var id: int
+	var origin: Vector3
+	var velocity: Vector3
+	var large: bool
+	var age := 0.
+
+
+class Stack:
+	var pawn: Pawn
+	var registration: WeakRef
+	var amount := 0
+	var remaining := 0.
+
+
+var _stacks: Dictionary[int, Stack] = {}
+var _flight: Array[Throw] = []
+var _wind := 0.
+var _large := false
+var _spread := Vector2.ZERO
+var _dash := false
+var _fuse := 0.
+var _center := Vector3.ZERO
+
+
+func _cue(host, pawn: Pawn, phase: StringName, data := {}, target := -1) -> void:
 	data[&"kit"] = &"weezly"
 	data[&"phase"] = phase
-	data[&"point"] = point
-	host._record(&"skill", pawn, point, -1, data)
+	host._record(&"skill", pawn, data.get("point", pawn.global_position), target, data)
 
 
-static func pellet_offset(i: int, focused: bool) -> Vector2:
-	if i == 0:
-		return Vector2.ZERO
-	# Two staggered groups keep a useful centre at the edge of the cone.
-	var radius := .036 if i <= 3 else .082
-	var angle := (i - 1) * TAU / 3. if i <= 3 else (i - 4) * TAU / 5. + .42
-	return Vector2.from_angle(angle) * radius * (.78 if focused else 1.)
+func wind_up(host, pawn: Pawn, spread: Vector2) -> void:
+	_wind = RELEASE
+	_spread = spread
+	_large = false
+	_cue(host, pawn, &"draw")
 
 
-static func shoot(host, pawn: Pawn, drift: Vector2) -> void:
+func start_can(host, pawn: Pawn) -> bool:
 	var cd := pawn._state.cooldowns
-	var ready: bool = cd.get(&"stride", 0.) >= 1.
-	if ready:
-		cd[&"stride"] = 0.
-	var path := Aim.solution(pawn, REACH, drift)
-	var start: Vector3 = path.from
-	var axis: Vector3 = path.end - start
-	var payload := {"charged": ready, "aim": pawn.aiming}
-	if path.blocked or axis.length_squared() < .000001:
-		host._record(&"fire", pawn, start, -1, payload)
-		return
-	# Converge on the crosshair, then spread from the muzzle. Each ray
-	# terminates at the first surface. One damage event per victim per shot.
-	var basis := Basis.looking_at(axis, Vector3.UP if absf(axis.normalized().y) < .999 else Vector3.FORWARD)
-	var victims: Dictionary[Pawn, float] = {}
-	var impacts: Dictionary[Pawn, Vector3] = {}
-	var end: Vector3 = path.hit.get("position", path.end)
-	host._record(&"fire", pawn, end, -1, payload)
-	for i in 9:
-		var offset := pellet_offset(i, pawn.aiming)
-		var ray := basis * Vector3(offset.x, offset.y, -1.).normalized()
-		var hit := Aim.trace(pawn, start, start + ray * REACH)
-		var other := hit.get("collider") as Pawn
-		if not host._is_enemy(pawn, other):
-			continue
-		var falloff := 1. - .65 * smoothstep(5., REACH, start.distance_to(hit.position))
-		victims[other] = victims.get(other, 0.) + (CHARGED_PELLET if ready else PELLET) * falloff
-		impacts[other] = hit.position
-	for other in victims:
-		host._damage(pawn, other, victims[other], impacts[other])
-
-
-static func start_flash(host, pawn: Pawn) -> void:
-	pawn._state.cooldowns[&"glint"] = FLASH_WINDUP
-	_cue(host, pawn, &"glint", pawn.camera_pivot.global_position)
-
-
-static func _flash(host, pawn: Pawn) -> void:
-	var origin := pawn.camera_pivot.global_position + Vector3.UP * .18
-	_cue(host, pawn, &"flash", origin)
-	for entry in host._combatants.values():
-		var target: Pawn = entry.pawn
-		if not host._is_enemy(pawn, target):
-			continue
-		var eyes := target.camera_pivot.global_position
-		var to_light := origin - eyes
-		var distance := to_light.length()
-		if distance >= FLASH_RADIUS or Aim.trace(pawn, origin, eyes, GameContract.WORLD_LAYER):
-			continue
-		var facing := -target.camera.global_basis.z.dot(to_light.normalized())
-		var exposure := lerpf(.13, 1., smoothstep(-.15, .72, facing))
-		exposure *= 1. - smoothstep(6., FLASH_RADIUS, distance)
-		var cd := target._state.cooldowns
-		cd[&"blind"] = maxf(cd.get(&"blind", 0.), FLASH_DURATION * exposure)
-
-
-func start_letter(host, pawn: Pawn) -> bool:
-	var cd := pawn._state.cooldowns
-	if _waves or cd.get(&"battery", 0.) < 100. or cd.get(&"outage", 0.) > 0. or cd.get(&"ult_lock", 0.) > 0.:
+	if _wind > 0. or _fuse > 0. or cd.get(&"battery", 0.) < 100. \
+			or cd.get(&"outage", 0.) > 0. or cd.get(&"ult_lock", 0.) > 0.:
 		return false
-	var path := Aim.solution(pawn, MARK_RANGE)
-	# Allow aiming at feet, an enemy or a wall. Drop the marker onto the
-	# near side of the first obstruction. A sky shot never spends charge.
-	var contact: Dictionary = path.hit
-	var foot: Dictionary = {}
-	if not path.blocked and contact:
-		var near: Vector3 = contact.position + contact.normal * .09
-		foot = Aim.trace(pawn, near, near + Vector3.DOWN * 5., GameContract.WORLD_LAYER)
-	if foot.is_empty() or foot.normal.y < .7 or pawn.global_position.distance_to(foot.position) > MARK_RANGE \
-			or Aim.trace(pawn, pawn.camera_pivot.global_position, foot.position + Vector3.UP * .12, GameContract.WORLD_LAYER):
-		cd[&"no_floor"] = .96
-		return false
-	_mark = foot.position
-	_waves = WAVE_COUNT
-	_next_wave = WARNING
-	cd.erase(&"no_floor")
 	cd[&"battery"] = 0.
 	cd[&"ult_lock"] = 12. if host.practice else Router.MIN_ULT_TIME
-	_cue(host, pawn, &"letter", _mark, {"normal": foot.normal})
+	cd[&"fire"] = maxf(cd.get(&"fire", 0.), HEAVE + .25)
+	_wind = HEAVE
+	_spread = Vector2.ZERO
+	_large = true
+	_cue(host, pawn, &"heave")
 	return true
 
 
-func _wave(host, pawn: Pawn) -> void:
+func _release(host, pawn: Pawn) -> void:
+	var path := Aim.solution(pawn, REACH, _spread)
+	var item := Throw.new()
+	item.id = host._last_tick
+	item.large = _large
+	item.origin = path.from
+	if path.blocked:
+		_contact(host, pawn, item, item.origin, Vector3.UP, null)
+		return
+	var offset: Vector3 = path.end - path.from
+	if item.large:
+		var duration := maxf(.01, offset.length() / CAN_SPEED)
+		item.velocity = offset.normalized() * CAN_SPEED - Aim.GRAVITY * (.5 * duration)
+	else:
+		item.velocity = Aim.launch(path)
+	_flight.append(item)
+	_cue(host, pawn, &"launch", {"id": item.id, "point": item.origin, "v": item.velocity, "large": item.large})
+
+
+func _advance(host, pawn: Pawn, item: Throw, delta: float) -> bool:
+	var from := Aim.point(item.origin, item.velocity, item.age)
+	var lifetime := REACH / (CAN_SPEED if item.large else Aim.THROW_SPEED)
+	item.age = minf(lifetime, item.age + delta)
+	var to := Aim.point(item.origin, item.velocity, item.age)
+	var hit := Aim.trace(pawn, from, to)
+	if hit:
+		_contact(host, pawn, item, hit.position, hit.normal, hit.collider as Pawn)
+	elif item.age < lifetime:
+		return false
+	elif item.large:
+		_arm(host, pawn, item.id, to, Vector3.UP, false)
+	else:
+		_cue(host, pawn, &"miss", {"id": item.id})
+	return true
+
+
+func _contact(host, pawn: Pawn, item: Throw, at: Vector3, normal: Vector3, other: Pawn) -> void:
+	if normal.is_zero_approx():
+		normal = Vector3.UP
+	if item.large:
+		_arm(host, pawn, item.id, at + normal * .16, normal, true)
+		return
+	_cue(host, pawn, &"splat", {"id": item.id, "point": at, "normal": normal})
+	if host._is_enemy(pawn, other):
+		host._damage(pawn, other, DAMAGE, at)
+		_stick(host, pawn, other, 1)
+
+
+func slap(host, pawn: Pawn, other: Pawn) -> void:
+	var at := other.global_position + Vector3.UP
+	_cue(host, pawn, &"slap", {"point": at})
+	host._damage(pawn, other, SLAP_DAMAGE, at)
+	_stick(host, pawn, other, 2)
+
+
+func _arm(host, pawn: Pawn, id: int, at: Vector3, normal: Vector3, landed: bool) -> void:
+	_center = at
+	_fuse = FUSE
+	_cue(host, pawn, &"arm", {"point": at, "normal": normal, "landed": landed, "id": id})
+
+
+func _burst(host, pawn: Pawn) -> void:
+	_cue(host, pawn, &"burst", {"point": _center})
 	for entry in host._combatants.values():
-		var target: Pawn = entry.pawn
-		if not host._is_enemy(pawn, target):
+		var other: Pawn = entry.pawn
+		if not host._is_enemy(pawn, other):
 			continue
-		var offset := target.global_position - _mark
-		if absf(offset.y) > 2.6 or Vector2(offset.x, offset.z).length_squared() > RADIUS * RADIUS:
+		var center := other.global_position + Vector3.UP * other.collider.position.y
+		if center.distance_squared_to(_center) > RADIUS * RADIUS:
 			continue
-		var center := target.global_position + target.collider.position
-		if not Aim.trace(pawn, _mark + Vector3.UP * .85, center, GameContract.WORLD_LAYER):
-			host._damage(pawn, target, WAVE_DAMAGE, center, false)
+		if Aim.trace(pawn, _center, center, GameContract.WORLD_LAYER):
+			continue
+		host._damage(pawn, other, BURST_DAMAGE, center, false)
+		_stick(host, pawn, other, LIMIT)
+
+
+func _stick(host, pawn: Pawn, target: Pawn, amount: int) -> void:
+	if not host._is_enemy(pawn, target):
+		return
+	var slot := target._state.slot
+	if not _stacks.has(slot) or _stacks[slot].pawn != target:
+		_stacks[slot] = Stack.new()
+		_stacks[slot].pawn = target
+		_stacks[slot].registration = weakref(host._combatants[slot])
+	var tag := _stacks[slot]
+	tag.amount = mini(LIMIT, tag.amount + amount)
+	tag.remaining = STICK_TIME
+	_cue(host, pawn, &"stick", {"count": tag.amount}, slot)
+	_readout(pawn)
+
+
+func _readout(pawn: Pawn) -> void:
+	var strongest := 0
+	for tag: Stack in _stacks.values():
+		strongest = maxi(strongest, tag.amount)
+	pawn._state.cooldowns[&"stuck"] = float(strongest)
+
+
+func pop(host, pawn: Pawn) -> bool:
+	var spent := false
+	for slot: int in _stacks.keys():
+		var tag := _stacks[slot]
+		if not is_instance_valid(tag.pawn) or not host._is_enemy(pawn, tag.pawn):
+			continue
+		if not spent:
+			_cue(host, pawn, &"squeeze")
+			spent = true
+		var at := tag.pawn.global_position + Vector3.UP
+		_stacks.erase(slot)
+		_cue(host, pawn, &"pop", {"point": at, "count": tag.amount}, slot)
+		host._damage(pawn, tag.pawn, POP_DAMAGE * tag.amount, at)
+	if spent:
+		_readout(pawn)
+	return spent
 
 
 func step(host, pawn: Pawn, dt: float) -> bool:
 	var state := pawn._state
 	var cd := state.cooldowns
-	if state.gait in [PawnState.Gait.RUN, PawnState.Gait.SPRINT] and pawn.is_on_floor() \
-			and not pawn.dashed_this_step and cd.get(&"shove_active", 0.) <= 0.:
-		var travel := pawn.get_position_delta()
-		var metres := minf(Vector2(travel.x, travel.z).length(), pawn.profile.sprint * dt)
-		cd[&"stride"] = minf(1., cd.get(&"stride", 0.) + metres / RUN_METRES)
-	if _waves > 0:
-		_next_wave -= dt
-		while _waves > 0 and _next_wave <= .00001:
-			if _waves == WAVE_COUNT:
-				_cue(host, pawn, &"shower", _mark)
-			_wave(host, pawn)
-			_waves -= 1
-			_next_wave += WAVE_INTERVAL
-	else:
-		var time := 16. if host.practice else Router.CHARGE_TIME
-		cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + dt * 100. / time)
-	if cd.has(&"no_floor"):
-		cd[&"no_floor"] = maxf(0., cd[&"no_floor"] - dt)
-	if cd.get(&"glint", 0.) > 0.:
-		cd[&"glint"] -= dt
-		if cd[&"glint"] <= .00001:
-			cd.erase(&"glint")
-			_flash(host, pawn)
-		return true
-	return false
+	if pawn.dashed_this_step and not _dash and state.ammo < CAPACITY:
+		state.ammo = mini(CAPACITY, state.ammo + RESTOCK)
+		cd[&"reload"] = 0.
+	_dash = pawn.dashed_this_step
+	var time := 16. if host.practice else Router.CHARGE_TIME
+	cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + dt * 100. / time)
+	for slot: int in _stacks.keys():
+		var tag := _stacks[slot]
+		tag.remaining -= dt
+		# A practice target or respawn can reuse both the slot and Pawn.
+		if tag.remaining <= .00001 or not is_instance_valid(tag.pawn) \
+				or tag.registration.get_ref() != host._combatants.get(slot) or not host._is_enemy(pawn, tag.pawn):
+			_stacks.erase(slot)
+			_cue(host, pawn, &"clear", {}, slot)
+			_readout(pawn)
+	if _fuse > 0.:
+		_fuse = maxf(0., _fuse - dt)
+		if _fuse <= .00001:
+			_fuse = 0.
+			_burst(host, pawn)
+	for i in range(_flight.size() - 1, -1, -1):
+		if _advance(host, pawn, _flight[i], dt):
+			_flight.remove_at(i)
+	if _wind <= 0.:
+		return false
+	_wind -= dt
+	if _wind <= .00001:
+		_wind = 0.
+		_release(host, pawn)
+	return true
 
 
 func cancel(host, pawn: Pawn) -> void:
-	var cd := pawn._state.cooldowns
-	if cd.erase(&"glint") or _waves:
-		_cue(host, pawn, &"cancel", pawn.global_position)
-	_waves = 0
-	cd.erase(&"stride")
-	cd.erase(&"no_floor")
+	if _wind > 0. or _fuse > 0. or not _flight.is_empty() or not _stacks.is_empty():
+		_cue(host, pawn, &"cancel")
+	_wind = 0.
+	_fuse = 0.
+	_dash = false
+	_flight.clear()
+	_stacks.clear()
+	pawn._state.cooldowns.erase(&"stuck")

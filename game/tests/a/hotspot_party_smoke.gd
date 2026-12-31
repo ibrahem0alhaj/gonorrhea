@@ -110,33 +110,33 @@ func _skills(host: PeerSession) -> void:
 	_check(party[2].pawn_for_slot(1).get_node("VisualRoot/Avatar")._looks._hot, "Teammates see glazed drumsticks")
 	_place(host, 2, Vector3(0, 0, -12))
 	_place(host, 1, Vector3(4, 0, -8), 55)
-	var start := host.pawn_for_slot(2).global_position
 	party[2].set_local_input(Vector2.ZERO, PI, 0)
 	await create_timer(.12).timeout
-	_cast(party[3])
-	await _until(func(): return party[2].local_pawn._state.cooldowns.get(&"blind", 0.) > 1.,
-			"Remote victim receives the host's flash duration")
-	_check(party[3].local_pawn._state.cooldowns.get(&"blind", 0.) == 0. and
-			party[1].local_pawn._state.cooldowns.get(&"blind", 0.) == 0., "Weezly and his team keep vision")
+	var caster := party[3].local_pawn
+	var remote := party[1].pawn_for_slot(3).get_node("VisualRoot/Avatar")
 	party[3].set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.MELEE)
-	await _until(func(): return _hp(party[3], 2) == 76.0, "Host registers one high-top kick")
-	await create_timer(0.3).timeout
-	_check(absf(host.pawn_for_slot(2).global_position.distance_to(start) - 3.0) < 0.1, "Kick travels three metres once")
-	_check(party[2].local_pawn.global_position.distance_to(host.pawn_for_slot(2).global_position) < 0.15,
-		"Predicted victim converges after kick")
-	var cd := host.pawn_for_slot(3)._state.cooldowns
-	cd[&"battery"] = 100.
-	cd[&"stride"] = 1.
-	await _until(func(): return party[3].local_pawn._state.cooldowns.get(&"stride",0.) == 1.,
-			"Charged shot replicates to its owner")
-	party[3].set_local_input(Vector2.ZERO, 0, -.38, InputFrame.Action.ULTIMATE)
-	await _until(func(): return party[0].pawn_for_slot(3).get_node("VisualRoot/Avatar")._looks._letter.visible,
-			"Host sees Weezly's placement")
-	await _until(func(): return party[1].pawn_for_slot(3).get_node("VisualRoot/Avatar")._looks._letter._falling,
-			"Other clients see the rose shower")
+	await _until(func(): return _hp(party[3],2) == 80. and caster._state.cooldowns.get(&"stuck",0.) == 2.,
+			"Slap replicates 20 damage and two stuck pouches")
+	await _until(func(): return remote._looks._fx._tags.has(2), "Observer attaches pouches to the victim")
+	await create_timer(.36).timeout
+	_cast(party[3])
+	await _until(func(): return _hp(party[2],2) == 48. and not remote._looks._fx._tags.has(2),
+			"Pop removes the observer's pouches and damages only the tagged opponent")
+	_place(host, 2, Vector3(preload("res://combat/pawn.gd").SHOULDER_OFFSET,0,-14))
+	await create_timer(.14).timeout
 	party[3].set_local_input(Vector2.ZERO, 0, 0, InputFrame.Action.FIRE)
-	await _until(func(): return party[3].local_pawn._state.ammo == 5 and party[3].local_pawn._state.cooldowns.stride == 0.,
-			"Host consumes a charged Heartbreaker shot")
+	await _until(func(): return caster._state.ammo == 5 and _hp(party[3],2) == 74.,
+			"Remote pouch hits on the host and consumes one slot")
+	party[3].set_local_input(Vector2.RIGHT, 0, 0, InputFrame.Action.DASH)
+	await _until(func(): return caster._state.ammo == 6, "Dash refills on the owner")
+	party[3].set_local_input(Vector2.ZERO,0,0)
+	await create_timer(.35).timeout
+	host.pawn_for_slot(3)._state.cooldowns[&"battery"] = 100.
+	party[3].set_local_input(Vector2.ZERO, 0, -.38, InputFrame.Action.ULTIMATE)
+	await _until(func(): return party[0].pawn_for_slot(3).get_node("VisualRoot/Avatar")._looks._fx._fuse > 0.,
+			"Host sees the can warning")
+	await _until(func(): return remote._looks._fx._spray != null and remote._looks._fx._spray.visible,
+			"Other clients see the burst")
 
 
 func _settings(peer: PeerSession) -> void:

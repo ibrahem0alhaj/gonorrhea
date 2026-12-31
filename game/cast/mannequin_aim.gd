@@ -21,8 +21,10 @@ var heavy_speed := 0.
 var hurl := 0.
 var heave := 0.
 var rushing := 0.
-var scatter := false
-var scatter_grip := Transform3D.IDENTITY
+var pouches := false
+var pouch_hand := Transform3D.IDENTITY
+var tin_hand := Transform3D.IDENTITY
+var throw_turn := Vector3.ZERO
 var keyboard := false
 var hip_ready := 0.
 var braced := 0.
@@ -99,8 +101,16 @@ func _process_modification() -> void:
         var base_pose := rig.get_bone_global_pose(chest)
         _arm(rig,"L",base_pose * bucket_grip,Vector3.ZERO,-1.)
         _arm(rig,"R",base_pose * chicken_grip,Vector3.ZERO,1.)
-    if scatter:
-        _arm(rig,"R",rig.get_bone_global_pose(chest) * scatter_grip,Vector3.ZERO,1.)
+    if pouches:
+        # Keep the feet in their movement cycle and counter-turn the head.
+        _rotate(rig,spine,Vector3.RIGHT,throw_turn.x)
+        _rotate(rig,chest,Vector3.UP,throw_turn.y)
+        _rotate(rig,chest,Vector3.BACK,throw_turn.z)
+        _rotate(rig,rig.find_bone("Head"),Vector3.UP,-throw_turn.y*.88)
+        _rotate(rig,rig.find_bone("Head"),Vector3.RIGHT,-throw_turn.x*.7)
+        var shoulders := rig.get_bone_global_pose(chest)
+        _arm(rig,"R",shoulders * pouch_hand,Vector3.ZERO,1.)
+        _arm(rig,"L",shoulders * tin_hand,Vector3.ZERO,-1.)
     if keyboard:
         if hip_ready > .0:
             var base := rig.get_bone_pose_position(hips)

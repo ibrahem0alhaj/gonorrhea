@@ -8,7 +8,7 @@ Ibrahim and Omer have individual kits, movement profiles and health pools. Omer 
 | [Akeel](#akeel) | Defense | Credit Limit | 19 s | Gold card swipe |
 | [Bajunaid](#bajunaid) | Close burst | Warranty Void | 17 s | Tape roll swing |
 | [Omer](#omer) | Sustain | Hot Sauce | 21 s | Whole Bucket |
-| [Weezly](#weezly) | Close range | High Beam | 16 s | High-top kick |
+| [Weezly](#weezly) | Combo | Pop Off | 6 s | Double Slap |
 | [Muath](#muath) | Rescue | Trust Me, Bro | 17 s | Empty first-aid bag |
 | [Adham](#adham) | Area control | Ayran Spill | 18 s | Foam kebab sweep |
 | [Osama](#osama) | Misdirection | Outfit Change | 18 s | Folding fan snap |
@@ -97,19 +97,21 @@ English alternate — “Original parts. Different originals.”
 
 ## Weezly
 
-The romantic in the heart glasses now carries Heartbreaker and a blue can on his back. His black tank, white trousers and winged high-tops have no heart prints. A small rose sits in the right laces. The [editable Blender scene](../source/cast/weezly.blend) includes his grip and kick poses. Use `python -B source/cast/build_weezly.py` to rebuild the skin, equipment and palette.
+Weezly has 175 HP. He keeps his heart glasses, black tank, white trousers, winged sneakers and blue back can. His left hand carries an open tin. His right hand flicks a stained, wet nicotine pouch. Rebuild the [Blender scene](../source/cast/weezly.blend) with `python -B source/cast/build_weezly.py`. The export includes the rig and separate meshes for the pouch, tin and hinged lid.
 
-**Heartbreaker** fires nine pellets per shell with a 16 m cap. Hold aim for a tighter pattern. Six shells last until a 1.55 s reload. Weezly has 175 HP and a standard dash.
+**Used Pouch** throws one pouch up to 24 m for 26 damage. Hold to throw every 0.38 s. Aim to preview the arc. The six-pouch tin refills in 1.55 s when empty or when you press R.
 
-**In Stride** charges over 14 m of running or sprinting. Ordinary shots preserve partial charge. At full charge, firing spends it even on a miss. At close range each pellet deals 10 damage instead of 7.
+**Cling** keeps up to three pouches on each opponent. A fresh hit renews all five seconds on that target. The three marks by your name show the largest stack you have on any one opponent.
 
-**High Beam · 16 s** gives a 0.32 s glint, then blinds visible enemies within 13 m for up to 1.85 s. Looking away reduces exposure. Cover, allies and Weezly are safe. The high-top kick deals 24 damage and shoves 3 m.
+**Top Up · C · 7 s** adds up to two pouches at the start of a dash. It interrupts a refill so you can throw immediately.
 
-**Love Letter** marks a visible spot within 24 m. After a 1.1 s warning, five waves land 0.4 s apart. Each deals 26 damage within a 4.5 m radius. Walls block hits. A KO cancels remaining waves. A missed placement preserves charge.
+**Pop Off · E · 6 s** bursts all your attached pouches for 16 damage apiece. An empty press costs nothing. **Double Slap · F · 4 s** hits a nearby enemy for 20 and adds two pouches.
 
-**Play** — Run between cover to charge a shell, flash before closing, and kick enemies off the point. **Counter** — Turn away from the glint, then move out of the heart marker. Effects only, with no dialogue.
+**Full Tin · V** lobs an oversized can. After a 0.75 s warning it bursts, dealing 52 damage and attaching three pouches to every exposed enemy within 4.5 m. Cover blocks the burst. A knockout clears Weezly’s tags, flying pouches and armed can.
 
-[Lineup and kit](../source/cast/weezly_kit.jpg) · [Love Letter in Fakeeh](../source/cast/weezly_letter.jpg)
+**Play** — Land a throw, slap at close range, then pop all three for 94 damage. Full Tin followed by Pop Off deals 100. **Counter** — Move outside the warning ring or get behind cover before the burst. Once pouches are attached, break contact for five seconds to shed them.
+
+[Kit preview](../source/cast/weezly_kit.jpg) · [Full Tin in Fakeeh](../source/cast/weezly_tin.jpg)
 
 ## Muath
 

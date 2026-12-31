@@ -44,92 +44,88 @@ func _scan_check() -> void:
 
 
 func _charge_check() -> void:
-	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0, 0, 3), Vector3(0, 0, -3))
+	var victim := Vector3(Pawn.SHOULDER_OFFSET, 0, -1.6)
+	await _set_lane(&"weezly", Vector3.ZERO, victim, Vector3(4, 0, -2))
 	await _ticks(1, SKILL)
-	_check(caster._state.cooldowns.get(&"glint", 0.) > 0. and first._state.cooldowns.blind == 0.,
-			"The glint warns before the flash")
-	await _ticks(20)
-	_check(first._state.cooldowns.blind > 1.7 and second._state.cooldowns.blind < .3,
-			"Looking at the flash blinds much longer than turning away")
-	_check(caster._state.cooldowns.blind == 0. and first._state.hp == 100., "Flash has no self blind or damage")
-	await _ticks(114)
-	_check(first._state.cooldowns.blind == 0., "Vision recovers")
-	await _ticks(1, SKILL)
-	_check(not caster._state.cooldowns.has(&"glint"), "Flash cannot bypass its cooldown")
+	_check(caster._state.cooldowns.get(&"skill", 0.) == 0., "No tags means no E cooldown")
+	await _ticks(5, InputFrame.Action.FIRE)
+	_check(first._state.hp == 100. and caster._state.ammo == 5, "The hand draws one pouch before release")
+	await _ticks(10)
+	_check(first._state.hp == 74. and caster._state.cooldowns.get(&"stuck",0.) == 1.,
+			"One wet pouch flies to the target and sticks")
+	await _ticks(26, InputFrame.Action.MELEE)
+	_check(first._state.hp == 54. and caster._state.cooldowns.get(&"stuck",0.) == 3.,
+			"Slap deals 20 and adds two more pouches")
+	await _ticks(2, SKILL)
+	_check(first._state.hp == 6. and caster._state.cooldowns.get(&"stuck",0.) == 0.,
+			"E consumes three stacks for 48 damage")
+	_check(caster._state.cooldowns.get(&"skill",0.) > 5.9 and second._state.hp == 100.,
+			"Successful pop spends cooldown without damaging untagged players")
+
+	await _set_lane(&"weezly", Vector3.ZERO, victim, Vector3(3,0,0))
+	caster._state.ammo = 1
+	await _ticks(16, InputFrame.Action.FIRE)
+	_check(first._state.hp == 74. and caster._state.cooldowns.reload > 0.,
+			"The final pouch lands during auto-refill")
+	await _ticks(10, InputFrame.Action.DASH, 0., Vector2.LEFT)
+	_check(caster._state.ammo == 2 and caster._state.cooldowns.reload == 0.,
+			"One dash restores two pouches once and cancels the refill")
+	await _ticks(96, InputFrame.Action.RELOAD)
+	_check(caster._state.ammo == Rules.Weezly.CAPACITY, "A manual refill restores all six pouches")
+	await _ticks(208)
+	_check(caster._state.cooldowns.get(&"stuck",0.) == 0., "Unpopped stacks expire after five seconds")
+
 	var wall := StaticBody3D.new()
 	var collider := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(4., 3., .3)
 	collider.shape = box
 	wall.add_child(collider)
-	wall.position = Vector3(0, 1.5, 1.5)
+	wall.position = Vector3(0, 1.5, -1.5)
 	arena.add_child(wall)
-	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0, 0, 3), Vector3(3, 0, 0), 0)
-	await _ticks(22, SKILL)
-	_check(first._state.cooldowns.blind == 0. and second._state.cooldowns.blind == 0., "Cover and allies are protected")
+	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0,0,-3), Vector3(3,0,0), 0)
+	await _ticks(16, InputFrame.Action.FIRE)
+	_check(first._state.hp == 100. and not caster._state.cooldowns.has(&"stuck"), "Cover stops a flying pouch")
 	wall.queue_free()
-	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0, 0, -1.5), Vector3(5, 0, 0))
-	var start := first.global_position
-	await _ticks(24, InputFrame.Action.MELEE)
-	_check(absf(start.distance_to(first.global_position) - 3.) < .03 and first._state.hp == 76.,
-			"High-top kick hits once with the standard shove")
-	await _heartbreaker()
-	await _love_letter()
+	await _sticky_ownership()
+	await _full_tin()
 
 
-func _heartbreaker() -> void:
-	await _set_lane(&"weezly", Vector3(0, 0, 8), Vector3(-4, 0, -8), Vector3(5, 0, 0))
-	await _ticks(52, 0, 0., Vector2.UP)
-	var partial: float = caster._state.cooldowns.get(&"stride", 0.)
-	await _ticks(1, InputFrame.Action.FIRE)
-	_check(partial > 0. and partial < 1. and caster._state.cooldowns.stride == partial,
-			"Ordinary shots preserve distance toward a charged shell")
-	await _ticks(85, 0, 0., Vector2.UP)
-	_check(caster._state.cooldowns.get(&"stride", 0.) == 1., "Running charges one shell")
-	await _ticks(1, InputFrame.Action.FIRE)
-	_check(caster._state.cooldowns.stride == 0. and caster._state.ammo == 4,
-			"Missing still spends the charged shot and one shell")
-	var victim := Vector3(Pawn.SHOULDER_OFFSET, 0, -2)
-	await _set_lane(&"weezly", Vector3.ZERO, victim, Vector3(4, 0, -2))
-	await _ticks(1, InputFrame.Action.FIRE)
-	_check(first._state.hp == 37. and _of_kind(public_events, &"hit").size() == 1,
-			"Nine close pellets resolve as a single 63 damage hit")
-	await _set_lane(&"weezly", Vector3.ZERO, victim, Vector3(4, 0, -2))
-	caster._state.cooldowns[&"stride"] = 1.
-	caster._state.ammo = 1
-	await _ticks(1, InputFrame.Action.FIRE)
-	_check(first._state.hp == 10. and caster._state.cooldowns.reload > 0., "Charged shell deals 90 and auto-reloads")
-	await _ticks(95)
-	_check(caster._state.ammo == Rules.Weezly.SHELLS, "Reload restores six shells")
+func _sticky_ownership() -> void:
+	await _set_lane(&"weezly", Vector3.ZERO, Vector3(0,0,-3), Vector3(3,0,0), 0)
+	var ours := rules._combatants[0].skill.weezly
+	var theirs := rules._combatants[2].skill.weezly
+	ours._stick(rules,caster,first,2)
+	ours._stick(rules,caster,first,2)
+	theirs._stick(rules,second,first,1)
+	ours._stick(rules,caster,second,1)
+	_check(ours._stacks.size() == 1 and ours._stacks[1].amount == 3, "Three is the cap and allies never stick")
+	_check(ours.pop(rules,caster) and first._state.hp == 52. and theirs._stacks.has(1),
+			"Pop spends only the casting Weezly's tags")
+	rules.unregister_pawn(1)
+	_spawn(first, 1, 1, &"", Vector3(0,0,-3))
+	theirs.step(rules, second, DELTA)
+	_check(not theirs.pop(rules,second) and first._state.hp == 100., "A new life never inherits old tags")
 
 
-func _love_letter() -> void:
-	await _set_lane(&"weezly", Vector3.ZERO, Vector3(-3, 0, -5), Vector3(3, 0, -5), 0)
-	caster._state.cooldowns[&"battery"] = 100.
-	var kit := rules._combatants[0].skill.weezly
-	caster.camera_pivot.rotation.x = 1.2
-	kit.start_letter(rules, caster)
-	_check(caster._state.cooldowns.battery == 100. and caster._state.cooldowns.get(&"no_floor", 0.) > 0.,
-			"An invalid marker leaves the ultimate available")
-	caster.camera_pivot.rotation.x = -.28
-	_check(kit.start_letter(rules, caster), "A visible floor accepts the heart marker")
-	await _ticks(65)
-	_check(first._state.hp == 100. and caster._state.cooldowns.battery == 0., "Heart warning precedes damage")
-	await _ticks(2)
-	_check(first._state.hp == 74. and second._state.hp == 100., "Rose rain hits enemies only")
-	rules._damage(first, caster, 250., caster.global_position)
-	await _ticks(100)
-	_check(first._state.hp == 74., "KO cancels the remaining waves")
-
-	await _set_lane(&"weezly", Vector3.ZERO, Vector3(-3, 0, -5), Vector3(3, 0, -5), 0)
-	caster._state.cooldowns[&"battery"] = 100.
-	caster.camera_pivot.rotation.x = -.28
-	first._state.hp = 175.
-	kit = rules._combatants[0].skill.weezly
-	_check(kit.start_letter(rules, caster), "Fresh spawn can place a new marker")
-	await _ticks(180)
-	_check(first._state.hp == 45. and second._state.hp == 100., "Love Letter resolves exactly five waves")
-	_check(caster._state.cooldowns.battery < 1., "Rose damage does not self-charge the ultimate")
+func _full_tin() -> void:
+	for interrupted in [true,false]:
+		await _set_lane(&"weezly", Vector3.ZERO, Vector3(-2,0,-5), Vector3(2,0,-5), 0)
+		caster._state.cooldowns[&"battery"] = 100.
+		var kit := rules._combatants[0].skill.weezly
+		_check(kit.start_can(rules, caster) and not kit.start_can(rules, caster), "Full Tin spends charge once")
+		await _ticks(52, 0, 0., Vector2.ZERO, -.28)
+		_check(kit._fuse > 0. and first._state.hp == 100., "The tin lands with a visible warning before damage")
+		if interrupted:
+			rules._damage(first, caster, 250., caster.global_position)
+		await _ticks(70)
+		if interrupted:
+			_check(first._state.hp == 100. and kit._fuse == 0., "KO disarms the pending can")
+		else:
+			_check(first._state.hp == 48. and second._state.hp == 100., "Burst only hits exposed foes")
+			_check(caster._state.cooldowns.get(&"stuck",0.) == 3., "Burst primes a full stack")
+			await _ticks(1, SKILL)
+			_check(first._state.hp == 0. and second._state.hp == 100., "Full Tin and Pop Off can finish a 100 HP enemy")
 
 
 func _set_support_lane(kit: StringName) -> void:

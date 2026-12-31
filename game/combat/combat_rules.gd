@@ -32,7 +32,7 @@ const TARGET_HEIGHT := Vector3(0, 0.9, 0)
 const ACTIONS := InputFrame.Action.FIRE | InputFrame.Action.RELOAD | InputFrame.Action.MELEE | InputFrame.Action.SKILL | InputFrame.Action.ULTIMATE
 const TRACE_MASK := GameContract.WORLD_LAYER | GameContract.PAWN_LAYER
 const TIMERS: Array[StringName] = [&"fire", &"reload", &"melee", &"melee_windup", &"melee_recovery",
-		&"outage", &"pinged", &"full_bars", &"no_signal", &"bloom", &"target_blocked", &"scorch", &"blind"]
+		&"outage", &"pinged", &"full_bars", &"no_signal", &"bloom", &"target_blocked", &"scorch"]
 var practice := false
 
 
@@ -61,7 +61,7 @@ static func capacity(kit: StringName) -> int:
 	match kit:
 		&"ibrahim": return Router.CELLS
 		&"omar": return Chef.PORTIONS
-		&"weezly": return Weezly.SHELLS
+		&"weezly": return Weezly.CAPACITY
 		_: return MAGAZINE
 
 
@@ -149,7 +149,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	var state := pawn._state
 	var keyboard := state.kit == &"ibrahim"
 	var bucket := state.kit == &"omar"
-	var scatter := state.kit == &"weezly"
+	var pouches := state.kit == &"weezly"
 	var chef := combatant.skill.chef
 	var timers := state.cooldowns
 	if timers.has(&"ult_lock"):
@@ -186,7 +186,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			_resolve_melee(pawn)
 	if skill_busy or timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
 		return
-	if scatter and pressed & InputFrame.Action.ULTIMATE and combatant.skill.weezly.start_letter(self, pawn):
+	if pouches and pressed & InputFrame.Action.ULTIMATE and combatant.skill.weezly.start_can(self, pawn):
 		return
 	if bucket and pressed & InputFrame.Action.ULTIMATE and chef.start_buffet(self, pawn):
 		return
@@ -200,12 +200,12 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			return
 		if keyboard:
 			combatant.skill.router.contact(self, pawn, null)
-		timers[&"melee"] = MELEE_COOLDOWN
+		timers[&"melee"] = Weezly.SLAP_COOLDOWN if pouches else MELEE_COOLDOWN
 		timers[&"melee_windup"] = MELEE_WINDUP
 		_record(&"melee", pawn, pawn.global_position)
 	elif pressed & InputFrame.Action.RELOAD and state.ammo < capacity(state.kit) and timers[&"reload"] == 0.0:
 		_reload(combatant)
-	elif (pressed & InputFrame.Action.FIRE or ((keyboard or bucket or scatter) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
+	elif (pressed & InputFrame.Action.FIRE or ((keyboard or bucket or pouches) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
 		var disrupted: bool = timers.get(&"outage", 0.) > 0.
 		var emit: bool = timers[&"fire"] <= 0.
 		if emit:
@@ -215,7 +215,7 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			var interval := Router.CELL_TIME if keyboard else FIRE_INTERVAL
 			if bucket:
 				interval = Chef.BUFFET_RATE if buffet else Chef.INTERVAL
-			elif scatter:
+			elif pouches:
 				interval = Weezly.INTERVAL
 			timers[&"fire"] = interval / (Router.RATE if disrupted else 1.)
 		if emit or keyboard:
@@ -226,13 +226,13 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			var offset := Vector2.from_angle(angle) * spread
 			if bucket:
 				chef.toss(self, pawn, offset, buffet)
-			elif scatter:
-				Weezly.shoot(self, pawn, offset)
+			elif pouches:
+				combatant.skill.weezly.wind_up(self, pawn, offset)
 			else:
 				_fire(pawn, keyboard, emit, combatant, offset)
 			if emit and disrupted:
 				timers[&"bloom"] = .48
-			# Resolve the final hit before starting the same timer and cues as R.
+			# An empty tin starts the same refill as R, even during its last throw.
 			if state.ammo == 0:
 				_reload(combatant)
 	elif keyboard:
@@ -290,6 +290,9 @@ func _resolve_melee(pawn: Pawn) -> void:
 			closest = target
 			closest_distance = distance
 	if closest != null:
+		if pawn._state.kit == &"weezly":
+			_combatants[pawn._state.slot].skill.weezly.slap(self, pawn, closest)
+			return
 		closest.apply_shove(closest.global_position - pawn.global_position)
 		_damage(pawn, closest, MELEE_DAMAGE, closest.global_position + TARGET_HEIGHT)
 

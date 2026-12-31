@@ -25,6 +25,21 @@ const AMBIENCE := {
 }
 
 const SFX := {
+	# Weezly's field recordings and foley. See docs/AUDIO.md for sources.
+	&"flick1": preload("res://assets/audio/sfx/weezly/flick1.wav"),
+	&"flick2": preload("res://assets/audio/sfx/weezly/flick2.wav"),
+	&"flick3": preload("res://assets/audio/sfx/weezly/flick3.wav"),
+	&"heave": preload("res://assets/audio/sfx/weezly/heave.wav"),
+	&"pop_off": preload("res://assets/audio/sfx/weezly/pop_off.wav"),
+	&"refill_tin": preload("res://assets/audio/sfx/weezly/refill_tin.wav"),
+	&"restock": preload("res://assets/audio/sfx/weezly/restock.wav"),
+	&"slap": preload("res://assets/audio/sfx/weezly/slap.wav"),
+	&"spillout": preload("res://assets/audio/sfx/weezly/spillout.wav"),
+	&"squeeze": preload("res://assets/audio/sfx/weezly/squeeze.wav"),
+	&"stick1": preload("res://assets/audio/sfx/weezly/stick1.wav"),
+	&"stick2": preload("res://assets/audio/sfx/weezly/stick2.wav"),
+	&"tin_land": preload("res://assets/audio/sfx/weezly/tin_land.wav"),
+
 	&"ability_end": preload("res://assets/audio/sfx/ability_end.wav"),
 	&"aim": preload("res://assets/audio/sfx/aim.wav"),
 	&"bars": preload("res://assets/audio/sfx/bars.wav"),
@@ -63,7 +78,6 @@ const SFX := {
 	&"join": preload("res://assets/audio/sfx/join.wav"),
 	&"key_down": preload("res://assets/audio/sfx/key_down.wav"),
 	&"key_up": preload("res://assets/audio/sfx/key_up.wav"),
-	&"kick": preload("res://assets/audio/sfx/kick.wav"),
 	&"leave": preload("res://assets/audio/sfx/leave.wav"),
 	&"lose_round": preload("res://assets/audio/sfx/lose_round.wav"),
 	&"magazine": preload("res://assets/audio/sfx/magazine.wav"),
@@ -93,7 +107,6 @@ const SFX := {
 	&"shove": preload("res://assets/audio/sfx/shove.wav"),
 	&"sizzle": preload("res://assets/audio/sfx/sizzle.wav"),
 	&"slow": preload("res://assets/audio/sfx/slow.wav"),
-	&"speed": preload("res://assets/audio/sfx/speed.wav"),
 	&"spill": preload("res://assets/audio/sfx/spill.wav"),
 	&"sudden": preload("res://assets/audio/sfx/sudden.wav"),
 	&"tag": preload("res://assets/audio/sfx/tag.wav"),

@@ -1,8 +1,8 @@
 # Unread · Audio audit
 
-The [game bank](../game/assets/audio) contains 157 original OpenAI Sound recordings in stereo, 48 kHz, 16-bit PCM WAV format. It includes 141 sound effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 59,453,468 bytes before Godot packaging.
+The [game bank](../game/assets/audio) contains 168 stereo 48 kHz, 16-bit PCM WAVs. These include 152 effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 60,608,796 bytes before Godot packaging. Weezly uses 13 third-party recordings. The remaining 155 clips come from the existing OpenAI Sound bank.
 
-Ibrahim and Omer use sound effects alone for their actions and reactions. C21 removed all 13 spoken lines, their playback triggers and the Voice slider. Older saves can still contain a Voice preference. The game ignores it and keeps the other levels.
+Ibrahim, Omer and Weezly use sound effects alone for their actions and reactions. C21 removed all 13 spoken lines, their playback triggers and the Voice slider. Older saves can still contain a Voice preference. The game ignores it and keeps the other levels.
 
 The audit covered the tracked audio files, imports, scene references, runtime players and game, UI and map events at base `c0b19f3`. The previous 91 WAVs and their import files were removed. The base contained no Web Audio oscillator, procedural noise buffer, synthesis function or generated-audio fallback. Wave and trigonometric functions that animate meshes, simulate movement or shade water do not produce audio.
 
@@ -69,7 +69,7 @@ Each name below is a WAV filename without its extension. The [explicit preload l
 | Hard-surface landing, weighted by fall speed | `land1`, `land2`, `land3` |
 | Timber landing | `deck_land1`, `deck_land2` |
 | Grounded slide start, with a short fade on interruption | `slide1`, `slide2`, `slide3` |
-| Standard dash outside the two specialist kits | `dash` |
+| Standard dash outside the three specialist kits | `dash` |
 | Aim in or out | `aim` |
 | Swap camera shoulder | `shoulder` |
 | Successful practice target placement or reposition | `target` |
@@ -116,6 +116,28 @@ Each name below is a WAV filename without its extension. The [explicit preload l
 | Start Open Buffet | `buffet` |
 | Meal begins on a qualifying refill | `meal` |
 
+## Weezly
+
+The [13 new effects](../game/assets/audio/sfx/weezly) are edited excerpts from third-party Freesound uploads. [Credits and CC0 links](WEEZLY_AUDIO.txt) ship with the Windows notices. The table gives source offsets in the high-quality MP3 downloads. The stereo PCM masters have a fourfold oversampled peak at or below −1.9 dBTP. The three wrist flicks measure −19.4 LUFS each on a 400 ms window. The refill uses peak compression to bring up the softer lid sounds. No synthesized layers or dialogue were added.
+
+| Trigger | Recording | In–out (ms) | Filter (Hz) | Fades in / out (ms) | Source Hz |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Wrist flick 1 | [`flick1`](https://freesound.org/people/qubodup/sounds/60007/) | 14–258 | 105–12500 | 3 / 43 | 44100 |
+| Wrist flick 2 | [`flick2`](https://freesound.org/people/qubodup/sounds/60013/) | 8–278 | 105–12500 | 3 / 44 | 44100 |
+| Wrist flick 3 | [`flick3`](https://freesound.org/people/qubodup/sounds/60014/) | 13–212 | 105–12500 | 3 / 27 | 44100 |
+| Wet impact 1 | [`stick1`](https://freesound.org/people/nebulasnails/sounds/495117/) | 29–240 | 95–9100 | 0.6 / 35 | 48000 |
+| Wet impact 2 | [`stick2`](https://freesound.org/people/nebulasnails/sounds/495118/) | 61–313 | 92–9100 | 0.7 / 40 | 48000 |
+| Tin refill | [`refill_tin`](https://freesound.org/people/Kodack/sounds/256313/) | 1124–2674 | 105–9400 | 8 / 40 | 48000 |
+| Top Up dash | [`restock`](https://freesound.org/people/soundpost/sounds/173272/) | 593–942 | 85–13200 | 27 / 32 | 48000 |
+| Pop Off squeeze | [`squeeze`](https://freesound.org/people/mrickey13/sounds/515618/) | 0–318 | 120–7400 | 1 / 40 | 44100 |
+| Pop Off burst | [`pop_off`](https://freesound.org/people/little_dog4000/sounds/478764/) | 596–1091 | 80–10600 | 3 / 60 | 44100 |
+| Double Slap hit | [`slap`](https://freesound.org/people/adviseme333/sounds/679391/) | 350–585 | 90–9700 | 0.8 / 43 | 44100 |
+| Full Tin launch | [`heave`](https://freesound.org/people/DJT4NN3R/sounds/449992/) | 29–558 | 66–10800 | 8 / 88 | 44100 |
+| Full Tin landing | [`tin_land`](https://freesound.org/people/j1987/sounds/829243/) | 352–807 | 70–11400 | 1 / 75 | 44100 |
+| Full Tin burst | [`spillout`](https://freesound.org/people/qubodup/sounds/442773/) | 0–1350 | 70–11000 | 1 / 215 | 48000 |
+
+The hand starts a different flick on each throw. Only a physical contact plays a splat. F requires a successful hit to play its snap. Popping an empty stack is silent. When the can reaches its range limit in midair, it bursts without playing a landing sound. The hand, tin and impact cues use their recorded speed. The dash uses the same small pitch variation as other movement.
+
 ## Other kits
 
 | Trigger | WAV |
@@ -125,8 +147,6 @@ Each name below is a WAV filename without its extension. The [explicit preload l
 | Meshari charge hits a player or is blocked | `charge_stop` |
 | Akeel activates Credit Limit | `shield` |
 | Muath casts Rescue on himself or an ally | `rescue` |
-| Weezly activates Sole Mate | `speed` |
-| Weezly connects a boosted kick | `kick` |
 | Bajunaid arms Taped Burst | `tape` |
 | Taped Burst detonates | `burst` |
 | Adham places an Ayran spill | `spill` |
@@ -167,7 +187,7 @@ Each name below is a WAV filename without its extension. The [explicit preload l
 - [Interface audio](../game/audio/interface_audio.gd) follows keyboard, pointer and controller focus and binds controls added later. Specific actions take precedence over the ordinary press. Disabled controls, text entry, continuous camera or kit rotation, menu redraws, unchanged selections and input echoes do not get additional per-frame sound. Leaving and reconnecting have distinct state feedback.
 - [Loop transitions](../game/audio/loop_pair.gd) use two players per music, main ambience or detail layer. Transitions last 520 ms for music, 700 ms for the main bed and 650 ms for Port detail. The waterfront fades over 500 ms. Port rooms use the transforms from the same geometry that builds the map. Fakeeh switches beyond 12.65 m from centre along Z and returns inside 11.85 m. The gap prevents chatter at the doors. Arena sound is active during countdown and play. Opening settings or the scoreboard keeps the underlying game mix running.
 - **Music** uses −7 dB for the menu, −9 for lobby and results, −13 for practice, −16 for a regular match and −15 for overtime. **Ambience** starts at −17 dB, with the Port exterior at −26 dB inside a room. **Effects** handles UI, alerts and world action. **Own footsteps** is a child of Effects. The game saves all four sliders. Existing saves initially inherit the Effects setting for Ambience. The master limiter ceiling is −1.5 dB.
-- [World cues](../game/fx/game_mix.gd) share eight personal and twenty spatial transient slots. Repeated attacks and impacts use randomized playback rates bounded to 0.93–1.07 and gain offsets from −0.85 to +0.65 dB. The UI and status pool has eight slots, two reserved from quiet actions. Marker sounds have their own cooldowns. Each avatar keeps at most one visual cue of each kind, one beam where applicable, one reload, one slide and three alternating foot voices.
+- [World cues](../game/fx/game_mix.gd) share eight personal and twenty spatial transient slots. Most repeated attacks and impacts use randomized playback rates bounded to 0.93–1.07 and gain offsets from −0.85 to +0.65 dB. The UI and status pool has eight slots, two reserved from quiet actions. Marker sounds have their own cooldowns. Each avatar keeps at most one visual cue of each kind, one beam where applicable, one reload, one slide and three alternating foot voices.
 - [Movement](../game/fx/motion_audio.gd) uses travelled distance, eight-contact shuffle bags and a 150 ms minimum separation. Walk, run and sprint reach 12, 22 and 30 m. Remote steps pan and soften behind cover. Personal steps stay centred across camera changes. Jump, slide, dash, teleport corrections, standing still and prediction replay do not add extra foot plants. Equipment timing follows the reload clock. Interruptions stop the affected recordings.
 - A stopped cast, expired decoy, departed marker, missed charge at full range, inactive prop or cleared projectile does not create a phantom impact. Motion and loop sources stop or fade when their state ends. A terminal round hands off to the set result without announcing the outcome twice.
 

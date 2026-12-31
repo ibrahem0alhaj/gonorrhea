@@ -86,32 +86,6 @@ static func build(rig_path: NodePath, hip_rest: Vector3) -> AnimationLibrary:
         [0.19, shove, -0.012], [0.38, idle, 0.0],
     ])
 
-    # The heel reaches full extension on the same damage tick as melee.
-    var chamber := {
-        "Spine": Vector3(6, 4, 6), "Chest": Vector3(0, 8, -2),
-        "ThighR": Vector3(78, 0, 8), "ShinR": Vector3(-99, 0, 0),
-        "ThighL": Vector3(11, 0, -5), "ShinL": Vector3(-14, 0, 0),
-        "UpperArmL": Vector3(34, 0, -22), "ForearmL": Vector3(56, 0, 0)
-    }
-    var kick := {
-        "Hips": Vector3(0, 11, 3), "Spine": Vector3(-17, -13, -6),
-        "Chest": Vector3(2, -12, 1), "Head": Vector3(14, 12, 0),
-        "ThighR": Vector3(107, 3, 8), "ShinR": Vector3(-12, 0, 0), "FootR": Vector3(-22, 0, 0),
-        "ThighL": Vector3(4, -15, -9), "ShinL": Vector3(-7, 0, 0), "FootL": Vector3(3, 0, 6),
-        "UpperArmL": Vector3(52, -18, -35), "ForearmL": Vector3(32, 5, 0)
-    }
-    _add(library, &"kick", rig_path, hip_rest, false, [
-        [0., idle, 0.], [.07, chamber, -.028], [.12, kick, .005],
-        [.17, kick, .005], [.27, chamber, -.02], [.37, idle, 0.]
-    ])
-    var dip := {"Chest": Vector3(16, -9, 0), "Head": Vector3(14, 3, 0),
-        "UpperArmL": Vector3(68, 0, -18), "ForearmL": Vector3(42, 0, 0)}
-    var shine := {"Chest": Vector3(-10, 0, 2), "Head": Vector3(-9, 0, 0),
-        "UpperArmL": Vector3(-16, 0, -38), "ForearmL": Vector3(19, 0, 0)}
-    _add(library, &"glint", rig_path, hip_rest, false, [
-        [0., idle, 0.], [.17, dip, -.028], [.25, dip, -.028], [.32, shine, .016], [.52, idle, 0.]
-    ])
-
     var flinch := {
         "Hips": Vector3(4, 0, 0), "Spine": Vector3(19, 0, 0),
         "Chest": Vector3(17, -10, 8), "Head": Vector3(-17, 9, 0),

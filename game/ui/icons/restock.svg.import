@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjbf4wcju8dm5"
-path="res://.godot/imported/heartbreaker.svg-d934e30e2fbae0bffd3551a09c84f102.ctex"
+uid="uid://cm2notn4hwb6n"
+path="res://.godot/imported/restock.svg-4db3c55518868d29410cfdceae21ce2a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/heartbreaker.svg"
-dest_files=["res://.godot/imported/heartbreaker.svg-d934e30e2fbae0bffd3551a09c84f102.ctex"]
+source_file="res://ui/icons/restock.svg"
+dest_files=["res://.godot/imported/restock.svg-4db3c55518868d29410cfdceae21ce2a.ctex"]
 
 [params]
 

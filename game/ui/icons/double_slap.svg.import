@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b57qrjuyyaj1o"
-path="res://.godot/imported/glint.svg-6622dcad36c6ba17871a1f6977a28cea.ctex"
+uid="uid://rtis1acdsvvv"
+path="res://.godot/imported/double_slap.svg-508915664268965c64f9cc023f5a2baf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/icons/glint.svg"
-dest_files=["res://.godot/imported/glint.svg-6622dcad36c6ba17871a1f6977a28cea.ctex"]
+source_file="res://ui/icons/double_slap.svg"
+dest_files=["res://.godot/imported/double_slap.svg-508915664268965c64f9cc023f5a2baf.ctex"]
 
 [params]
 

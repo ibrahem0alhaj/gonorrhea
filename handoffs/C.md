@@ -1,8 +1,9 @@
 # C · Cartoon cast, effects & sound
-- C22 on `codex/c22-weezly` from `3f72303`. Ibrahim authorized merge and v1.12.0.
-- [Weezly](../source/cast/weezly_kit.jpg) has a 20-joint Blender skin, Heartbreaker, winged shoes, the supplied can art and matching UI.
-- Added charged scatter shots, a high-top kick, High Beam and [Love Letter](../source/cast/weezly_letter.jpg). Effects only.
-- Godot 4.8 passed cast C2, support combat, four-peer Hotspot and match UI. Inspected Forward+ lineup, picker, kit and Fakeeh.
-- Windows build 21 passed packed practice, including all attacks and audio. Clients 20 and 21 verified the signed descriptor.
-- Wire 14 requires everyone to update. Public WAN latency and lower-end GPU performance remain untested.
-- No blockers. Publish the approved build at the merge and verify the public upgrade from v1.11.3.
+- C23 on `codex/c23-weezly-pouches` from `60240b8`. Ibrahim authorized the merge and v1.13.0.
+- [Weezly](../source/cast/weezly_kit.jpg) throws from an open tin, sticks pouches to enemies and pops them. His outfit and back can stay.
+- Added dash refills, Double Slap, [Full Tin](../source/cast/weezly_tin.jpg), hand animations, HUD cues and [13 sampled effects](../docs/WEEZLY_AUDIO.txt).
+- Godot 4.8 passed C2, support combat, audio and four-player Hotspot on loopback. Inspected the Forward+ kit, lineup and burst.
+- Windows build 22 passed packed practice and menu startup. Clients 21 and 22 verified its signed update.
+- SHA-256 `69abcc95f59a261fbe198782be3a3d9ef6132fa9e9abdcac2cbf987e70c22d42`.
+- Protocol 15 requires everyone to update. WAN play and subjective sound quality remain untested. Playback stayed off.
+- No blockers. Publish the approved build at the merge and verify the public upgrade from v1.12.0.

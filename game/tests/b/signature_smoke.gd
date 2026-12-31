@@ -234,12 +234,13 @@ func _spawn(pawn: Pawn, slot: int, team: int, kit: StringName, position: Vector3
 	rules.register_pawn(pawn)
 
 
-func _ticks(count: int, pressed: int = 0, yaw: float = 0.0, move: Vector2 = Vector2.ZERO) -> void:
+func _ticks(count: int, pressed: int = 0, yaw: float = 0.0, move: Vector2 = Vector2.ZERO, pitch := 0.) -> void:
 	for i in range(count):
 		await physics_frame
 		tick += 1
 		var frame := InputFrame.new()
 		frame.yaw = yaw
+		frame.pitch = pitch
 		frame.move = move
 		if i == 0:
 			frame.pressed = pressed
