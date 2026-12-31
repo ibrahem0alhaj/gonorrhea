@@ -34,9 +34,9 @@ const FIELD_SOUNDS := {
 	&"abdulaziz": {&"windup": &"record", &"pulse": &"pulse"},
 }
 const PracticeTarget := preload("res://combat/practice_target.gd")
-const WIRE_VERSION := 14
+const WIRE_VERSION := 15
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "unread-street-21"
+const BUILD_ID := "unread-street-22"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
@@ -49,10 +49,10 @@ const MAX_PREDICTION_FRAMES := 30
 const SNAP_DISTANCE := 2.0
 const EFFECT_KINDS := [&"fire", &"melee", &"reload", &"dash", &"hit", &"ko", &"skill"]
 const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_active",
-	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"blind", &"ayran_slow", &"melee",
+	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"ayran_slow", &"melee",
 	&"outage", &"pinged", &"scorch", &"fire"]
 const ROUTER_TIMERS := [&"battery", &"emp_boot", &"full_bars", &"no_signal", &"link", &"ult_lock"]
-const WEEZLY_TIMERS := [&"battery", &"stride", &"glint", &"no_floor", &"ult_lock"]
+const WEEZLY_TIMERS := [&"battery", &"stuck", &"ult_lock"]
 const CHEF_TIMERS := [&"battery", &"hot", &"buffet", &"meal_lock", &"melee_windup", &"ult_lock"]
 const Phase = Rules.Phase
 
@@ -1158,13 +1158,9 @@ func _encode_effects() -> Array:
 		var kind := EFFECT_KINDS.find(event.kind)
 		if kind < 0:
 			continue
-		# A scatter shot sends one endpoint and spread flags, never a row per pellet.
 		var row := [kind, event.source, event.target]
 		if event.kind == &"hit":
 			row.append(event.position)
-		elif event.kind == &"fire" and event.value is Dictionary:
-			row.append(event.position)
-			row.append(event.value)
 		elif event.kind in [&"skill", &"dash"]:
 			row.append(event.value)
 		batch.append(row)
@@ -1182,9 +1178,6 @@ func receive_effects(id: int, round_id: int, effects: Array) -> void:
 		event.target = row[2]
 		if event.kind == &"hit":
 			event.position = row[3]
-		elif event.kind == &"fire" and row.size() == 5:
-			event.position = row[3]
-			event.value = row[4]
 		elif event.kind in [&"skill", &"dash"]:
 			event.value = row[3]
 		_present_event(event)
@@ -1218,7 +1211,15 @@ func _present_event(event: GameEvent) -> void:
 		if event.kind == &"ko":
 			_clear_field_cues(event.target)
 		avatar.play_event(event)
-	elif event.value.kit == &"ibrahim" or (event.value.kit == &"weezly" and match_view.get("phase") == Phase.LIVE):
+	elif event.value.kit == &"weezly":
+		if match_view.get("phase") == Phase.LIVE:
+			var tagged: PawnController
+			if event.value.phase == &"stick":
+				tagged = pawn_for_slot(event.target)
+				if not tagged and _dummy and is_instance_valid(_dummy.pawn) and event.target == PracticeTarget.SLOT:
+					tagged = _dummy.pawn
+			avatar.play_event(event, tagged)
+	elif event.value.kit == &"ibrahim":
 		avatar.play_event(event)
 	elif event.value.kit == &"omar":
 		if match_view.get("phase") != Phase.LIVE:
@@ -1448,7 +1449,7 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	if respawning:
 		state.yaw = pawn.rotation.y
 		state.cooldowns[&"skill"] = pawn.read_state().cooldowns.get(&"skill", 0.0)
-		if state.kit == &"omar":
+		if state.kit in [&"omar", &"weezly"]:
 			state.cooldowns[&"melee"] = pawn._state.cooldowns.get(&"melee", 0.)
 		if state.kit in [&"ibrahim", &"omar", &"weezly"]:
 			for timer in [&"battery", &"ult_lock", &"meal_lock"]:
@@ -1463,8 +1464,8 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	_combat.unregister_pawn(state.slot)
 	_apply_pawn_state(pawn, state)
 	_combat.register_pawn(pawn)
-	# Registration clears ordinary melee timers. This finisher has a long cooldown.
-	if respawning and state.kit == &"omar":
+	# Registration clears ordinary melee timers. Preserve the two special cooldowns.
+	if respawning and state.kit in [&"omar", &"weezly"]:
 		pawn._state.cooldowns[&"melee"] = state.cooldowns[&"melee"]
 	_update_alive(pawn)
 	pawn.reset_physics_interpolation()

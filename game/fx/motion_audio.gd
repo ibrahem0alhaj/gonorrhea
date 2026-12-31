@@ -19,7 +19,7 @@ const SHOE := {Gait.WALK: STONE, Gait.RUN: RUN, Gait.SPRINT: SPRINT}
 const MAGAZINE := Bank.SFX[&"magazine"]
 const RELOAD := Bank.SFX[&"plug"]
 const REFILL := Bank.SFX[&"refill"]
-const RELOAD_BANK := {&"omar": REFILL, &"ibrahim": RELOAD}
+const RELOAD_BANK := {&"omar": REFILL, &"ibrahim": RELOAD, &"weezly": Bank.SFX[&"refill_tin"]}
 const SHOE_PITCH := {&"omar": .955, &"ibrahim": 1.02}
 # Distance between plants derived from each half-cycle in the locomotion clips.
 const STRIDE := {Gait.WALK: .46 * 2.86, Gait.RUN: .30 * 5.5, Gait.SPRINT: .23 * 8.9}

@@ -1,183 +1,257 @@
 extends "res://cast/router_model.gd"
-## One grip, one imported weapon and bounded presentation meshes per Weezly.
+## A two-handed throw layered over movement. The same folded pouch, open tin
+## and hinged lid are used on the hands, in flight and in the lobby.
 const Kit := preload("res://combat/weezly_kit.gd")
 const PARTS := preload("res://cast/weezly_parts.glb")
 const Mix := preload("res://fx/game_mix.gd")
 const SFX := Mix.Bank.SFX
-const SPARK := preload("res://fx/weezly_spark.gdshader")
-const MUZZLE := Vector3(0., .095, -.383)
-const WRIST := Vector3(.011, -.045, -.002)
+const FLICKS := [&"flick1", &"flick2", &"flick3"]
+const SPLATS := [&"stick1", &"stick2"]
+const LID_OPEN := 1.98
 static var _parts: Dictionary[StringName, Mesh] = {}
 static var _paint: ShaderMaterial
 var _aim: SkeletonModifier3D
 var _avatar: Node3D
-var _gun: MeshInstance3D
-var _shine: MeshInstance3D
-var _burst: MeshInstance3D
-var _light: MeshInstance3D
-var _trails: MultiMeshInstance3D
-var _letter := preload("res://fx/rose_rain.gd").new()
+var _pouch: MeshInstance3D
+var _tin: MeshInstance3D
+var _hinge: Node3D
+var _fx := preload("res://fx/pouch_effects.gd").new()
 var _live := false
 var _clock := 0.
 var _reload := 0.
-var _recoil := 0.
-var _kick := 0.
-var _glint := 0.
-var _pulse := 0.
+var _move: StringName
+var _elapsed := 0.
+var _dash := 0.
+var _take := 0
+var _wet := 0
 
 
 func build(_kit: StringName, avatar: Node3D) -> void:
 	_avatar = avatar
 	_aim = avatar._aim
-	_aim.scatter = true
+	_aim.pouches = true
 	if _parts.is_empty():
 		var template := PARTS.instantiate()
 		for part: MeshInstance3D in template.find_children("*", "MeshInstance3D", true, false):
 			_parts[part.name] = part.mesh
 		template.free()
 		_paint = preload("res://cast/ink_material.gd").new(&"weezly")
-	_gun = MeshInstance3D.new()
-	_gun.name = "Heartbreaker"
-	_gun.mesh = _parts[&"Heartbreaker"]
-	_gun.material_override = _paint
-	mounted(avatar.get_socket(&"HandR"), -WRIST).add_child(_gun)
-	_burst = _spark(_gun, MUZZLE, Color("ffb542"))
-	_shine = _spark(mounted(avatar.get_socket(&"Head")), Vector3(.038,-.082,-.124), Color("fff096"))
-	_light = _spark(_gun, Vector3(0.,.118,.099), Color("ff457c"))
-	_light.scale = Vector3.ONE * .23
-	_letter.build(_parts[&"Rose"], _paint)
-	add_child(_letter)
-	_trails = MultiMeshInstance3D.new()
-	_trails.top_level = true
-	_trails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rays := MultiMesh.new()
-	rays.transform_format = MultiMesh.TRANSFORM_3D
-	rays.mesh = BoxMesh.new()
-	rays.instance_count = 9
-	_trails.multimesh = rays
-	_trails.hide()
-	add_child(_trails)
+	# Work from the wrist, not the shared tool offset on the hand socket.
+	var right: Marker3D = avatar.get_socket(&"HandR")
+	var left: Marker3D = avatar.get_socket(&"HandL")
+	_pouch = _piece(mounted(right, -right.position), &"Pouch", Vector3(.002,.036,-.073))
+	_pouch.rotation = Vector3(.04,-.18,1.12)
+	_tin = _piece(mounted(left, -left.position), &"Tin", Vector3(-.005,.015,-.092))
+	_hinge = group(_tin, Vector3(-.115,.04,0.))
+	_piece(_hinge, &"Lid", Vector3(.115,0.,0.))
+	add_child(_fx)
+	_fx.build(_parts, _paint)
 	animate(0.)
 
 
-func _spark(parent: Node3D, at: Vector3, color: Color) -> MeshInstance3D:
-	var quad := MeshInstance3D.new()
-	quad.mesh = QuadMesh.new()
-	var mat := ShaderMaterial.new()
-	mat.shader = SPARK
-	mat.set_shader_parameter(&"ink", color)
-	quad.material_override = mat
-	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(quad)
-	quad.position = at
-	quad.hide()
-	return quad
+func _piece(parent: Node3D, key: StringName, at: Vector3) -> MeshInstance3D:
+	var prop := MeshInstance3D.new()
+	prop.name = key
+	prop.mesh = _parts[key]
+	prop.material_override = _paint
+	parent.add_child(prop)
+	prop.position = at
+	return prop
 
 
 func sync(state: PawnState, live: bool) -> void:
+	if _live and not live:
+		_reset()
 	_live = live
 	_reload = state.cooldowns.get(&"reload", 0.) if live else 0.
-	_light.visible = live and state.cooldowns.get(&"stride", 0.) >= 1.
-	if not live:
-		_reset()
+
+
+func stop_sounds() -> void:
+	for child in _fx.get_children():
+		if child is AudioStreamPlayer3D:
+			child.stop()
+			child.queue_free()
 
 
 func _reset() -> void:
-	_letter.stop()
-	_glint = 0.
-	_pulse = 0.
-	_recoil = 0.
-	_kick = 0.
-	_burst.hide()
-	_trails.hide()
-	_shine.hide()
-	_light.hide()
+	_move = &""
+	_elapsed = 0.
+	_dash = 0.
+	_reload = 0.
+	_fx.clear_all()
+	stop_sounds()
 
 
-func _sound(cue: StringName, point: Vector3, db := -6.) -> void:
+func _sound(cue: StringName, point: Vector3, db := -5., personal := true) -> void:
 	if not _avatar._muted:
-		Mix.one_shot(self, SFX[cue], point, db, _avatar._audio.local_player)
+		Mix.one_shot(_fx, SFX[cue], point, db, personal and _avatar._audio.local_player, 26., false)
 
 
-func react(event: GameEvent) -> void:
+func _begin(action: StringName) -> void:
+	_move = action
+	_elapsed = 0.
+
+
+func react(event: GameEvent, tagged: Node3D = null) -> void:
 	match event.kind:
-		&"fire":
-			var data: Dictionary = event.value if event.value is Dictionary else {}
-			var charged: bool = data.get("charged", false)
-			_recoil = .24
-			_sound(&"burst", _gun.global_position, -3.)
-			if charged:
-				_sound(&"pulse", _gun.global_position, -7.)
-			_scatter(event.position, charged, data.get("aim", false))
 		&"melee":
-			_kick = .37
-			_sound(&"kick", global_position + Vector3.UP)
+			_begin(&"slap")
+		&"dash":
+			_dash = .34
 		&"ko":
 			_reset()
 		&"skill":
-			var point: Vector3 = event.value.point
-			match event.value.phase:
-				&"glint":
-					_glint = Kit.FLASH_WINDUP
-					_sound(&"glitter", point)
-				&"flash":
-					_glint = 0.
-					_pulse = .26
-					_sound(&"emp", point)
-				&"letter":
-					_letter.start(point, event.value.normal)
-					_sound(&"danger", point)
-				&"shower":
-					_letter.shower()
-					_sound(&"buffet", point)
+			var data: Dictionary = event.value
+			match data.phase:
+				&"draw":
+					_begin(&"draw")
+					_take = (_take + randi_range(1,2)) % FLICKS.size()
+					_sound(FLICKS[_take], _pouch.global_position, -3.)
+				&"heave":
+					_begin(&"heave")
+					_sound(&"heave", _tin.global_position, -3.)
+				&"launch":
+					# Match the release frame even after a late packet.
+					_elapsed = Kit.HEAVE if data.large else Kit.RELEASE
+					_move = &"heave" if data.large else &"draw"
+					_fx.launch(data, _tin.global_position if data.large else _pouch.global_position)
+				&"splat":
+					_fx.land(data.id)
+					_fx.splash(data.point, data.normal, .45)
+					_wet = 1 - _wet
+					_sound(SPLATS[_wet], data.point, -4., false)
+				&"miss":
+					_fx.land(data.id)
+				&"slap":
+					_fx.splash(data.point, Vector3.UP, .66)
+					_sound(&"slap", data.point, -3.)
+				&"stick":
+					_fx.stick(event.target, tagged, data.count)
+				&"clear":
+					_fx.unstick(event.target)
+				&"squeeze":
+					_begin(&"squeeze")
+					_sound(&"squeeze", _pouch.global_position, -4.)
+				&"pop":
+					_fx.unstick(event.target)
+					_fx.splash(data.point, Vector3.UP, .6+.22*data.count)
+					_sound(&"pop_off", data.point, -6., false)
+				&"arm":
+					_fx.land(data.id)
+					_fx.arm(data.point, data.normal)
+					if data.landed:
+						_sound(&"tin_land", data.point, -4., false)
+				&"burst":
+					_fx.burst(data.point)
+					_sound(&"spillout", data.point, -3., false)
 				&"cancel":
 					_reset()
 
 
-func _scatter(endpoint: Vector3, charged: bool, focused: bool) -> void:
-	var start := _gun.to_global(MUZZLE)
-	var direction := endpoint - start
-	var distance := minf(direction.length(), Kit.REACH)
-	if distance < .14:
-		return
-	var axis := Basis.looking_at(direction, Vector3.UP if absf(direction.normalized().y) < .999 else Vector3.FORWARD)
-	_trails.global_transform = Transform3D(axis, start)
-	_trails.material_override = coat(Color("ffc347") if charged else Color("ff467a"), true)
-	for i in 9:
-		var offset := Kit.pellet_offset(i, focused)
-		var ray := Vector3(offset.x,offset.y,-1.).normalized()
-		var width := .013 if charged else .008
-		var length := distance * (.52 + .04 * i)
-		var scale_ray := Basis.looking_at(ray) * Basis.from_scale(Vector3(width,width,length))
-		_trails.multimesh.set_instance_transform(i, Transform3D(scale_ray, ray*length*.5))
-	_trails.show()
+# A smooth attack with a separate recovery. The peaks line up with the
+# host's release and contact times, independently of the render frame rate.
+static func _beat(t: float, start: float, peak: float, end: float) -> float:
+	return smoothstep(start,peak,t) * (1.-smoothstep(peak,end,t))
 
 
 func animate(dt: float) -> void:
 	_clock += dt
-	_recoil = maxf(0., _recoil-dt)
-	_kick = maxf(0., _kick-dt)
-	_glint = maxf(0., _glint-dt)
-	_pulse = maxf(0., _pulse-dt)
-	var recoil := pow(_recoil/.24, 2.)
-	var kick := sin(_kick/.37*PI)
-	var reload_pose := sin(PI * clampf(_reload/Kit.RELOAD, 0., 1.))
-	var bob := .012 * sin(_clock*3.7)
-	var wrist := Vector3(.219, -.106+bob, -.287)
-	var angle := Vector3(.04, .05, -.08)
+	_elapsed += dt
+	_dash = maxf(0., _dash-dt)
+	var run := clampf(_aim.heavy_speed/8.,0.,1.) if _live else 0.
+	var bob := sin(_clock * 3.1) * .009 + run * sin(_clock * 13.) * .017
+	var r := Vector3(.31, .02+bob, -.282)
+	var l := Vector3(-.31,-.114-bob,-.295)
+	var palm := Vector3(.04, .17, -.06)
+	var bowl := Vector3(-.29, .04, .07)
+	var turn := Vector3(-.045, .04, -.025)
+	var lid := LID_OPEN + sin(_clock*3.1)*.024
+	var holding := true
+	var can_scale := 1.
+	var t := _elapsed
+	if not _live:
+		r = Vector3(.39,.053+bob,-.256)
+		l = Vector3(-.39,-.10-bob,-.237)
+		turn = Vector3(-.05,.12,-.05)
+		bowl.x = -.37
+	elif _move == &"draw" and t < .38:
+		var pull := _beat(t,0.,.045,Kit.RELEASE)
+		var snap := _beat(t,.045,Kit.RELEASE,.215)
+		var follow := _beat(t,Kit.RELEASE,.165,.265)
+		var scoop := _beat(t,.16,.285,.38)
+		r += Vector3(.096,.19,.224)*pull + Vector3(-.094,.051,-.185)*snap
+		r += Vector3(-.235,-.074,-.066)*follow + Vector3(-.36,-.081,-.012)*scoop
+		l += Vector3(.21,.012,.016)*scoop + Vector3(-.048,-.033,.07)*snap
+		palm += Vector3(.87,-.48,-.34)*pull + Vector3(-.53,.55,.12)*snap
+		palm += Vector3(-.48,-.4,.42)*scoop
+		turn += Vector3(.09,-.32,-.10)*pull + Vector3(-.16,.35,.09)*snap
+		turn.y += .29*follow
+		bowl.z -= .23*scoop
+		holding = t < Kit.RELEASE or t >= .286
+	elif _move == &"slap" and t < .43:
+		var wind := _beat(t,0.,.06,.12)
+		var palm_hit := _beat(t,.055,.12,.222)
+		var sweep := _beat(t,.12,.20,.43)
+		r += Vector3(.188,.08,.175)*wind + Vector3(-.18,-.05,-.183)*palm_hit
+		r += Vector3(-.35,-.17,.011)*sweep
+		l += Vector3(-.045,-.09,.12)*palm_hit
+		palm.z += .77*palm_hit - .45*wind
+		turn += Vector3(.07,-.32,-.13)*wind + Vector3(-.18,.53,.13)*palm_hit
+		turn.y += .42*sweep
+		holding = t < .12 or t > .35
+	elif _move == &"squeeze" and t < .34:
+		var close := _beat(t,0.,.065,.30)
+		var flick := _beat(t,.05,.132,.34)
+		r += Vector3(-.21,.12,-.08)*close + Vector3(.1,.14,.112)*flick
+		palm.z += close*.89 - flick*.58
+		turn.y -= .19*flick
+		holding = t > .28
+	elif _move == &"heave" and t < .81:
+		var meet := _beat(t,0.,.092,.27)
+		var lift := _beat(t,.075,.215,.303)
+		var push := _beat(t,.211,Kit.HEAVE,.49)
+		var recover := _beat(t,.3,.446,.81)
+		r += Vector3(-.32,-.063,0.)*meet + Vector3(-.246,.27,.105)*lift
+		r += Vector3(-.235,.092,-.14)*push + Vector3(.035,-.154,-.01)*recover
+		l += Vector3(.2,.015,.027)*meet + Vector3(.143,.427,.094)*lift
+		l += Vector3(.169,.211,-.133)*push + Vector3(-.06,-.103,.04)*recover
+		turn += Vector3(.29,.23,.075)*lift + Vector3(-.32,-.24,-.07)*push
+		bowl.x += .72*lift - .65*push
+		lid *= 1.-smoothstep(0.,.106,t)+smoothstep(.60,.81,t)
+		can_scale = 1.+.65*smoothstep(.10,.285,t) if t < Kit.HEAVE else smoothstep(.48,.76,t)
+		holding = t > .68
+	elif _reload > 0.:
+		var f := clampf(1.-_reload/Kit.RELOAD,0.,1.)
+		var seal := _beat(f,0.,.13,.29)
+		var reach := _beat(f,.13,.47,.83)
+		var pick := _beat(f,.64,.86,1.)
+		r += Vector3(-.34,-.078,.02)*(seal+pick) + Vector3(.13,.02,.186)*reach
+		l += Vector3(.184,0.,0.)*(seal+pick) + Vector3(-.084,.185,.46)*reach
+		turn += Vector3(-.108,.40,-.145)*reach
+		bowl.y += 1.43*reach
+		lid *= 1.-smoothstep(.016,.102,f)+smoothstep(.72,.884,f)
+		holding = f >= .862
+	# Keep the hands outside the body's silhouette in the shoulder camera.
+	# Blend back to the same contact positions when reaching into the tin.
 	if _live:
-		wrist += Vector3(.16*kick, .057*recoil-.067*reload_pose, .052*recoil+.18*kick)
-		angle += Vector3(.38*recoil+.84*reload_pose, -.64*kick, -.66*reload_pose)
-	else:
-		wrist = Vector3(.385, .04+bob, -.214)
-		angle = Vector3(.97+bob*2., -.36, -.09)
-	_aim.scatter_grip = Transform3D(Basis.from_euler(angle),wrist)
-	_burst.visible = _recoil > .144
-	if _burst.visible:
-		_burst.scale = Vector3.ONE * .84 * recoil
-	if _recoil < .178:
-		_trails.hide()
-	_shine.visible = _glint > 0. or _pulse > 0.
-	if _shine.visible:
-		_shine.scale = Vector3.ONE * (3.2 * _pulse / .26 if _pulse > 0. else .12 + .58*(1.-_glint/Kit.FLASH_WINDUP))
-		_shine.material_override.set_shader_parameter(&"power", _pulse / .26 if _pulse > 0. else .76)
+		var ready := 1.
+		match _move:
+			&"draw": ready -= smoothstep(0.,.07,t)*(1.-smoothstep(.29,.38,t))
+			&"slap": ready -= smoothstep(0.,.07,t)*(1.-smoothstep(.29,.43,t))
+			&"squeeze": ready -= smoothstep(0.,.06,t)*(1.-smoothstep(.21,.34,t))
+			&"heave": ready -= smoothstep(0.,.08,t)*(1.-smoothstep(.57,.81,t))
+		if _reload > 0.:
+			ready *= 1. - _beat(1.-_reload/Kit.RELOAD,0.,.12,1.)
+		r += Vector3(.097,.073,.048)*ready
+		l += Vector3(-.094,.015,.041)*ready
+	var dash := sin(PI * _dash / .34)
+	turn.x -= .19*dash
+	l += Vector3(.114,.038,.055)*dash
+	r += Vector3(.115,-.054,.072)*dash
+	_aim.throw_turn = turn
+	_aim.pouch_hand = Transform3D(Basis.from_euler(palm),r)
+	_aim.tin_hand = Transform3D(Basis.from_euler(bowl),l)
+	_hinge.rotation.z = lid
+	_tin.visible = can_scale > .01
+	_tin.scale = Vector3.ONE * maxf(.01,can_scale)
+	_pouch.visible = holding

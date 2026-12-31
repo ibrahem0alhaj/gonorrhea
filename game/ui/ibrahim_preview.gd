@@ -173,16 +173,16 @@ func _build_weezly() -> void:
 	var pink: Color = Info.CAST[kit][3]
 	UI.label(_stage, Rect2(654,35,102,30), "CHINA",21,UI.INK,true,HORIZONTAL_ALIGNMENT_CENTER)
 	UI.label(_stage, Rect2(647,63,530,92), "WEEZLY",84,UI.PAPER,true)
-	UI.label(_stage, Rect2(654,154,570,34), "Close range   ·   RMB to tighten spread   ·   R to reload",20,UI.DIM)
-	_line(221,&"heartbreaker","LMB","HEARTBREAKER","Fire nine pellets up to 16 m. Reloads automatically when empty.","6 shells")
-	_line(302,&"dash","C","DASH","Dash in the direction you’re moving.","7 s")
-	_line(383,&"glint","E","HIGH BEAM","Blind nearby foes with your bald head. Cover blocks the flash.","13 m  /  16 s")
-	_line(464,&"weezly","F","HIGH-TOP KICK","Kick for 24 damage and knock an enemy back 3 m.","1.1 s")
-	_line(545,&"letter","V","LOVE LETTER","Mark the ground within 24 m. Five waves deal 26 damage each.","105 s")
+	UI.label(_stage, Rect2(654,154,570,34), "Sticky combos   ·   RMB to aim   ·   R to refill the tin",20,UI.DIM)
+	_line(221,&"pouch","LMB","USED POUCH","Flick a wet pouch up to 24 m. Hits deal 26 damage and stick.","6 per tin")
+	_line(302,&"restock","C","TOP UP","Dash and grab two more pouches, even during a refill.","7 s")
+	_line(383,&"pop_off","E","POP OFF","Pop your pouches on every tagged enemy for 16 damage each.","6 s")
+	_line(464,&"double_slap","F","DOUBLE SLAP","Slap one nearby enemy for 20 damage and stick two pouches.","4 s")
+	_line(545,&"full_tin","V","FULL TIN","Lob a giant can. It bursts for 52 damage and sticks three pouches.","105 s")
 	var passive := UI.panel(_stage,Rect2(633,636,600,46),Color("371d38"),Color("763455"),3)
-	Symbol.add(passive,&"stride",Vector2(25,23),26,pink)
-	UI.label(passive,Rect2(49,0,118,46),"IN STRIDE",18,pink,true)
-	UI.label(passive,Rect2(154,0,438,46),"Run 14 m to charge your next shot for up to 90 damage.",17)
+	Symbol.add(passive,&"cling",Vector2(25,23),26,pink)
+	UI.label(passive,Rect2(49,0,96,46),"CLING",18,pink,true)
+	UI.label(passive,Rect2(132,0,466,46),"Stack up to three per enemy. Each hit renews the 5 s timer.",17)
 
 
 func _build_standard_kit() -> void:

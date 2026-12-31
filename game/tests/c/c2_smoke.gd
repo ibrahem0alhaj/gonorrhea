@@ -59,36 +59,48 @@ func _check_weezly() -> void:
     root.add_child(actor)
     actor.set_cues_muted(true)
     _check_skin(actor, preload("res://cast/weezly.glb"))
-    var gun: Node3D = actor._looks
+    var gear: Node3D = actor._looks
     var body := actor._meshes[0] as MeshInstance3D
     assert(body.material_override.get_shader_parameter(&"badge") == preload("res://cast/weezly_lid.png"))
     assert(is_equal_approx(body.mesh.get_aabb().end.y * actor.get_node("Mannequin").scale.y, 1.874))
-    assert(gun._gun.mesh and actor.get_socket(&"HandR").is_ancestor_of(gun._gun))
+    assert(gear._pouch.mesh and actor.get_socket(&"HandR").is_ancestor_of(gear._pouch))
+    assert(gear._tin.mesh and actor.get_socket(&"HandL").is_ancestor_of(gear._tin))
+    assert(gear._hinge.get_child_count() == 1)
     var state := PawnState.new()
     state.kit = &"weezly"
-    state.cooldowns[&"stride"] = 1.
     actor.sync_presentation(state, true)
-    assert(gun._light.visible)
     var event := GameEvent.new()
     event.kind = &"melee"
     actor.play_event(event)
-    assert(actor.get_node("AnimationPlayer").current_animation == &"kick")
+    assert(gear._move == &"slap")
     event.kind = &"skill"
-    event.value = {"phase": &"letter", "point": Vector3.FORWARD*8., "normal": Vector3.UP}
+    event.value = {"phase": &"draw"}
     actor.play_event(event)
-    assert(gun._letter.visible)
-    event.value.phase = &"shower"
+    assert(gear._fx.find_children("*", "AudioStreamPlayer3D", true, false).is_empty())
+    event.value = {"phase": &"launch", "id": 8, "point": Vector3.UP, "v": Vector3.FORWARD*32., "large": false}
+    actor.play_event(event)
+    gear.animate(.025)
+    assert(not gear._pouch.visible and gear._fx._flight.has(8))
+    event.value = {"phase": &"splat", "id": 8, "point": Vector3.FORWARD*4., "normal": Vector3.UP}
+    actor.play_event(event)
+    assert(gear._fx._flight.is_empty() and gear._fx._splashes.size() == 1)
+    gear.animate(.22)
+    assert(gear._pouch.visible)
+    event.value = {"phase": &"arm", "id": 9, "point": Vector3.FORWARD*5., "normal": Vector3.UP, "landed": true}
+    actor.play_event(event)
+    assert(gear._fx._warning.visible and gear._fx._can.visible)
+    event.value.phase = &"burst"
     actor.play_event(event)
     await process_frame
-    assert(gun._letter._falling and gun._letter._flowers.visible_instance_count > 0)
+    assert(not gear._fx._can.visible and gear._fx._spray.visible)
     actor.sync_presentation(state, false)
-    assert(not gun._letter.visible and not gun._light.visible)
+    assert(not gear._fx._spray.visible and not gear._fx._cap.visible)
     actor.configure(&"ibrahim", -1)
     await process_frame
-    assert(not actor._aim.scatter and actor.get_node("Mannequin").scale.is_equal_approx(Vector3.ONE))
-    assert(not is_instance_valid(gun))
+    assert(not actor._aim.pouches and actor.get_node("Mannequin").scale.is_equal_approx(Vector3.ONE))
+    assert(not is_instance_valid(gear))
     actor.queue_free()
-    print("Weezly height, gear, charge, kick, rose rain and cleanup PASS")
+    print("Weezly skin, pouch handoff, mute, slap, can burst and cleanup PASS")
 
 
 func _check_skin(avatar: Node3D, template: PackedScene) -> void:

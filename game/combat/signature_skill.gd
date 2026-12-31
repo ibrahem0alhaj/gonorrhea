@@ -14,7 +14,7 @@ const KITS: Dictionary[StringName, Dictionary] = {
 	&"akeel": {"handler": &"shield", "cooldown": 19.0, "tuning": {"duration": 3.5, "hp": 30.0}},
 	&"omar": {"handler": &"sauce", "cooldown": Chef.SAUCE_COOLDOWN, "tuning": {"interval": 0.5, "ticks": 8, "hp": 5.0}},
 	&"muath": {"handler": &"rescue", "cooldown": 17.0, "tuning": {"range": 9.0, "ally": 35.0, "self": 22.0}},
-	&"weezly": {"handler": &"flash", "cooldown": Weezly.FLASH_COOLDOWN, "tuning": {}},
+	&"weezly": {"handler": &"pop", "cooldown": Weezly.POP_COOLDOWN, "tuning": {}},
 	&"ibrahim": {"handler": &"ping", "cooldown": Router.PING_COOLDOWN, "tuning": {}},
 	&"meshari": {
 		"handler": &"charge",
@@ -56,8 +56,9 @@ func cast(host, pawn: Pawn) -> bool:
 				return false
 			patient._state.hp += restored
 			_phase(host, pawn, &"cast", {"amount": restored}, patient._state.slot)
-		&"flash":
-			Weezly.start_flash(host, pawn)
+		&"pop":
+			if not weezly.pop(host, pawn):
+				return false
 		&"ping":
 			if not router.ping(host, pawn):
 				return false
@@ -139,7 +140,6 @@ func cancel(host, pawn: Pawn) -> void:
 	pawn._state.shield = 0.0
 	if pawn._state.cooldowns.erase(&"credit_limit"):
 		_phase(host, pawn, &"end", {"reason": &"interrupted"})
-	pawn._state.cooldowns.erase(&"blind")
 	if pawn._state.kit == &"ibrahim":
 		router.cancel(host, pawn)
 	elif pawn._state.kit == &"omar":

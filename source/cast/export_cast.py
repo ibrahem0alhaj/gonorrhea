@@ -17,7 +17,7 @@ OUT = glb.OUTPUT.parent
 KIT = Path(bpy.data.filepath).stem
 LABEL, PARTS = {
     "ibrahim": ("Ibrahim", {"Router", "Frame", "Lens", "Aerial", "Deck", "Arc0", "Arc1", "Arc2"}),
-    "weezly": ("Weezly", {"Heartbreaker", "Rose"}),
+    "weezly": ("Weezly", {"Pouch", "Tin", "Lid"}),
     "omar": ("Omer", {"Pack", "Lid", "Flask", "Drum", "Spicy", "Bucket", "Spill"}),
 }[KIT]
 SKIN = f"{LABEL} • skin"

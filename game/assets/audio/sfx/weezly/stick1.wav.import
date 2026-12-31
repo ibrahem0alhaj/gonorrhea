@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c6lb5dyb5lcyl"
-path="res://.godot/imported/kick.wav-3a48243a00954def78e7f0ddd2b5d2bd.sample"
+uid="uid://b5aw1tlqgt4pu"
+path="res://.godot/imported/stick1.wav-b6b0ee95fd7f8449b6cae0b62e7f4590.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/kick.wav"
-dest_files=["res://.godot/imported/kick.wav-3a48243a00954def78e7f0ddd2b5d2bd.sample"]
+source_file="res://assets/audio/sfx/weezly/stick1.wav"
+dest_files=["res://.godot/imported/stick1.wav-b6b0ee95fd7f8449b6cae0b62e7f4590.sample"]
 
 [params]
 

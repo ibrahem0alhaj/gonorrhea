@@ -9,13 +9,13 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 | Hold Shift | Sprint |
 | Tap Ctrl while running or sprinting | Slide |
 | Mouse | Aim and look |
-| Hold right mouse | Focus aim or preview Omer’s throw |
+| Hold right mouse | Focus aim or preview Omer’s or Weezly’s throw |
 | Left mouse button | Fire |
 | R | Reload early. Every character reloads automatically when empty. |
-| F | Shove, Omer’s Whole Bucket or Weezly’s high-top kick |
+| F | Shove, Omer’s Whole Bucket or Weezly’s Double Slap |
 | E | Character skill |
-| C | Dash, Blink or Belly Rush |
-| V | Ibrahim’s Network Outage, Omer’s Open Buffet or Weezly’s Love Letter |
+| C | Dash, Blink, Belly Rush or Top Up |
+| V | Ibrahim’s Network Outage, Omer’s Open Buffet or Weezly’s Full Tin |
 | T | Place a target in Solo Practice |
 | Space | Jump |
 | Q | Swap shoulder camera |
@@ -40,7 +40,7 @@ The score and clock sit at the top in multiplayer. In Free For All, **Rival** sh
 
 - **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim, Omer and Weezly have a passive icon beside their name.
 - **Bottom center** shows each ability and its key. Watch the line underneath fill as it recharges. The icon lights up when ready.
-- **Bottom right** shows ammunition in segments. Each segment is one shell for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
+- **Bottom right** shows ammunition in segments. Each segment is one pouch for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
 
 A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
@@ -50,11 +50,12 @@ Each character has a HUD color. Ibrahim’s is blue, Omer’s is red and Weezly�
 
 Choose Weezly, ready up and select **View Kit** under his model. Select **Back View** to see the can. Weezly has 175 health.
 
-- **Left mouse** fires Heartbreaker. Each shell fires nine pellets up to 16 m. Hold **right mouse** to tighten the spread. **R** reloads six shells in 1.55 seconds.
-- **In Stride** charges as you run or sprint. After 14 m, the lightning bolt turns gold. Your next shot deals up to 90 damage instead of 63, then the charge resets even if you miss.
-- **C** dashes. **F** kicks for 24 damage and pushes an enemy back 3 m.
-- **E** triggers High Beam. A glint on Weezly’s head warns enemies before the flash. Foes within 13 m who face him can lose sight for up to 1.85 seconds. Look away to weaken it or take cover to block it. Reduced camera shake uses a dark screen of the same duration.
-- **V** places Love Letter on the ground within 24 m. Move outside the marked circle during the 1.1-second warning. Five waves of roses deal 26 damage each to exposed enemies. Taking Weezly out stops the shower.
+- **Left mouse** throws a wet, used nicotine pouch up to 24 m for 26 damage. Hold to keep throwing. **Right mouse** previews the arc. **R** refills the six-pouch tin in 1.55 seconds.
+- **Cling** lets you stick up to three pouches to each opponent. Each hit resets that opponent’s five-second timer. The small gold marks beside your name show your biggest stack.
+- **C · Top Up** dashes and grabs two pouches, even during a refill.
+- **F · Double Slap** deals 20 damage and sticks two pouches to a nearby enemy.
+- **E · Pop Off** pops all your attached pouches for 16 damage each. The icon lights up when you have a target. A throw, a slap and a pop deal 94 damage.
+- **V · Full Tin** lobs a giant can. After a 0.75-second warning it bursts for 52 damage and sticks three pouches to exposed enemies within 4.5 m. Follow with E to deal 100 total. Move outside the ring or take cover before it bursts.
 
 ## Omer
 

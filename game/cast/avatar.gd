@@ -101,7 +101,7 @@ func _apply_look() -> void:
     _audio.reset()
     _next_impact = 0
     _aim.keyboard = false
-    _aim.scatter = false
+    _aim.pouches = false
     # Match the top of Ibrahim’s quiff without changing pawn collision or eye height.
     $Mannequin.scale = Vector3.ONE * (1.874 / 1.769 if _kit == &"weezly" else 1.)
     if _aim.heavy:
@@ -182,21 +182,21 @@ func _process(delta: float) -> void:
         _looks.animate(delta)
 
 
-func play_event(event: GameEvent) -> void:
-    if _looks is Gear or _looks is Bucket or _looks is Weezly:
+func play_event(event: GameEvent, tagged: Node3D = null) -> void:
+    if _looks is Weezly:
+        _looks.react(event, tagged)
+    elif _looks is Gear or _looks is Bucket:
         _looks.react(event)
     match event.kind:
         &"fire", &"melee":
-            _play_action(&"kick" if _kit == &"weezly" and event.kind == &"melee" else event.kind)
+            if not _looks is Weezly:
+                _play_action(event.kind)
             if not _muted and _kit not in SKINS:
                 var shot := event.kind == &"fire"
                 if shot:
                     _shot = (_shot + randi_range(1, FOAM.size() - 1)) % FOAM.size()
                 MIX.one_shot(_effects, FOAM[_shot] if shot else SHOVE, global_position + Vector3.UP,
                     -3. if shot else -6., _audio.local_player, 36. if shot else 18.)
-        &"skill":
-            if _kit == &"weezly" and event.value.phase == &"glint":
-                _play_action(&"glint")
         &"hit":
             _play_action(&"hit")
             # Preserve every flash, but do not stack a second click on each beam tick.
@@ -207,7 +207,10 @@ func play_event(event: GameEvent) -> void:
             _play_cue(&"impact", impact_audio if audible else null, event.position)
         &"dash":
             if not _looks is Gear:
-                _play_cue(&"dash", RUSH if _kit == &"omar" else dash_audio, global_position)
+                var stream := RUSH if _kit == &"omar" else dash_audio
+                if _looks is Weezly:
+                    stream = Bank.SFX[&"restock"]
+                _play_cue(&"dash", stream, global_position)
         &"charge_tell":
             if _kit == &"meshari":
                 _play_cue(&"charge_tell", null, global_position)
@@ -221,6 +224,8 @@ func set_cues_muted(muted: bool) -> void:
         _audio.reset()
     if _looks is Gear:
         _looks.effects.muted = muted
+    elif muted and _looks is Weezly:
+        _looks.stop_sounds()
     for cue in _effects.get_children():
         if muted and cue is AudioStreamPlayer3D:
             cue.queue_free()

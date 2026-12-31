@@ -19,7 +19,7 @@ const int BRACKETS = 0;
 const int CROSS = 1;
 const int DOT = 2;
 const int ARCS = 3;
-const int SCATTER = 4;
+const int SPLIT_RING = 4;
 
 float stroke(vec2 p, float start, float end) {
 	return length(vec2(p.x - clamp(p.x, start, end), p.y));
@@ -59,7 +59,7 @@ void fragment() {
 	float opening = healing ? max(gap, 6.4) : gap;
 	float d = healing ? cross_strokes(q, 0.0, 3.2) - 1.1 : length(q) - (shape == DOT ? 2.05 : 1.35);
 	float rim = healing ? 4.3 : 2.05;
-	if (shape == SCATTER) {
+	if (shape == SPLIT_RING) {
 		rim = opening + 1.8;
 		vec2 folded = abs(q);
 		float arc = abs(length(q) - opening - .92);

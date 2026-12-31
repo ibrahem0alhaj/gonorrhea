@@ -44,7 +44,8 @@ func inspect(pawn: Pawn) -> void:
 	_range = clampf(pawn.camera.global_position.distance_to(path.focus), 1.5, 25.)
 	var intended := path.target as Pawn
 	var hit := path.hit as Dictionary
-	if chef and not path.blocked:
+	var thrown := chef or kit == &"weezly"
+	if thrown and not path.blocked:
 		# Follow the same gravity and launch velocity as the authoritative toss.
 		# A short preview makes the drop readable without showing enemies behind walls.
 		var speed := Aim.launch(path)
@@ -63,7 +64,7 @@ func inspect(pawn: Pawn) -> void:
 			start = p
 	var contact := hit.get("collider") as Pawn
 	if path.blocked or (hit.get("collider") is StaticBody3D and
-			(path.cover or intended or (chef and hit.position.distance_to(path.end) > .6))):
+			(path.cover or intended or (thrown and hit.position.distance_to(path.end) > .6))):
 		target = Target.BLOCKED
 	elif contact and contact._state.hp > 0.:
 		var ally := pawn._state.team != GameContract.TEAM_FFA and pawn._state.team == contact._state.team
