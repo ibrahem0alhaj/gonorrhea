@@ -45,6 +45,8 @@ func inspect(pawn: Pawn) -> void:
 		reach = Combat.Akeel.ROYAL_RANGE if pawn._state.cooldowns.get(&"royal", 0.) > 0. else Combat.Akeel.REACH
 	if kit == &"weezly":
 		reach = Combat.Weezly.REACH
+	if kit == &"adham":
+		reach = Combat.Adham.REACH
 	var path := Aim.solution(pawn, reach)
 	if kit == &"akeel" and pawn._state.cooldowns.get(&"royal",0.) > 0. and not path.blocked:
 		royal_spot = path.end

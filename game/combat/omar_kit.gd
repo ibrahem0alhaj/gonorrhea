@@ -197,7 +197,7 @@ func _advance(host, pawn: Pawn, drum: Throw, dt: float) -> bool:
 	if host._is_enemy(pawn, target) and not host._blocked(target, next - prev, at):
 		host._damage(pawn, target, 16. if drum.buffet else DAMAGE, at)
 		if drum.hot and target._state.hp > 0.:
-			_burn(pawn, target)
+			host._burn(pawn, target)
 	elif is_instance_valid(target) and target._state.hp > 0. and target != pawn \
 			and pawn._state.team != GameContract.TEAM_FFA and target._state.team == pawn._state.team:
 		var amount := minf(GameContract.max_health(target._state.kit) - target._state.hp, 3. if drum.buffet else HEAL)
@@ -235,17 +235,8 @@ func _check_floor(host, pawn: Pawn) -> void:
 			if absf(gap.y) > .32 or gap.length_squared() > RADIUS * RADIUS:
 				continue
 			if not Aim.trace(pawn, pool.pos + Vector3.UP * .15, other.global_position + Vector3.UP * .2, GameContract.WORLD_LAYER):
-				_burn(pawn, other)
+				host._burn(pawn, other)
 				break
-
-
-func _burn(pawn: Pawn, target: Pawn) -> void:
-	# A single victim timer prevents overlapping spills from multiplying the DPS.
-	var cd := target._state.cooldowns
-	if cd.get(&"scorch", 0.) <= 0.:
-		cd[&"sizzle"] = .5
-	cd[&"scorch"] = BURN_TIME
-	cd[&"chef"] = float(pawn._state.slot)
 
 
 func cancel(host, pawn: Pawn) -> void:
@@ -257,8 +248,4 @@ func cancel(host, pawn: Pawn) -> void:
 	cd.erase(&"buffet")
 	if active:
 		_cue(host, pawn, &"clear")
-	for entry in host._combatants.values():
-		var other: Pawn = entry.pawn
-		if is_instance_valid(other) and other._state.cooldowns.get(&"chef", -1.) == pawn._state.slot:
-			other._state.cooldowns.erase(&"scorch")
-			other._state.cooldowns.erase(&"chef")
+	host._clear_burn(pawn)

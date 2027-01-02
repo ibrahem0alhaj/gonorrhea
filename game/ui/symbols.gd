@@ -2,6 +2,14 @@ extends Control
 ## Crisp single-ink markings shared by the lobby, match HUD and scoreboard.
 
 const GLYPHS := {
+	&"closing_time": preload("res://ui/icons/closing_time.svg"),
+	&"shutter_lift": preload("res://ui/icons/shutter_lift.svg"),
+	&"shutter_drop": preload("res://ui/icons/shutter_drop.svg"),
+	&"skewer": preload("res://ui/icons/skewer.svg"),
+	&"grill": preload("res://ui/icons/grill.svg"),
+	&"hot_dash": preload("res://ui/icons/hot_dash.svg"),
+	&"ayran": preload("res://ui/icons/ayran.svg"),
+	&"skewer_sweep": preload("res://ui/icons/skewer_sweep.svg"),
 	&"card_burst": preload("res://ui/icons/card_burst.svg"),
 	&"cash_back": preload("res://ui/icons/cash_back.svg"),
 	&"side_slide": preload("res://ui/icons/side_slide.svg"),

@@ -15,7 +15,7 @@ const CAST := {
 	&"omar": ["Sustain", "Hot Sauce", "Coat throws for 6s to burn enemies and leave a trail of sauce.", Color("#ffa569")],
 	&"weezly": ["Combo", "Pop Off", "Pop every pouch you’ve stuck to enemies for 16 damage each.", Color("#ff6398")],
 	&"muath": ["Rescue", "Trust Me, Bro", "Restore up to 35 HP to a nearby ally or 22 HP to yourself.", Color("#63e2aa")],
-	&"adham": ["Area control", "Ayran Spill", "Spill a slowing puddle ahead of you. It lasts 4 seconds.", Color("#ff967e")],
+	&"adham": ["Area control", "Ayran Spill", "Spill ayran ahead. Enemies slip and move 30% slower for up to 4 s.", Color("#ff812b")],
 	&"osama": ["Misdirection", "Outfit Change", "Blink forward up to 5 metres and leave a decoy behind.", Color("#c79aff")],
 	&"meshari": ["Displacement", "Parking Assist", "Charge straight ahead, damaging and pushing enemies aside.", Color("#79b7ff")],
 	&"abdulaziz": ["Zone burst", "Voice Note", "Mark an area ahead. After a short delay, blast enemies inside.", Color("#d2ec67")],
@@ -26,7 +26,7 @@ const CAST := {
 const GEAR := {
 	&"ibrahim": "KEYBOARD", &"akeel": "CARD DECLINED", &"bajunaid": "TAPE ROLL",
 	&"omar": "BUCKET", &"weezly": "DOUBLE SLAP", &"muath": "MED BAG",
-	&"adham": "KEBAB", &"osama": "FOLDING FAN", &"meshari": "WHEEL", &"abdulaziz": "MIC",
+	&"adham": "SKEWER SWEEP", &"osama": "FOLDING FAN", &"meshari": "WHEEL", &"abdulaziz": "MIC",
 }
 
 

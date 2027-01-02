@@ -8,7 +8,8 @@ const FACE := preload("res://ui/ibrahim.png")
 const OMER := preload("res://ui/omar.png")
 const WEEZLY := preload("res://ui/weezly.png")
 const AKEEL := preload("res://ui/akeel.png")
-const PORTRAITS := {&"ibrahim": FACE, &"omar": OMER, &"weezly": WEEZLY, &"akeel": AKEEL}
+const ADHAM := preload("res://ui/adham.png")
+const PORTRAITS := {&"ibrahim": FACE, &"omar": OMER, &"weezly": WEEZLY, &"akeel": AKEEL, &"adham": ADHAM}
 const Standin := preload("res://ui/menu/crew_roster.gd")
 const Style := preload("res://ui/hud_style.gd")
 var code: StringName
@@ -109,10 +110,11 @@ func _build_portrait() -> void:
 		var photo := TextureRect.new()
 		var atlas := AtlasTexture.new()
 		# Frame head and shoulders, with room for the ready check.
-		if code == &"akeel":
-			atlas.atlas = preload("res://ui/akeel_poster.png")
+		if code in [&"akeel",&"adham"]:
+			atlas.atlas = Standin.ADHAM if code == &"adham" else Standin.AKEEL
 			var pixels := atlas.atlas.get_size()
-			atlas.region = Rect2(pixels * Vector2(.283,.008), pixels * Vector2(.44,.44))
+			var corner := Vector2(.244,.013) if code == &"adham" else Vector2(.283,.008)
+			atlas.region = Rect2(pixels * corner, pixels * Vector2(.44,.44))
 		elif code == &"weezly":
 			atlas.atlas = preload("res://ui/weezly_poster.png")
 			var pixels := atlas.atlas.get_size()

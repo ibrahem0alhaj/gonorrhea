@@ -9,13 +9,13 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 | Hold Shift | Sprint |
 | Tap Ctrl while running or sprinting | Slide |
 | Mouse | Aim and look |
-| Right mouse | Fan three cards with Akeel. Hold to preview Omer’s or Weezly’s throw or focus aim with other characters. |
+| Right mouse | Hold and release for Adham’s heavy skewer. Fan three cards with Akeel. Hold to preview Omer’s or Weezly’s throw or focus aim with other characters. |
 | Left mouse button | Fire |
 | R | Reload early. Every character reloads automatically when empty. |
-| F | Shove, Card Declined, Whole Bucket or Double Slap |
+| F | Shove, Card Declined, Whole Bucket, Double Slap or Skewer Sweep |
 | E | Character skill |
-| C | Dash, Blink, Side Slide, Belly Rush or Top Up |
-| V | Network Outage, Royal Flush, Open Buffet or Full Tin |
+| C | Dash, Blink, Side Slide, Belly Rush, Top Up or Side Sear |
+| V | Network Outage, Royal Flush, Open Buffet, Full Tin or Closing Time |
 | T | Place a target in Solo Practice |
 | Space | Jump |
 | Q | Swap shoulder camera |
@@ -24,7 +24,7 @@ Choose **Host Game** and share your connection address, or choose **Join Game** 
 
 **Try a slide-jump.** Hold W and Shift, tap Ctrl once you’re moving, then press Space during the slide. You can steer gently or pull back to brake. Slopes change how far you slide. Try the downhill roads beside the citadel.
 
-Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. Dash takes 7 seconds to recharge. Ibrahim, Akeel, Omer and Weezly have their own moves on **C**.
+Aiming slows you to walking pace on foot. A jump still works just after you leave a ledge. Pressing Space or Ctrl just before landing queues your next jump or slide. A slide needs running speed. Dash takes 7 seconds to recharge. Ibrahim, Akeel, Omer, Weezly and Adham have their own moves on **C**.
 
 ## Lobby
 
@@ -38,15 +38,27 @@ Press **Ready Up** to see the lineup and each player’s status. Choose **View K
 
 The score and clock sit at the top in multiplayer. In Free For All, **Rival** shows the highest score among your opponents.
 
-- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim, Akeel, Omer and Weezly have a passive icon beside their name.
+- **Bottom left** shows your portrait, name and health bar. A white mark warns of low health. A thin bar above health shows your shield. Ibrahim, Akeel, Omer, Weezly and Adham have a passive icon beside their name.
 - **Bottom center** shows each ability and its key. Watch the line underneath fill as it recharges. The icon lights up when ready.
-- **Bottom right** shows ammunition in segments. Each segment is three cards for Akeel, one pouch for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
+- **Bottom right** shows ammunition in segments. Each segment is one skewer for Adham, three cards for Akeel, one pouch for Weezly, one portion for Omer or five cells for Ibrahim. Empty weapons reload automatically. A thin semicircle fills along the right edge of your crosshair as you reload.
 
 A red crosshair marks an enemy, blue marks an ally and a mint plus means Omer can heal a teammate. An orange slash warns that cover blocks your shot. Swap shoulders with **Q** to change your angle.
 
-Each character has a HUD color. Ibrahim’s is blue, Akeel’s is gold, Omer’s is red and Weezly’s is pink. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
+Each character has a HUD color. Ibrahim’s is blue, Akeel’s is gold, Omer’s is red, Weezly’s is pink and Adham’s is tangerine. Their ultimates charge over 105 seconds in a match. Damage helps charge them faster. A second use needs at least 65 seconds. In Solo Practice the first use is ready immediately and recharge is much faster.
 
 A badge and a rising sound mark **Kill**, **Double Kill**, **Triple Kill**, **Quad Kill** and **Ace** on your fifth kill in one life. There’s no timer between kills. Further kills give the regular confirmation until you die or a new round begins.
+
+## Adham
+
+Adham has 200 health and carries six skewers. Two small heat marks beside his name track the next hot throw.
+
+- **Left mouse · Skewer** throws through lined-up enemies up to 42 m away. Each takes 39 damage. Walls and the front of Akeel’s raised card stop it.
+- **Right mouse · Heavy Throw** charges for up to 0.9 s. Release for up to 85 damage. Hold at full charge to wait for a clear shot. **R** restocks six skewers in 1.4 s.
+- **Hot Off the Grill** heats every third skewer. It burns each enemy it hits for another 9 damage over 1.5 s.
+- **C · Side Sear** dashes 4 m sideways and makes the next skewer hot. Hold **A** or **D** to choose the side. With neither held, Adham moves toward the camera shoulder.
+- **E · Ayran Spill** splashes a patch 4 m ahead. Enemies inside slip and move 30% slower for up to 4 s. Dash or step out to escape.
+- **F · Skewer Sweep** swings a long kebab skewer across a 3 m arc for 32 damage and pushes enemies back 2 m.
+- **V · Closing Time** drops three shutters for 9 s. Press **V** again to open or close the middle. Shots and players can pass through the opening. The door stays open if someone is in the way.
 
 ## Akeel
 
@@ -101,7 +113,7 @@ After the set, choose **Play Again** to start a new set with the group. Choose *
 
 In King of the Hill, hold the marked Wi-Fi circle without opponents inside to score. When players from both teams enter, zone scoring pauses and the objective reads **Contested**.
 
-Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons, Akeel’s cards, Omer’s arcs or Weezly’s split ring, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
+Open **Settings** from the main menu, lobby or match menu. Under **Crosshair**, choose **Hero** for Ibrahim’s chevrons, Akeel’s cards, Omer’s arcs, Weezly’s split ring or Adham’s skewer sight, or use **Cross** or **Dot** for every character. Adjust the size from 75% to 150%. Your choices save automatically.
 
 **Windowed** uses the selected window size. **Fullscreen** uses exclusive fullscreen and **Windowed fullscreen** uses a borderless window. In either fullscreen mode, resolution controls 3D rendering and the interface stays at native resolution. Choose **Apply display**, then **Keep** within 15 seconds. **Revert** or closing Settings cancels the preview.
 

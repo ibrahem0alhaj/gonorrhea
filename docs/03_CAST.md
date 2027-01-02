@@ -1,6 +1,6 @@
 # Ten friends · ten ways to ruin a normal dinner
 
-Ibrahim, Akeel, Omer and Weezly have individual kits. Omer uses a wider collision capsule. Six friends share a weapon and have distinct signature skills. All weapons reload automatically when empty. Press R to reload early. The lobby shows each name, with View Kit under each player in the lineup.
+Ibrahim, Akeel, Omer, Weezly and Adham have individual kits. Omer uses a wider collision capsule. Five friends share a weapon and have distinct signature skills. All weapons reload automatically when empty. Press R to reload early. The lobby shows each name, with View Kit under each player in the lineup.
 
 | Character | Role | E · signature | Cooldown | F · melee |
 |---|---|---|---:|---|
@@ -10,7 +10,7 @@ Ibrahim, Akeel, Omer and Weezly have individual kits. Omer uses a wider collisio
 | [Omer](#omer) | Sustain | Hot Sauce | 21 s | Whole Bucket |
 | [Weezly](#weezly) | Combo | Pop Off | 6 s | Double Slap |
 | [Muath](#muath) | Rescue | Trust Me, Bro | 17 s | Empty first-aid bag |
-| [Adham](#adham) | Area control | Ayran Spill | 18 s | Foam kebab sweep |
+| [Adham](#adham) | Area control | Ayran Spill | 18 s | Skewer Sweep |
 | [Osama](#osama) | Misdirection | Outfit Change | 18 s | Folding fan snap |
 | [Meshari](#meshari) | Displacement | Parking Assist | 18 s | Steering wheel bash |
 | [Abdulaziz](#abdulaziz) | Zone burst | Voice Note | 19 s | Microphone thump |
@@ -128,23 +128,19 @@ English alternate — “My ambulance is still in the shopping cart.”
 
 ## Adham
 
-A Turkish kebab purist carrying a catering-size ayran flask and an emergency skewer. Kebab skewer antenna, white-capped ayran flask and a takeaway apron.
+[Design sheet](../source/cast/adham_kit.png) · [Editable rig](../source/cast/adham.blend) · [Recording credits](ADHAM_AUDIO.txt)
 
-**Ayran Spill · 18 s** — Place a 3.6 m radius patch 4 m ahead, stopping before cover. For 4 s enemies on the patch move 30% slower and keep a little slide when turning. Slows never stack. Leave or dash to end it.
+A Turkish shawarma cook with a broad build, split moustache, red apron and a hammered copper mug full of foamy ayran. Adham has 200 health and carries six skewers. Two small heat marks beside his name track the next hot throw.
 
-**Play** — Line the spill across a narrow approach. The bright white boundary shows the dry way round. **Counter** — Take the dry lane or dash out.
+- **Left mouse · Skewer** throws through lined-up enemies up to 42 m away. Each takes 39 damage. Walls and the front of Akeel’s raised card stop it.
+- **Right mouse · Heavy Throw** charges for up to 0.9 s. Release for up to 85 damage. Hold at full charge to wait for a clear shot. **R** restocks six skewers in 1.4 s.
+- **Hot Off the Grill** heats every third skewer. It burns each enemy it hits for another 9 damage over 1.5 s.
+- **C · Side Sear** dashes 4 m sideways and makes the next skewer hot. Hold **A** or **D** to choose the side. With neither held, Adham moves toward the camera shoulder.
+- **E · Ayran Spill** splashes a patch 4 m ahead. Enemies inside slip and move 30% slower for up to 4 s. Dash or step out to escape.
+- **F · Skewer Sweep** swings a long kebab skewer across a 3 m arc for 32 damage and pushes enemies back 2 m.
+- **V · Closing Time** drops three shutters for 9 s. Press **V** again to open or close the middle. Shots and players can pass through the opening. The door stays open if someone is in the way.
 
-**Voice** · Arabic banter · optional Turkish
-
-الكباب لك، والعيران للأرض.
-
-*The kebab is yours. The ayran is for the floor.*
-
-English alternate — “The floor comes with extra sauce.”
-
-Optional original voice cue — Ayran nerede? · Where’s the ayran?
-
-**Test** — Test turning control, slopes, dash exits and targets separated by a wall.
+Side Sear takes 7 s to recharge, Ayran Spill 18 s and Skewer Sweep 3 s. Closing Time reaches 5 m and allows one toggle every 0.55 s. The shutters retract when Adham is knocked out.
 
 ## Osama
 

@@ -75,6 +75,9 @@ func step(input_frame: InputFrame, delta: float) -> void:
 
 	var timers := _state.cooldowns
 	var dealer := _state.kit == &"akeel"
+	var grill := _state.kit == &"adham"
+	if grill and timers.get(&"outage", 0.) > 0.:
+		pressed &= ~InputFrame.Action.DASH
 	if dealer and (timers.get(&"credit_limit", 0.) > 0. or timers.get(&"royal", 0.) > 0. or timers.get(&"outage", 0.) > 0.):
 		pressed &= ~InputFrame.Action.DASH
 	var cooldown := maxf(0.0, timers.get(&"dash", 0.0) - delta)
@@ -92,7 +95,7 @@ func step(input_frame: InputFrame, delta: float) -> void:
 	if not locked and not blocked and pressed & InputFrame.Action.DASH and cooldown <= 0.0 \
 			and timers.get(&"melee_windup", 0.) <= 0.:
 		_dash_direction = direction.normalized() if not direction.is_zero_approx() else -basis.z
-		if dealer:
+		if dealer or grill:
 			# A/D chooses the side. With no strafe input, go toward the active shoulder.
 			_dash_direction = basis.x * (signf(input_frame.move.x) if absf(input_frame.move.x) > .1 else shoulder_sign)
 			active = DASH_DURATION

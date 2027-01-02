@@ -15,6 +15,7 @@ const SLIDE_ARMS := {
 }
 
 var heavy := false
+var broad := false
 var bucket_grip := Transform3D.IDENTITY
 var chicken_grip := Transform3D.IDENTITY
 var heavy_speed := 0.
@@ -88,13 +89,16 @@ func _process_modification() -> void:
     if not is_zero_approx(pitch):
         var pose := rig.get_bone_pose_rotation(chest)
         rig.set_bone_pose_rotation(chest, pose * Quaternion(Vector3.RIGHT, pitch))
-    if heavy:
+    if heavy or broad:
         for side: String in ["L","R"]:
             var sign_x := 1. if side == "R" else -1.
             for part: String in ["Shoulder", "Thigh"]:
                 var joint := rig.find_bone(part + side)
                 var shift := .135 if part == "Shoulder" else .045
+                if broad:
+                    shift = .06 if part == "Shoulder" else .026
                 rig.set_bone_pose_position(joint,rig.get_bone_rest(joint).origin + Vector3.RIGHT*shift*sign_x)
+    if heavy:
         _rotate(rig,spine,Vector3.RIGHT,heave - rushing*.17)
         _rotate(rig,chest,Vector3.UP,hurl)
         _rotate(rig,rig.find_bone("Head"),Vector3.UP,-hurl*.85)

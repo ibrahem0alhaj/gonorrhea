@@ -154,7 +154,7 @@ func _run() -> void:
 	session.set_lobby_arena(Lobby.PORT)
 	_check(session.match_view.lobby.arena_id == Lobby.COLLEGE, "No map changes while playing")
 	_check(shell.instruments._local.kit == &"akeel", "Selected character on HUD")
-	_check(shell.instruments._face.visible and shell.instruments._portrait.get_shader_parameter(&"dealer"), "Akeel portrait on HUD")
+	_check(shell.instruments._face.visible and shell.instruments._portrait.get_shader_parameter(&"square_portrait"), "Akeel portrait on HUD")
 	_check(shell.instruments._hint_left > 0., "Entry controls visible on join")
 	shell.instruments._process(4.6)
 	session.set_local_input(Vector2.ZERO, 0., 0., InputFrame.Action.SKILL | InputFrame.Action.FIRE)
@@ -225,6 +225,8 @@ func _run() -> void:
 	_check(shell.connect_panel.visible and not shell.party_scoreboard.visible, "Leave cleanly")
 	_check(session.host(17541) == OK and session.match_view.lobby.arena_id == Lobby.PORT
 			and sky.environment == bright, "A fresh room starts on Port Said day")
+	main.set_physics_process(false)
+	await _check_adham(panel, shell.instruments, session)
 	session.leave()
 	_check_lineup()
 	# Stop the menu and arena players before giving the mixer time to release them.
@@ -232,6 +234,40 @@ func _run() -> void:
 	await create_timer(.3).timeout
 	print("Match UI smoke failures ", failures)
 	quit(int(failures > 0))
+
+
+func _check_adham(panel, hud, session: PeerSession) -> void:
+	var pick = panel._picks[&"adham"]
+	_check(pick._art is TextureRect and pick.code in pick.PORTRAITS, "Adham has lobby and scoreboard art")
+	pick.pressed.emit()
+	panel._ready_pick.pressed.emit()
+	panel._bench.kit_buttons[0].pressed.emit()
+	var preview = panel._preview
+	_check(preview.kit == &"adham" and preview._full and preview._actor._looks._skewer.mesh != null,
+			"Adham carries a real skewer in the full kit preview")
+	preview.closed.emit()
+	panel._start.pressed.emit()
+	await physics_frame
+	_check(hud._local.kit == &"adham" and hud._accent == Color("ff812b") and hud._face.visible
+			and hud._face.texture == pick.PORTRAITS[&"adham"], "Adham portrait and tangerine HUD")
+	session.set_local_input(Vector2.ZERO, 0., 0., 0, true)
+	for i in 8:
+		await physics_frame
+	# Feed real charge to the reticle even when the driver skips canvas drawing.
+	var brush = hud._aim._brush
+	hud._reticle()
+	_check(brush.get_shader_parameter("shape") == hud._aim.Shape.DOT
+			and brush.get_shader_parameter("charge") > 0., "Custom Dot keeps the skewer charge meter")
+	hud.crosshair = hud._aim.Style.HERO
+	hud._reticle()
+	_check(brush.get_shader_parameter("shape") == hud._aim.Shape.SKEWER
+			and brush.get_shader_parameter("progress") < 0., "Skewer sight has no reload arc while charging")
+	session.set_local_input(Vector2.ZERO, 0., 0.)
+	for i in 13:
+		await physics_frame
+	hud._reticle()
+	_check(brush.get_shader_parameter("charge") < 0. and hud._local.ammo == 5
+			and hud._local.cooldowns.get(&"grill", 0.) == 1., "Release consumes one skewer and advances the grill")
 
 
 func _check_lineup() -> void:

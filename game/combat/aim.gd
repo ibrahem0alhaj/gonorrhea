@@ -15,6 +15,8 @@ static func trace(pawn: CharacterBody3D, start: Vector3, end: Vector3, mask := M
 
 static func muzzle(pawn: CharacterBody3D) -> Vector3:
 	var side := .31 if pawn._state.kit == &"omar" else .23
+	if pawn._state.kit == &"adham":
+		side = .34
 	return pawn.to_global(Vector3(side * pawn.shoulder_sign, pawn.camera_pivot.position.y - .15, -.20))
 
 

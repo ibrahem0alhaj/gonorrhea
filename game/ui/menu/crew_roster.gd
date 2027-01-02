@@ -2,10 +2,11 @@ extends Control
 ## Compose the cast in layers behind the foreground duo.
 ## Each drawing has its own slot and silhouette, ready for a finished kit portrait.
 const UI := preload("res://ui/match_theme.gd")
+const ADHAM := preload("res://ui/adham_poster.png")
 const AKEEL := preload("res://ui/akeel_poster.png")
 const WEEZLY := preload("res://ui/weezly_poster.png")
 const BACK := [
-	[&"adham", 631,84,1.07,-.06,1],
+	[&"adham", 654,42,1.16,-.048,1],
 	[&"muath", 794,42,1.05,-.035,1],
 	[&"bajunaid", 962,40,1.12,.04,-1],
 	[&"osama", 1117,82,1.14,.075,-1],
@@ -36,7 +37,7 @@ func _draw() -> void:
 		_base = Color("9298b2").lerp(tint,.22)
 		_light = Color("c0c5d5").lerp(tint,.16)
 		_shade = Color("555a77").lerp(tint,.14)
-		var mirror := -1. if portrait in [&"bajunaid",&"weezly",&"adham",&"abdulaziz"] else 1.
+		var mirror := -1. if portrait in [&"bajunaid",&"weezly",&"abdulaziz"] else 1.
 		var zoom := size.x / 165.
 		draw_set_transform(Vector2(size.x*.5,23),0.,Vector2(mirror,1.) * zoom)
 		_standin(portrait)
@@ -67,6 +68,9 @@ func _shape(points: Array, color: Color, outline := 0.) -> void:
 
 
 func _standin(kit: StringName) -> void:
+	if kit == &"adham":
+		draw_texture_rect(ADHAM, Rect2(-161,-10,328,418),false)
+		return
 	if kit == &"akeel":
 		draw_texture_rect(AKEEL, Rect2(-161,-10,328,418),false)
 		return
@@ -117,10 +121,6 @@ func _hair(kit: StringName) -> void:
 			_shape([-66,45,-44,29,-28,36,-28,44,-61,50],DARK,5.)
 			_shape([-43,35,-13,25,23,28,42,36,42,44,18,37,-18,35,-37,47],DARK)
 			_shape([12,32,18,29,29,32,32,39,12,36],_light)
-		&"adham":
-			_shape([-45,54,-57,27,-51,20,-46,20,-50,6,-36,10,-26,0,-21,3,-4,-4,9,2,20,-2,31,5,38,4,53,17,
-				46,29,36,29,24,34,12,29,-5,33,-15,28,-25,46,-34,40],DARK,6.)
-			_shape([-53,29,-36,21,-45,16,-27,16,-19,7,-13,13,2,4,16,11,-6,12,-23,21,-31,19,-44,33],_base)
 		&"muath":
 			_shape([-47,53,-50,26,-40,6,-11,-1,24,4,38,20,41,31,-20,31,-31,50],_shade,5.)
 			_shape([-46,28,-35,9,-11,2,7,5,-24,12,-34,27],_light)

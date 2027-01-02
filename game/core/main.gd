@@ -281,6 +281,7 @@ func _physics_process(_delta: float) -> void:
 	var pace := 0
 	var aiming := false
 	var dealer := session.local_pawn._state.kit == &"akeel"
+	var grill := session.local_pawn._state.kit == &"adham"
 	var holding_ultimate := false
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		move = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
@@ -297,8 +298,9 @@ func _physics_process(_delta: float) -> void:
 		for action: StringName in ACTION_BINDINGS:
 			if Input.is_action_just_pressed(action):
 				pressed |= ACTION_BINDINGS[action]
-	_audio.controls(session.local_pawn._state, pressed, aiming and not dealer)
-	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace, firing, holding_ultimate)
+	_audio.controls(session.local_pawn._state, pressed, aiming and not (dealer or grill))
+	session.set_local_input(move, _yaw, _pitch, pressed, aiming, pace, firing, holding_ultimate,
+			grill and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
 
 func _process(delta: float) -> void:
 	var aiming := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed(&"aim")

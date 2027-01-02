@@ -28,5 +28,6 @@ Stage 7 is consolidated under [A7](A.md).
 
 - [x] **C23** · Replace Weezly’s gun and kit with sticky pouch combos, hand animation and 13 recorded sound effects. Verify his cast, audio, multiplayer and Windows build.
 - [x] **C24** · Build Akeel’s card kit, restore Weezly’s footsteps and add per-life streak medals and recorded cues. Verify combat, UI, audio, four peers and the Windows build.
+- [x] **C25** · Build Adham’s rig, skewer kit, copper ayran mug and Closing Time shutters. Verify combat, two peers, UI, audio and the Windows build.
 
 For a later task use a fresh branch such as `codex/c1-poses`. If the prior PR is still open, respond to feedback there before starting dependent work.

@@ -14,6 +14,7 @@ const SignatureSkill := preload("res://combat/signature_skill.gd")
 const Router := preload("res://combat/ibrahim_kit.gd")
 const Chef := preload("res://combat/omar_kit.gd")
 const Weezly := preload("res://combat/weezly_kit.gd")
+const Adham := preload("res://combat/adham_kit.gd")
 const Akeel := preload("res://combat/akeel_kit.gd")
 const Aim := preload("res://combat/aim.gd")
 const MAGAZINE := 18
@@ -35,6 +36,7 @@ const TRACE_MASK := GameContract.WORLD_LAYER | GameContract.PAWN_LAYER
 const TIMERS: Array[StringName] = [&"fire", &"reload", &"melee", &"melee_windup", &"melee_recovery",
 		&"outage", &"pinged", &"full_bars", &"no_signal", &"bloom", &"target_blocked", &"scorch"]
 var practice := false
+var round_entities: Node3D
 
 
 class Combatant:
@@ -63,6 +65,7 @@ static func capacity(kit: StringName) -> int:
 	match kit:
 		&"ibrahim": return Router.CELLS
 		&"omar": return Chef.PORTIONS
+		&"adham": return Adham.CAPACITY
 		&"akeel": return Akeel.CAPACITY
 		&"weezly": return Weezly.CAPACITY
 		_: return MAGAZINE
@@ -72,18 +75,22 @@ static func reload_time(kit: StringName) -> float:
 	match kit:
 		&"ibrahim": return Router.RELOAD
 		&"omar": return Chef.RELOAD
+		&"adham": return Adham.RELOAD
 		&"akeel": return Akeel.RELOAD
 		&"weezly": return Weezly.RELOAD
 		_: return RELOAD_TIME
 
 
-func hold_fire(slot: int, held: bool, fan := false, ultimate := false) -> void:
+func hold_fire(slot: int, held: bool, secondary := false, ultimate := false, cancel_charge := false) -> void:
 	if multiplayer.is_server() and _combatants.has(slot):
 		var player := _combatants[slot]
 		player.firing = held
 		if player.pawn._state.kit == &"akeel":
-			player.fan = fan
+			player.fan = secondary
 			player.skill.cards.holding_ultimate = ultimate
+		elif player.pawn._state.kit == &"adham":
+			player.skill.skewers.holding = secondary and not cancel_charge
+			player.skill.skewers.abort_charge = cancel_charge
 
 
 func register_pawn(pawn: Pawn) -> bool:
@@ -159,6 +166,8 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	var bucket := state.kit == &"omar"
 	var pouches := state.kit == &"weezly"
 	var cards := state.kit == &"akeel"
+	var grill := state.kit == &"adham"
+	var skewers := combatant.skill.skewers
 	var chef := combatant.skill.chef
 	var timers := state.cooldowns
 	if timers.has(&"ult_lock"):
@@ -191,9 +200,14 @@ func _advance(combatant: Combatant, delta: float) -> void:
 		timers[&"melee_recovery"] = MELEE_RECOVERY
 		if bucket:
 			chef.finish_bucket(self, pawn)
+		elif grill:
+			skewers.sweep(self, pawn)
 		else:
 			_resolve_melee(pawn)
 	if skill_busy or timers[&"melee_windup"] > 0.0 or timers[&"melee_recovery"] > 0.0:
+		return
+	if grill and pressed & InputFrame.Action.ULTIMATE:
+		skewers.operate(self, pawn)
 		return
 	if cards and pressed & InputFrame.Action.ULTIMATE and combatant.skill.cards.leap(self, pawn):
 		return
@@ -204,6 +218,8 @@ func _advance(combatant: Combatant, delta: float) -> void:
 	if keyboard and pressed & InputFrame.Action.ULTIMATE and combatant.skill.router.begin_emp(self, pawn):
 		return
 	if pressed & InputFrame.Action.SKILL and combatant.skill.cast(self, pawn):
+		if grill:
+			skewers.lower(self, pawn)
 		return
 	if pressed & InputFrame.Action.MELEE and timers[&"melee"] == 0.0:
 		if bucket:
@@ -212,11 +228,19 @@ func _advance(combatant: Combatant, delta: float) -> void:
 		if keyboard:
 			combatant.skill.router.contact(self, pawn, null)
 		timers[&"melee"] = Weezly.SLAP_COOLDOWN if pouches else Akeel.SWIPE_COOLDOWN if cards else MELEE_COOLDOWN
-		timers[&"melee_windup"] = MELEE_WINDUP
+		timers[&"melee_windup"] = Adham.SWEEP_WINDUP if grill else MELEE_WINDUP
+		if grill:
+			skewers.lower(self, pawn)
+			timers[&"melee"] = Adham.SWEEP_COOLDOWN
 		_record(&"melee", pawn, pawn.global_position)
 	elif pressed & InputFrame.Action.RELOAD and state.ammo < capacity(state.kit) and timers[&"reload"] == 0.0:
+		if grill:
+			skewers.lower(self, pawn)
 		_reload(combatant)
-	elif (pressed & InputFrame.Action.FIRE or combatant.fan or ((keyboard or bucket or pouches or cards) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
+	elif grill and skewers.holding and timers[&"fire"] <= 0. and state.ammo > 0 and timers[&"reload"] == 0.:
+		skewers.draw(self, pawn, delta)
+	elif (pressed & InputFrame.Action.FIRE or combatant.fan or (grill and timers.has(&"skewer_charge")) \
+			or ((keyboard or bucket or pouches or cards or grill) and combatant.firing)) and state.ammo > 0 and timers[&"reload"] == 0.:
 		var disrupted: bool = timers.get(&"outage", 0.) > 0.
 		var emit: bool = timers[&"fire"] <= 0.
 		if emit:
@@ -226,6 +250,8 @@ func _advance(combatant: Combatant, delta: float) -> void:
 			var interval := Router.CELL_TIME if keyboard else FIRE_INTERVAL
 			if bucket:
 				interval = Chef.BUFFET_RATE if buffet else Chef.INTERVAL
+			elif grill:
+				interval = Adham.INTERVAL
 			elif cards:
 				interval = Akeel.INTERVAL
 			elif pouches:
@@ -237,7 +263,9 @@ func _advance(combatant: Combatant, delta: float) -> void:
 				spread = Router.SPREAD * (.6 if pawn.aiming else 1.)
 			var angle := combatant.volley * 2.39996
 			var offset := Vector2.from_angle(angle) * spread
-			if cards:
+			if grill:
+				skewers.wind_up(self, pawn, offset)
+			elif cards:
 				combatant.skill.cards.deal(self, pawn, combatant.fan, offset)
 			elif bucket:
 				chef.toss(self, pawn, offset, buffet)
@@ -357,7 +385,7 @@ func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3, charg
 	var absorbed := minf(target._state.shield, amount)
 	target._state.shield -= absorbed
 	target._state.hp = maxf(0.0, target._state.hp - (amount - absorbed))
-	if charge and source._state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel"] and source._state.cooldowns.get(&"buffet", 0.) <= 0.:
+	if charge and source._state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel", &"adham"] and source._state.cooldowns.get(&"buffet", 0.) <= 0.:
 		var cd := source._state.cooldowns
 		cd[&"battery"] = minf(100., cd.get(&"battery", 0.) + dealt * .055)
 	_record(&"hit", source, position, target._state.slot, dealt)
@@ -365,6 +393,25 @@ func _damage(source: Pawn, target: Pawn, amount: float, position: Vector3, charg
 		target._state.transmitting = false
 		_combatants[target._state.slot].skill.cancel(self, target)
 		_record(&"ko", source, position, target._state.slot)
+
+
+# Combined hot sauce and hot skewers share a burn timer. Refresh duration
+# without resetting the next tick or multiplying damage for overlapping burns.
+func _burn(pawn: Pawn, target: Pawn) -> void:
+	var cd := target._state.cooldowns
+	if cd.get(&"scorch", 0.) <= 0.:
+		cd[&"sizzle"] = .5
+	cd[&"scorch"] = Chef.BURN_TIME
+	cd[&"chef"] = float(pawn._state.slot)
+
+
+func _clear_burn(pawn: Pawn) -> void:
+	for entry in _combatants.values():
+		var other: Pawn = entry.pawn
+		if is_instance_valid(other) and other._state.cooldowns.get(&"chef", -1.) == pawn._state.slot:
+			other._state.cooldowns.erase(&"scorch")
+			other._state.cooldowns.erase(&"chef")
+			other._state.cooldowns.erase(&"sizzle")
 
 
 func _rescue_patient(source: Pawn, reach: float) -> Pawn:
