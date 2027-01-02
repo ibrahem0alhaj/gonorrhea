@@ -1,7 +1,5 @@
 extends "res://tests/b/signature_smoke.gd"
 
-var pitch := 0.0
-
 
 func _run() -> void:
 	arena = ARENA.instantiate()
@@ -59,7 +57,7 @@ func _spill_check() -> void:
 	rules.step(tick, DELTA)
 	_check(not first._state.cooldowns.has(&"ayran_slow") and first.velocity.length() > 19.0,
 			"Dash removes the slow and keeps dash speed")
-	rules._damage(first, caster, 100.0, caster.global_position)
+	rules._damage(first, caster, caster._state.hp, caster.global_position)
 	rules.unregister_pawn(2)
 	await _ticks(1)
 	var ends := public_events.filter(func(event: GameEvent) -> bool: return event.kind == &"skill" and event.value.phase == &"end")
@@ -82,8 +80,7 @@ func _blink_check() -> void:
 
 func _voice_check() -> void:
 	await _set_lane(&"abdulaziz", Vector3(3.28, 0, 0), Vector3(1, 0, -1.4), Vector3(4, 0, -4.2))
-	pitch = -0.7
-	await _ticks(1, SKILL)
+	await _ticks(1, SKILL, 0., Vector2.ZERO, -.7)
 	_check(public_events.size() == 1 and public_events[0].value.phase == &"windup"
 			and public_events[0].value.duration == 1.4, "Voice Note publishes a 1.4-second warning")
 	if public_events.is_empty():
@@ -96,7 +93,7 @@ func _voice_check() -> void:
 	_check(hits.size() == 1 and first._state.hp == 62.0 and second._state.hp == 100.0
 			and warning.position.distance_to(second.global_position) < 3.8, "Pulse hits once and cover protects the foe inside its radius")
 	await _set_lane(&"abdulaziz", Vector3(3.28, 0, 0), Vector3(1, 0, -1.4), Vector3(4, 0, -4.2))
-	await _ticks(1, SKILL)
+	await _ticks(1, SKILL, 0., Vector2.ZERO, -.7)
 	var reset := caster.read_state()
 	reset.cooldowns.clear()
 	rules.unregister_pawn(0)
@@ -105,23 +102,6 @@ func _voice_check() -> void:
 	await _ticks(85)
 	_check(_of_kind(public_events, &"hit").is_empty() and public_events.back().value.phase == &"end",
 			"Round reset cancels an armed warning before damage")
-
-
-func _ticks(count: int, pressed: int = 0, yaw: float = 0.0, move: Vector2 = Vector2.ZERO) -> void:
-	for i in range(count):
-		await physics_frame
-		tick += 1
-		var frame := InputFrame.new()
-		frame.yaw = yaw
-		frame.pitch = pitch
-		frame.move = move
-		caster.step(frame, DELTA)
-		first.step(InputFrame.new(), DELTA)
-		second.step(InputFrame.new(), DELTA)
-		if i == 0 and pressed != 0:
-			sequence += 1
-			rules.submit_actions(0, sequence, pressed)
-		rules.step(tick, DELTA)
 
 
 func _guest_check() -> void:

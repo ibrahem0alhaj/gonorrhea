@@ -1,0 +1,61 @@
+Unread · Adham sound effects
+
+All 13 clips come from sounds their contributors released under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Retrieved 2 January 2027. Each WAV uses a single excerpt with a bandpass
+filter, short fades and level matching. The edits also control peaks where
+needed. The game files use 48 kHz stereo, 16-bit PCM. Times below are source
+offsets in seconds. Freesound times refer to the high-quality MP3 previews.
+
+Swoosh Metal Rod Swing Sound made with Bamboo Stick by qubodup
+https://freesound.org/people/qubodup/sounds/60006/
+toss1.wav · 0–0.246 s
+
+Whoosh by qubodup
+https://freesound.org/people/qubodup/sounds/60013/
+toss2.wav · 0.011–0.272 s
+
+whoosh 24 by qubodup
+https://freesound.org/people/qubodup/sounds/60011/
+toss3.wav · 0.193–0.456 s
+
+Sharpening a knife FOODTware.wav by JoshvanHansen
+https://freesound.org/people/JoshvanHansen/sounds/538711/
+charge.wav · 0.447–1.347 s
+
+Double Whoosh by qubodup
+https://freesound.org/people/qubodup/sounds/60028/
+heavy.wav · 0.569–0.990 s
+
+ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01 by JoeDinesSound
+https://freesound.org/people/JoeDinesSound/sounds/534956/
+hit.wav · 0.102–0.367 s
+
+Scrambling cutlery by giddster
+https://freesound.org/people/giddster/sounds/414465/
+reload.wav · 9.090–10.451 s
+
+Water Splash 2 by qubodup
+https://freesound.org/people/qubodup/sounds/210427/
+spill.wav · 0.016–1.685 s
+
+Fire Crackling by AntumDeluge
+https://opengameart.org/content/fire-crackling
+sizzle.wav · fire-1.wav · 2.260–2.720 s
+
+Fire Staff Sound Effects by LEGIT Audio
+https://opengameart.org/content/fire-staff-sound-effects
+prime.wav · 00_-_legit_audio_-_legit_fir_fire_staff_20-audio.mp3 · 0.002–0.382 s
+
+Metal Interactions by qubodup
+https://opengameart.org/content/metal-interactions
+sweep.wav · metal_swing1.wav · 0.003–0.353 s
+
+Door Open, Door Close Set by qubodup
+https://opengameart.org/content/door-open-door-close-set
+open.wav · qubodup-DoorOpen07.flac · 0.007–0.527 s
+
+old elevator door by sinny
+https://opengameart.org/content/old-elevator-door
+slam.wav · old_elevator_door.mp3 · 1.818–2.378 s

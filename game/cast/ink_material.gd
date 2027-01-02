@@ -11,6 +11,8 @@ func _init(kit: StringName, hot := false) -> void:
 	var palette := OMER if kit == &"omar" else WEEZLY if kit == &"weezly" else IBRAHIM
 	if kit == &"akeel":
 		palette = AKEEL
+	elif kit == &"adham":
+		palette = preload("res://cast/adham_ink.png")
 	set_shader_parameter(&"swatches", palette)
 	if kit == &"omar":
 		set_shader_parameter(&"badge", preload("res://cast/omar_badge.png"))

@@ -1,14 +1,14 @@
 # Unread · Audio audit
 
-The [game bank](../game/assets/audio) contains 188 stereo 48 kHz, 16-bit PCM WAVs. These include 172 effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 61,969,588 bytes before Godot packaging. There are 35 edited clips from third-party recordings and 153 clips from the existing OpenAI Sound bank.
+The [game bank](../game/assets/audio) contains 201 stereo 48 kHz, 16-bit PCM WAVs. These include 185 effects, ten environmental loops and six instrumental loops. The beam also loops. The bank occupies 63,440,112 bytes before Godot packaging. There are 48 edited clips from third-party recordings and 153 clips from the existing OpenAI Sound bank.
 
-Ibrahim, Akeel, Omer and Weezly use sound effects alone for their actions and reactions. C21 removed all 13 spoken lines, their playback triggers and the Voice slider. Older saves can still contain a Voice preference. The game ignores it and keeps the other levels.
+Ibrahim, Akeel, Adham, Omer and Weezly use sound effects alone for their actions and reactions. C21 removed all 13 spoken lines, their playback triggers and the Voice slider. Older saves can still contain a Voice preference. The game ignores it and keeps the other levels.
 
 The audit covered the tracked audio files, imports, scene references, runtime players and game, UI and map events at base `c0b19f3`. The previous 91 WAVs and their import files were removed. The base contained no Web Audio oscillator, procedural noise buffer, synthesis function or generated-audio fallback. Wave and trigonometric functions that animate meshes, simulate movement or shade water do not produce audio.
 
 ## How to read the inventory
 
-Each name below is a WAV filename without its extension. The [explicit preload list](../game/audio/sound_bank.gd) gives every complete path. General effects live under `sfx/`, foot contacts under `sfx/motion/`, and environmental and score loops under `ambience/` and `music/`. An interaction can use the same cue in multiple places. Multiple filenames in a row are alternate performances of that event.
+The tables list cue names. The [explicit preload list](../game/audio/sound_bank.gd) maps each cue to its WAV file. General effects live under `sfx/`, foot contacts under `sfx/motion/` and `sfx/sneakers/`, and environmental and score loops under `ambience/` and `music/`. An interaction can use the same cue in multiple places. Multiple filenames in a row are alternate performances of that event.
 
 ## Menus and lobby
 
@@ -154,6 +154,22 @@ The [twelve clips](../game/assets/audio/sfx/akeel) use [trimmed and level-matche
 | Card impact | `card_strike` |
 | Royal Flush | `card_royal` |
 
+## Adham
+
+The [13 clips](../game/assets/audio/sfx/adham) use [CC0 sound effects from Freesound and OpenGameArt](ADHAM_AUDIO.txt). The three throws measure −19.5 LUFS each over 400 ms. The heavy throw reaches −18.4 LUFS. Fourfold oversampling puts every peak below −2 dBTP.
+
+| Trigger | Cue |
+| --- | --- |
+| Quick throw | `skewer_toss1`, `skewer_toss2`, `skewer_toss3` |
+| Charge and heavy release | `skewer_charge`, `skewer_heavy` |
+| Skewer impact | `skewer_hit` |
+| Hot Off the Grill impact | `skewer_sizzle` |
+| Reload | `skewer_reload` |
+| Side Sear | `skewer_prime` |
+| Ayran Spill | `skewer_spill` |
+| Skewer Sweep | `skewer_sweep` |
+| Closing Time shutters | `skewer_open`, `skewer_slam` |
+
 ## Other kits
 
 | Trigger | WAV |
@@ -164,7 +180,6 @@ The [twelve clips](../game/assets/audio/sfx/akeel) use [trimmed and level-matche
 | Muath casts Rescue on himself or an ally | `rescue` |
 | Bajunaid arms Taped Burst | `tape` |
 | Taped Burst detonates | `burst` |
-| Adham places an Ayran spill | `spill` |
 | Osama leaves a decoy at the departure point | `decoy` |
 | Osama lands after Glitter blink | `glitter` |
 | Abdulaziz starts a Voice Note | `record` |

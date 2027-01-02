@@ -13,6 +13,7 @@ uniform bool out_of_range;
 uniform float hit_radius;
 uniform vec4 hit_tint : source_color;
 uniform float progress = -1.;
+uniform float charge = -1.;
 uniform vec4 progress_ink : source_color;
 
 const int BRACKETS = 0;
@@ -21,6 +22,7 @@ const int DOT = 2;
 const int ARCS = 3;
 const int SPLIT_RING = 4;
 const int CARDS = 5;
+const int SKEWER = 6;
 
 float stroke(vec2 p, float start, float end) {
 	return length(vec2(p.x - clamp(p.x, start, end), p.y));
@@ -60,7 +62,13 @@ void fragment() {
 	float opening = healing ? max(gap, 6.4) : gap;
 	float d = healing ? cross_strokes(q, 0.0, 3.2) - 1.1 : length(q) - (shape == DOT ? 2.05 : 1.35);
 	float rim = healing ? 4.3 : 2.05;
-	if (shape == CARDS) {
+	if (shape == SKEWER) {
+		// Two small skewer points frame the lane without covering its centre.
+		vec2 side = abs(q) - vec2(opening, 0.);
+		vec2 tip = vec2(side.x + side.y, side.x - side.y) * 0.70710678;
+		rim = opening + 5.1;
+		d = min(d, stroke(tip, 0., 4.6) - .95);
+	} else if (shape == CARDS) {
 		// Three rounded tips above a clear center echo the fan in his hand.
 		rim = opening + 4.15;
 		vec2 side = vec2(abs(q.x), -q.y);
@@ -101,6 +109,18 @@ void fragment() {
 			vec4 fill = brush(sweep - half_width,feather,progress_ink.rgb);
 			meter = fill + meter * (1. - fill.a);
 		}
+		mark += meter * (1. - mark.a);
+	}
+	// Keep the charge visible in Cross and Dot modes, separate from the reload arc.
+	if (charge >= 0.) {
+		float size = max(1., sight_scale);
+		vec2 bar = vec2(abs(p.x), p.y - 13. * size);
+		float width = 10. * size;
+		float weight = 1.15 * size;
+		vec4 meter = brush(stroke(bar, 0., width) - weight, feather, vec3(.28,.31,.4));
+		vec3 heat = mix(progress_ink.rgb, vec3(1.,.91,.68), step(1., charge));
+		vec4 fill = brush(stroke(bar, 0., width * min(charge, 1.)) - weight, feather, heat);
+		meter = fill + meter * (1. - fill.a);
 		mark += meter * (1. - mark.a);
 	}
 	if (hit_radius > 0.0) {

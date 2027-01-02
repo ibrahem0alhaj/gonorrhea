@@ -20,6 +20,7 @@ const ContactShadow := preload("res://maps/contact_shadow.gd")
 const PersonalScan := preload("res://fx/personal_scan.gd")
 const WireTrack := preload("res://net/motion_track.gd")
 const PlayCamera := preload("res://core/play_camera.gd")
+const ShutterArt := preload("res://fx/adham_shutters.gd")
 const FieldCue := preload("res://core/field_cue.gd")
 signal local_impact(eliminated: bool, healed: bool)
 signal kill_streak_changed(count: int)
@@ -30,18 +31,18 @@ const Mix := preload("res://fx/game_mix.gd")
 const SFX := Mix.Bank.SFX
 const FIELD_SOUNDS := {
 	&"bajunaid": {&"windup": &"tape", &"burst": &"burst"},
-	&"adham": {&"cast": &"spill"},
+	&"adham": {&"cast": &"skewer_spill"},
 	&"osama": {&"cast": &"decoy", &"land": &"glitter"},
 	&"abdulaziz": {&"windup": &"record", &"pulse": &"pulse"},
 }
 const PracticeTarget := preload("res://combat/practice_target.gd")
-const WIRE_VERSION := 16
+const WIRE_VERSION := 17
 # Bump for incompatible gameplay builds, independently of the wire schema.
-const BUILD_ID := "unread-street-23"
+const BUILD_ID := "unread-street-24"
 const HANDSHAKE_TICKS := 300
 const MOVEMENT_ACTIONS := InputFrame.Action.JUMP | InputFrame.Action.DASH | InputFrame.Action.SLIDE
 const PACE_FLAGS := InputFrame.Action.WALK | InputFrame.Action.SPRINT
-const HELD_FLAGS := InputFrame.Action.AIM | PACE_FLAGS | InputFrame.Action.FIRE | InputFrame.Action.ULTIMATE
+const HELD_FLAGS := InputFrame.Action.AIM | PACE_FLAGS | InputFrame.Action.FIRE | InputFrame.Action.ULTIMATE | InputFrame.Action.CANCEL_CHARGE
 const ACTIONS := MOVEMENT_ACTIONS | Combat.ACTIONS
 const VIEW_FLAGS := HELD_FLAGS | InputFrame.Action.SHOULDER
 const PITCH_LIMIT := deg_to_rad(75.0)
@@ -53,6 +54,7 @@ const MOTION_TIMERS := [&"dash", &"reload", &"skill", &"dash_active", &"shove_ac
 	&"shove_immunity", &"charge_windup", &"charge_active", &"credit_limit", &"ayran_slow", &"melee",
 	&"outage", &"pinged", &"scorch", &"fire"]
 const ROUTER_TIMERS := [&"battery", &"emp_boot", &"full_bars", &"no_signal", &"link", &"ult_lock"]
+const ADHAM_TIMERS := [&"battery", &"ult_lock", &"grill", &"skewer_charge", &"shutters", &"toggle", &"door_open", &"target_blocked"]
 const AKEEL_TIMERS := [&"battery", &"cashback", &"royal", &"ult_lock"]
 const WEEZLY_TIMERS := [&"battery", &"stuck", &"ult_lock"]
 const CHEF_TIMERS := [&"battery", &"hot", &"buffet", &"meal_lock", &"melee_windup", &"ult_lock"]
@@ -155,6 +157,7 @@ func host(port: int = DEFAULT_PORT) -> Error:
 	session_id = randi_range(1, 2147483647)
 	multiplayer.multiplayer_peer = peer
 	_combat = Combat.new()
+	_combat.round_entities = _round_entities
 	add_child(_combat)
 	_combat.action_event.connect(_collect_event)
 	_combat.private_action_event.connect(_route_private_event)
@@ -561,6 +564,8 @@ func _remove_pawn(id: int) -> void:
 	if _combat:
 		_combat.unregister_pawn(pawn.read_state().slot)
 	_clear_field_cues(pawn.read_state().slot)
+	_remove_field_cue("Shutters%d" % pawn._state.slot)
+	_remove_field_cue("ShutterArt%d" % pawn._state.slot)
 	var delivery := _round_entities.get_node_or_null("Kitchen%d" % pawn._state.slot)
 	if delivery:
 		delivery.queue_free()
@@ -577,11 +582,13 @@ func _remove_pawn(id: int) -> void:
 
 ## Sample local controls; send movement and numbered actions through separate channels.
 func set_local_input(move: Vector2, yaw: float, pitch: float, pressed: int = 0,
-		aiming: bool = false, pace: int = 0, firing: bool = false, holding_ultimate := false) -> void:
+		aiming: bool = false, pace: int = 0, firing: bool = false, holding_ultimate := false, cancel_charge := false) -> void:
 	_local_input.move = move.limit_length()
 	_local_input.yaw = wrapf(yaw, -PI, PI)
 	_local_input.pitch = clampf(pitch, -PITCH_LIMIT, PITCH_LIMIT)
 	_local_input.held = (InputFrame.Action.AIM if aiming else 0) | (pace & PACE_FLAGS)
+	if cancel_charge:
+		_local_input.held |= InputFrame.Action.CANCEL_CHARGE
 	if firing:
 		_local_input.held |= InputFrame.Action.FIRE
 	if holding_ultimate:
@@ -783,6 +790,7 @@ func _step_remote(id: int, live: bool, delta: float) -> void:
 	if _tick - remote.last_tick > INPUT_TIMEOUT_TICKS:
 		remote.frame.move = Vector2.ZERO
 		remote.view &= ~(InputFrame.Action.FIRE | InputFrame.Action.AIM | InputFrame.Action.ULTIMATE)
+		remote.view |= InputFrame.Action.CANCEL_CHARGE
 	var actions := remote.pending
 	remote.pending = 0
 	var frame := remote.frame
@@ -811,7 +819,8 @@ func _step_pawn(pawn: PawnController, input: InputFrame, actions: int, sequence:
 	input.move = move
 	if live:
 		_combat.hold_fire(state.slot, bool(input.held & InputFrame.Action.FIRE),
-				bool(input.held & InputFrame.Action.AIM), bool(input.held & InputFrame.Action.ULTIMATE))
+				bool(input.held & InputFrame.Action.AIM), bool(input.held & InputFrame.Action.ULTIMATE),
+				bool(input.held & InputFrame.Action.CANCEL_CHARGE))
 		_combat.submit_actions(state.slot, sequence, actions)
 	if state.cooldowns.get(&"dash", 0.0) <= 0.0 and pawn.read_state().cooldowns.get(&"dash", 0.0) > 0.0:
 		var event := GameEvent.new()
@@ -1024,6 +1033,9 @@ func _motion_snapshot() -> Dictionary:
 		elif state.kit == &"omar":
 			for key in CHEF_TIMERS:
 				row.append(state.cooldowns.get(key, 0.))
+		elif state.kit == &"adham":
+			for key in ADHAM_TIMERS:
+				row.append(state.cooldowns.get(key, 0.))
 		elif state.kit == &"akeel":
 			for key in AKEEL_TIMERS:
 				row.append(state.cooldowns.get(key, 0.))
@@ -1072,6 +1084,9 @@ func receive_snapshot(id: int, tick: int, round_id: int, phase: int, seconds: fl
 		elif state.kit == &"omar":
 			for i in CHEF_TIMERS.size():
 				state.cooldowns[CHEF_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
+		elif state.kit == &"adham":
+			for i in ADHAM_TIMERS.size():
+				state.cooldowns[ADHAM_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
 		elif state.kit == &"akeel":
 			for i in AKEEL_TIMERS.size():
 				state.cooldowns[AKEEL_TIMERS[i]] = data[14 + MOTION_TIMERS.size() + i]
@@ -1241,6 +1256,15 @@ func _present_event(event: GameEvent) -> void:
 		if event.kind == &"ko":
 			_clear_field_cues(event.target)
 		avatar.play_event(event)
+	elif event.value.kit == &"adham":
+		if match_view.get("phase") != Phase.LIVE:
+			return
+		var phase: StringName = event.value.phase
+		if phase in [&"cast", &"end"]:
+			_present_field_cue(event, avatar._muted)
+		if phase in [&"shutters", &"toggle", &"retract"]:
+			_present_shutters(event, avatar._muted)
+		avatar.play_event(event)
 	elif event.value.kit == &"akeel":
 		if match_view.get("phase") == Phase.LIVE:
 			avatar.play_event(event)
@@ -1293,7 +1317,37 @@ func _present_event(event: GameEvent) -> void:
 		_present_support(event, avatar)
 
 
-func _present_field_cue(event: GameEvent) -> void:
+func _present_shutters(event: GameEvent, muted: bool) -> void:
+	var data: Dictionary = event.value
+	# Reliable events only. The host already created the collision body during
+	# its simulation step, guests mirror it so their movement prediction agrees.
+	if not _hosting:
+		var wall_key := "Shutters%d" % event.source
+		if data.phase == &"shutters":
+			_remove_field_cue(wall_key)
+			Combat.Adham.Shutters.new().deploy(_round_entities, event.source, data.at, data.yaw)
+		else:
+			var wall := _round_entities.get_node_or_null(wall_key)
+			if wall:
+				if data.phase == &"toggle":
+					wall.set_open(data.open)
+				else:
+					wall.retract()
+	var key := "ShutterArt%d" % event.source
+	var art := _round_entities.get_node_or_null(key) as ShutterArt
+	if data.phase == &"shutters":
+		_remove_field_cue(key)
+		art = ShutterArt.new()
+		art.name = key
+		_round_entities.add_child(art)
+		art.global_transform = Transform3D(Basis(Vector3.UP, data.yaw), data.at)
+		art.reset_physics_interpolation()
+	if art:
+		art.set_muted(muted)
+		art.react(data)
+
+
+func _present_field_cue(event: GameEvent, muted := false) -> void:
 	var phase: StringName = event.value.phase
 	var kit: StringName = event.value.kit
 	var key := "Field_%d_%s" % [event.source, kit]
@@ -1309,7 +1363,7 @@ func _present_field_cue(event: GameEvent) -> void:
 	cue.name = key
 	if add_round_entity(cue):
 		cue.show_event(event)
-		if FIELD_SOUNDS[kit].has(phase):
+		if not muted and FIELD_SOUNDS[kit].has(phase):
 			Mix.one_shot(cue, SFX[FIELD_SOUNDS[kit][phase]], cue.global_position, -7.)
 	else:
 		cue.free()
@@ -1476,9 +1530,9 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	if respawning:
 		state.yaw = pawn.rotation.y
 		state.cooldowns[&"skill"] = pawn.read_state().cooldowns.get(&"skill", 0.0)
-		if state.kit in [&"omar", &"weezly", &"akeel"]:
+		if state.kit in [&"omar", &"weezly", &"akeel", &"adham"]:
 			state.cooldowns[&"melee"] = pawn._state.cooldowns.get(&"melee", 0.)
-		if state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel"]:
+		if state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel", &"adham"]:
 			for timer in [&"battery", &"ult_lock", &"meal_lock"]:
 				state.cooldowns[timer] = pawn._state.cooldowns.get(timer, 0.)
 	elif id == SERVER:
@@ -1486,13 +1540,13 @@ func _reset_pawn(id: int, respawning: bool = false) -> void:
 	else:
 		_inputs[id].frame.yaw = state.yaw
 		_inputs[id].frame.move = Vector2.ZERO
-	if state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
+	if state.kit in [&"ibrahim", &"omar", &"weezly", &"akeel", &"adham"] and _rules.is_practice() and _rules.phase == Phase.LIVE:
 		state.cooldowns[&"battery"] = 100.
 	_combat.unregister_pawn(state.slot)
 	_apply_pawn_state(pawn, state)
 	_combat.register_pawn(pawn)
 	# Registration clears ordinary melee timers. Preserve special cooldowns.
-	if respawning and state.kit in [&"omar", &"weezly", &"akeel"]:
+	if respawning and state.kit in [&"omar", &"weezly", &"akeel", &"adham"]:
 		pawn._state.cooldowns[&"melee"] = state.cooldowns[&"melee"]
 	_update_alive(pawn)
 	pawn.reset_physics_interpolation()

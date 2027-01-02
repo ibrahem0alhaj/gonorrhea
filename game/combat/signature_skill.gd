@@ -7,6 +7,7 @@ const Router := preload("res://combat/ibrahim_kit.gd")
 const Chef := preload("res://combat/omar_kit.gd")
 const Weezly := preload("res://combat/weezly_kit.gd")
 const Akeel := preload("res://combat/akeel_kit.gd")
+const Adham := preload("res://combat/adham_kit.gd")
 const KITS: Dictionary[StringName, Dictionary] = {
 	&"bajunaid": {"handler": &"burst", "cooldown": 17.0, "tuning": {"duration": 0.25, "range": 10.0, "angle": 20.0, "damage": 32.0, "push": 2.0}},
 	&"adham": {"handler": &"spill", "cooldown": 18.0, "tuning": {"duration": 4.0, "range": 4.0, "radius": 3.6}},
@@ -28,6 +29,7 @@ var router := Router.new()
 var chef := Chef.new()
 var weezly := Weezly.new()
 var cards := Akeel.new()
+var skewers := Adham.new()
 var _charge_direction := Vector3.ZERO
 var _meal_ticks := 0
 var _meal_elapsed := 0.0
@@ -86,6 +88,8 @@ func step(host, pawn: Pawn, delta: float) -> bool:
 		cancel(host, pawn)
 		return false
 	var field_busy := field.step(host, pawn, delta)
+	if pawn._state.kit == &"adham":
+		return skewers.step(host, pawn, delta)
 	if pawn._state.kit == &"akeel":
 		return cards.step(host, pawn, delta)
 	if _meal_ticks > 0:
@@ -136,6 +140,8 @@ func cancel(host, pawn: Pawn) -> void:
 	pawn._state.shield = 0.0
 	if pawn._state.kit == &"akeel":
 		cards.cancel(host, pawn)
+	elif pawn._state.kit == &"adham":
+		skewers.cancel(host, pawn)
 	elif pawn._state.kit == &"ibrahim":
 		router.cancel(host, pawn)
 	elif pawn._state.kit == &"omar":

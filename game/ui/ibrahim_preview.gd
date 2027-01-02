@@ -114,7 +114,7 @@ func _build_display() -> void:
 	state.cooldowns[&"battery"] = 100.
 	_actor.sync_presentation(state, false)
 	_rear = "PACK" if kit == &"omar" else "ROUTER"
-	if kit in [&"weezly", &"akeel"]:
+	if kit in [&"weezly", &"akeel", &"adham"]:
 		_rear = "BACK VIEW"
 		_full = true
 		_pull = 1.
@@ -139,6 +139,9 @@ func _build_display() -> void:
 
 
 func _build_info() -> void:
+	if kit == &"adham":
+		_build_adham()
+		return
 	if kit == &"akeel":
 		_build_akeel()
 		return
@@ -204,6 +207,28 @@ func _build_akeel() -> void:
 	UI.label(passive,Rect2(148,0,450,46),"Hit one enemy with all three to gain 15 shield for 3 s.",17)
 
 
+func _build_adham() -> void:
+	var heat: Color = Info.CAST[kit][3]
+	UI.label(_stage,Rect2(654,35,102,30),"TÜRKİYE",21,UI.INK,true,HORIZONTAL_ALIGNMENT_CENTER)
+	UI.label(_stage,Rect2(647,63,530,92),"ADHAM",84,UI.PAPER,true)
+	UI.label(_stage,Rect2(654,154,570,34),"Hold RMB %.1f s, release to throw   ·   R to reload" % Combat.Adham.CHARGE,20,UI.DIM)
+	_line(221,&"skewer","LMB","SKEWER",
+			"Pierce enemies in a line for %d damage, or %d at full charge." % [Combat.Adham.DAMAGE, Combat.Adham.HEAVY_DAMAGE],
+			"%d throws" % Combat.capacity(kit))
+	_line(302,&"hot_dash","C","SIDE SEAR","Dash 4 m left or right with A or D to prime a hot skewer.","%d s" % GameContract.dash_time(kit))
+	_line(383,&"ayran","E","AYRAN SPILL","Spill ayran for 4 s. Enemies slip and move 30% slower inside.","%d s" % Info.cooldown(kit))
+	_line(464,&"skewer_sweep","F","SKEWER SWEEP",
+			"Sweep a %d m arc for %d damage. Push enemies back %d m." % [Combat.Adham.SWEEP_REACH, Combat.Adham.SWEEP_DAMAGE, Combat.Adham.SWEEP_PUSH],
+			"%d s" % Combat.Adham.SWEEP_COOLDOWN)
+	_line(545,&"closing_time","V","CLOSING TIME",
+			"Drop shutters for %d s. Press V again to lift or lower the middle." % Combat.Adham.SHUTTER_TIME,
+			"105 s")
+	var passive := UI.panel(_stage,Rect2(633,636,600,46),Color("372332"),Color("8c4629"),3)
+	Symbol.add(passive,&"grill",Vector2(25,23),26,heat)
+	UI.label(passive,Rect2(49,0,146,46),"HOT OFF THE GRILL",18,heat,true)
+	UI.label(passive,Rect2(195,0,398,46),"Every third skewer burns for 9 extra damage.",17)
+
+
 func _build_standard_kit() -> void:
 	var data: Array = Info.CAST[kit]
 	UI.label(_stage,Rect2(654,35,102,30),"KIT",21,UI.INK,true,HORIZONTAL_ALIGNMENT_CENTER)
@@ -256,7 +281,7 @@ func _process(delta: float) -> void:
 	var heavy := kit == &"omar"
 	var target := Vector3(0, lerpf(1.18 if heavy else 1.315,.93,_pull), 0)
 	var radius := lerpf(4.68,5.92,_pull) if heavy else lerpf(3.04,5.15,_pull)
-	if kit in [&"weezly", &"akeel"]:
+	if kit in [&"weezly", &"akeel", &"adham"]:
 		radius = lerpf(3.42,5.78,_pull)
 		target.y = lerpf(1.32,.956,_pull)
 	_camera.position = target + Vector3(0.,.13, -radius)

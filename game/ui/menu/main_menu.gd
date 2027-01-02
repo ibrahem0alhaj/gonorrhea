@@ -143,7 +143,7 @@ func _setup_guide() -> void:
 	var bindings := {
 		"Run": "W A S D", "Walk / Sprint": "Alt / Shift", "Slide": "Ctrl while running",
 		"Jump / Movement skill": "Space / C",
-		"Fire / Aim or fan": "Left / Right click", "Reload": "R or empty", "Melee": "F",
+		"Fire / Aim, fan or charge": "Left / Right click", "Reload": "R or empty", "Melee": "F",
 		"Skill / Ultimate": "E / V", "Swap shoulder": "Q", "Scoreboard / Menu": "Hold Tab / Esc", "Practice target": "T",
 	}
 	for action in bindings:

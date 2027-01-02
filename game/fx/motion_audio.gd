@@ -20,6 +20,7 @@ const MAGAZINE := Bank.SFX[&"magazine"]
 const RELOAD := Bank.SFX[&"plug"]
 const REFILL := Bank.SFX[&"refill"]
 const RELOAD_BANK := {
+	&"adham": Bank.SFX[&"skewer_reload"],
 	&"omar": REFILL, &"ibrahim": RELOAD, &"weezly": Bank.SFX[&"refill_tin"], &"akeel": Bank.SFX[&"card_shuffle"]
 }
 const SHOE_PITCH := {&"omar": .955, &"ibrahim": 1.02}

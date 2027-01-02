@@ -1,7 +1,7 @@
 extends ColorRect
 ## A single antialiased reticle shared by the camera and the settings previews.
 enum Style { HERO, CROSS, DOT }
-enum Shape { BRACKETS, CROSS, DOT, ARCS, SPLIT_RING, CARDS }
+enum Shape { BRACKETS, CROSS, DOT, ARCS, SPLIT_RING, CARDS, SKEWER }
 const BRUSH := preload("res://ui/crosshair.gdshader")
 const EXTENT := 72.
 var _brush := ShaderMaterial.new()
@@ -29,6 +29,8 @@ func paint(at: Vector2, mode: int, factor: float, kit: StringName, gap: float,
 			shape = Shape.SPLIT_RING
 		elif kit == &"akeel":
 			shape = Shape.CARDS
+		elif kit == &"adham":
+			shape = Shape.SKEWER
 		elif kit == &"ibrahim":
 			shape = Shape.BRACKETS
 	_brush.set_shader_parameter(&"shape", shape)
@@ -38,11 +40,12 @@ func paint(at: Vector2, mode: int, factor: float, kit: StringName, gap: float,
 
 
 func feedback(blocked: bool, out_of_range: bool, hit_radius: float, tint: Color,
-		progress: float, progress_ink: Color) -> void:
+		progress: float, progress_ink: Color, charge := -1.) -> void:
 	_brush.set_shader_parameter(&"blocked", blocked)
 	_brush.set_shader_parameter(&"out_of_range", out_of_range)
 	_brush.set_shader_parameter(&"hit_radius", hit_radius)
 	_brush.set_shader_parameter(&"hit_tint", tint)
 	_brush.set_shader_parameter(&"progress", progress)
-	if progress >= 0.:
+	_brush.set_shader_parameter(&"charge", charge)
+	if progress >= 0. or charge >= 0.:
 		_brush.set_shader_parameter(&"progress_ink", progress_ink)

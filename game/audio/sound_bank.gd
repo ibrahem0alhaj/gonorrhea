@@ -25,6 +25,21 @@ const AMBIENCE := {
 }
 
 const SFX := {
+	# Recorded skewer and kitchen foley. See docs/ADHAM_AUDIO.txt.
+	&"skewer_toss1": preload("res://assets/audio/sfx/adham/toss1.wav"),
+	&"skewer_toss2": preload("res://assets/audio/sfx/adham/toss2.wav"),
+	&"skewer_toss3": preload("res://assets/audio/sfx/adham/toss3.wav"),
+	&"skewer_charge": preload("res://assets/audio/sfx/adham/charge.wav"),
+	&"skewer_heavy": preload("res://assets/audio/sfx/adham/heavy.wav"),
+	&"skewer_hit": preload("res://assets/audio/sfx/adham/hit.wav"),
+	&"skewer_reload": preload("res://assets/audio/sfx/adham/reload.wav"),
+	&"skewer_spill": preload("res://assets/audio/sfx/adham/spill.wav"),
+	&"skewer_sizzle": preload("res://assets/audio/sfx/adham/sizzle.wav"),
+	&"skewer_prime": preload("res://assets/audio/sfx/adham/prime.wav"),
+	&"skewer_sweep": preload("res://assets/audio/sfx/adham/sweep.wav"),
+	&"skewer_open": preload("res://assets/audio/sfx/adham/open.wav"),
+	&"skewer_slam": preload("res://assets/audio/sfx/adham/slam.wav"),
+
 	# Recorded card, coin and metal foley. See docs/AKEEL_AUDIO.txt.
 	&"card_deal1": preload("res://assets/audio/sfx/akeel/deal1.wav"),
 	&"card_deal2": preload("res://assets/audio/sfx/akeel/deal2.wav"),

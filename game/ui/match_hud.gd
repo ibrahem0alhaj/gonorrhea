@@ -98,12 +98,13 @@ func _use_kit(kit: StringName) -> void:
 	_kit = kit
 	_accent = Style.accent(kit)
 	_pale = _accent.lerp(Color.WHITE,.66)
-	_face.visible = kit in [&"ibrahim",&"omar",&"weezly",&"akeel"]
+	_face.visible = kit in [&"ibrahim",&"omar",&"weezly",&"akeel",&"adham"]
 	match kit:
+		&"adham": _face.texture = preload("res://ui/adham.png")
 		&"akeel": _face.texture = preload("res://ui/akeel.png")
 		&"weezly": _face.texture = preload("res://ui/weezly_poster.png")
 		_: _face.texture = UI.CREW
-	_portrait.set_shader_parameter(&"dealer",kit == &"akeel")
+	_portrait.set_shader_parameter(&"square_portrait",kit in [&"akeel",&"adham"])
 	_portrait.set_shader_parameter(&"runner",kit == &"weezly")
 	_portrait.set_shader_parameter(&"heavy",kit == &"omar")
 	_portrait.set_shader_parameter(&"accent",_accent)
@@ -192,6 +193,11 @@ func _health(p: Vector2) -> void:
 	elif _kit == &"akeel":
 		var coin := _pale if _local.shield > 0. else Color("d1d3dbad")
 		Symbol.paint(self,&"cash_back",p+Vector2(117,-9),17.,coin)
+	elif _kit == &"adham":
+		var heat := int(_local.cooldowns.get(&"grill",0.))
+		for i in 2:
+			UI.slash(self,Rect2(p.x+92+i*7,p.y-14,5,9),_accent if i < heat else Color("d1d3db59"),1.5)
+		Symbol.paint(self,&"grill",p+Vector2(117,-10),18.,_accent if heat == 2 else Color("d1d3dbad"))
 	elif _face.visible:
 		var meal := _kit == &"omar"
 		var dim: bool = _local.cooldowns.get(&"meal_lock",0.)>0. if meal else _local.cooldowns.get(&"link",0.)<=0.
@@ -247,7 +253,8 @@ func _status(p: Vector2) -> void:
 				tint = _pale
 			&"emp_boot": text = "EMP   ·   Charging"
 			&"no_signal": text = "No enemy within 20 m"
-			&"target_blocked": text = "Find an open lane"
+			&"target_blocked":
+				text = "Doorway blocked" if _local.cooldowns.get(&"shutters",0.) > 0. else "Find an open lane"
 			&"full_bars": text = "Full Bars   ·   Blink −1.5s"
 			&"credit_limit": text = "BLOCKING   ·   Throw in %.1fs" % left
 			&"royal": text = "ROYAL FLUSH   ·   Release V   %.1fs" % left
@@ -267,6 +274,7 @@ func _weapon(p: Vector2) -> void:
 	var remaining: float = _local.cooldowns.get(&"reload",0.)
 	var capacity := Combat.capacity(_kit)
 	var infinite: bool = _local.cooldowns.get(&"buffet",0.) > 0.
+	var hot: bool = _kit == &"adham" and _local.cooldowns.get(&"grill",0.) >= 2.
 	var icon := &"packet" if _kit == &"ibrahim" else &"drumstick" if _kit == &"omar" else &"gun"
 	var title := "PACKET LOSS" if _kit == &"ibrahim" else "DRUMSTICKS" if _kit == &"omar" else "PRIMARY"
 	if _kit == &"weezly":
@@ -275,15 +283,18 @@ func _weapon(p: Vector2) -> void:
 	elif _kit == &"akeel":
 		icon = &"card_burst"
 		title = "CARD BURST"
+	elif _kit == &"adham":
+		icon = &"skewer"
+		title = "HOT SKEWER" if hot else "SKEWER"
 	if infinite:
 		title = "OPEN BUFFET"
 	elif remaining > 0.:
 		title = "RELOADING"
-	elif _local.ammo <= ceili(capacity*.18):
+	elif not hot and _local.ammo <= ceili(capacity*.18):
 		title = "R   RELOAD"
 	_plate(Rect2(p.x-24,p.y-29,175,53))
 	Style.text(self,title,p.x+100,p.y-9,14,UI.PAPER,true,RIGHT)
-	Symbol.paint(self,icon,p+Vector2(118,-1),27.,_pale)
+	Symbol.paint(self,icon,p+Vector2(118,-1),27.,_accent if hot else _pale)
 	# Omer gets one bar per portion. The beam groups five cells per bar,
 	# with a partial segment for its last few shots.
 	var count := 10 if _kit == &"ibrahim" else capacity
@@ -329,6 +340,12 @@ func _abilities(at: Vector2) -> void:
 			melee = &"declined"
 			melee_cd = Cards.SWIPE_COOLDOWN
 			ultimate = &"royal_flush"
+		&"adham":
+			dash = &"hot_dash"
+			skill = &"ayran"
+			melee = &"skewer_sweep"
+			melee_cd = Combat.Adham.SWEEP_COOLDOWN
+			ultimate = &"closing_time"
 	var first := at - Vector2(69. if ultimate else 46.,0)
 	var spacing := Vector2(46,0)
 	_meter(first,dash,"C",&"dash",GameContract.dash_time(_kit))
@@ -340,6 +357,13 @@ func _abilities(at: Vector2) -> void:
 		var lock: float = cd.get(&"ult_lock",0.)
 		var active: bool = cd.get(&"buffet",0.)>0. or cd.get(&"emp_boot",0.)>0. or cd.get(&"royal",0.)>0.
 		var blocked: bool = cd.get(&"outage",0.)>0.
+		var shutters: float = cd.get(&"shutters",0.)
+		if shutters > 0.:
+			# Show the next action. The bottom stripe tracks time left on the wall.
+			var action := &"shutter_drop" if cd.get(&"door_open",0.) > 0. else &"shutter_lift"
+			_tile(first+spacing*3.,action,"V",shutters/Combat.Adham.SHUTTER_TIME,
+					blocked,cd.get(&"toggle",0.) > 0.,true)
+			return
 		var duration := 12. if _view.practice else Router.MIN_ULT_TIME
 		var progress := minf(power,1.-lock/duration)
 		_tile(first+spacing*3.,ultimate,"V",1. if active else progress,blocked)
@@ -347,7 +371,7 @@ func _abilities(at: Vector2) -> void:
 
 func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, duration: float) -> void:
 	var seconds: float = _local.cooldowns.get(timer,0.)
-	var blocked: bool = _local.cooldowns.get(&"outage",0.)>0. and (timer==&"skill" or icon in [&"phase",&"side_slide"])
+	var blocked: bool = _local.cooldowns.get(&"outage",0.)>0. and (timer==&"skill" or icon in [&"phase",&"side_slide",&"hot_dash"])
 	var unavailable := icon==&"bucket" and seconds<=0. and not Chef.bucket_ready(_local)
 	if icon == &"pop_off" and _local.cooldowns.get(&"stuck",0.) <= 0.:
 		unavailable = true
@@ -355,8 +379,9 @@ func _meter(at: Vector2, icon: StringName, key: String, timer: StringName, durat
 	_tile(at,icon,key,progress,blocked,unavailable)
 
 
-func _tile(at: Vector2, icon: StringName, key: String, progress: float, blocked := false, unavailable := false) -> void:
-	var ready := not blocked and not unavailable and progress>=1.
+func _tile(at: Vector2, icon: StringName, key: String, progress: float, blocked := false,
+		unavailable := false, active := false) -> void:
+	var ready := not blocked and not unavailable and (active or progress>=1.)
 	var back := Color(UI.INK.lerp(_accent,.15),.84) if ready else Color("0c1024b8")
 	# Keep the icon in place while recharging. A single bottom line carries
 	# charge, cooldown or lockout, including the ultimate's minimum wait.
@@ -473,9 +498,12 @@ func _reticle() -> void:
 	var reload_left: float = _local.cooldowns.get(&"reload",0.)
 	var wind: float = _local.cooldowns.get(&"melee_windup",0.) if chef else 0.
 	var progress := -1.
+	var charge := -1.
 	if wind > 0.:
 		progress = 1. - wind / Chef.BUCKET_TIME
 	elif reload_left > 0.:
 		progress = 1. - reload_left / Combat.reload_time(_kit)
+	elif _kit == &"adham":
+		charge = _local.cooldowns.get(&"skewer_charge",-1.)
 	_aim.feedback(target == PlayCamera.Target.BLOCKED, target == PlayCamera.Target.FAR,
-			radius_hit, _hit_tint, progress, _pale if wind > 0. else _accent)
+			radius_hit, _hit_tint, progress, _pale if wind > 0. else _accent, charge)
